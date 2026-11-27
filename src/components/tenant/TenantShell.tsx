@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Logo } from "@/components/brand/Logo";
 import { ArrowLeftRight, LogOut, type LucideIcon } from "lucide-react";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { OrgSwitcher } from "@/components/OrgSwitcher";
 
 export type TenantNavItem = { to: string; label: string; icon: LucideIcon };
 
@@ -69,6 +70,7 @@ export function TenantShell({
             })}
           </nav>
           <div className="border-t border-border p-3">
+            <OrgSwitcher className="mb-2 w-full" />
             <div className="mb-2 truncate px-3 text-xs text-muted-foreground">{user?.email}</div>
             <div className="grid gap-1">
               <Link to="/app" className="flex items-center gap-2 rounded-md px-3 py-2 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground">
@@ -85,6 +87,7 @@ export function TenantShell({
           <header className="flex items-center justify-between border-b border-border bg-background/80 px-6 py-3 backdrop-blur md:hidden">
             <Logo className="h-6 w-auto max-w-[120px]" />
             <div className="flex items-center gap-2">
+              <OrgSwitcher className="max-w-[150px]" />
               <NotificationBell variant="tenant" />
               <button onClick={signOutAll} className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground">
                 <LogOut className="h-3.5 w-3.5" /> Sair

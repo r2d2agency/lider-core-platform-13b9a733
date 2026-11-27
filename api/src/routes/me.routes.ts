@@ -15,6 +15,42 @@ import { resolveOrgContext } from "../lib/org-access.js";
 export const meRouter = Router();
 meRouter.use(requireAuth);
 
+// GET /me/trajectory — ambientes arquivados do líder ("currículo/evolução").
+// Os dados são agregados por userId: o histórico pertence à pessoa, não à org.
+meRouter.get("/trajectory", async (req, res) => {
+  const userId = req.userId!;
+  const archived = await prisma.membership.findMany({
+    where: { userId, status: "archived" },
+    include: { organization: { select: { id: true, name: true, slug: true, kind: true } } },
+    orderBy: { archivedAt: "desc" },
+  });
+  const orgIds = archived.map((m) => m.organizationId);
+  const [profiles, cycles, pdis] = await Promise.all([
+    prisma.leaderProfile.findMany({
+      where: { userId, organizationId: { in: orgIds } },
+      select: { organizationId: true, assessmentAt: true, createdAt: true, updatedAt: true },
+    }),
+    prisma.cycle.findMany({
+      where: { createdBy: userId, organizationId: { in: orgIds } },
+      select: { organizationId: true, id: true, name: true, status: true, createdAt: true },
+    }).catch(() => []),
+    prisma.pdi.findMany({
+      where: { subjectUserId: userId, organizationId: { in: orgIds } },
+      select: { organizationId: true, id: true, createdAt: true, updatedAt: true },
+    }).catch(() => []),
+  ]);
+  res.json(
+    archived.map((m) => ({
+      organization: m.organization,
+      archivedAt: m.archivedAt,
+      role: m.role,
+      assessmentAt: profiles.find((p) => p.organizationId === m.organizationId)?.assessmentAt ?? null,
+      cycles: cycles.filter((c) => c.organizationId === m.organizationId),
+      pdiCount: pdis.filter((p) => p.organizationId === m.organizationId).length,
+    })),
+  );
+});
+
 // GET /me/home/briefing
 // Devolve o "o que precisa da minha atenção hoje?".
 meRouter.get("/home/briefing", async (req, res) => {

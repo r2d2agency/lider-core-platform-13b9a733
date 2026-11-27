@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useAuth } from "@/lib/auth-context";
+import { useCurrentOrg } from "@/lib/use-current-org";
 import { api } from "@/lib/api";
 import { TenantPageHeader } from "@/components/tenant/TenantShell";
 
@@ -16,8 +16,7 @@ type Leader = {
 };
 
 function LeadersPage() {
-  const { user } = useAuth();
-  const org = user?.memberships?.[0]?.organization;
+  const { current: org } = useCurrentOrg();
   const q = useQuery({
     queryKey: ["company", "leaders", org?.id],
     queryFn: () => api<Leader[]>(`/companies/${org!.id}/leaders`),

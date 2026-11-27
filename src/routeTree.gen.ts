@@ -31,6 +31,7 @@ import { Route as AuthenticatedCompanyMembersRouteImport } from './routes/_authe
 import { Route as AuthenticatedCompanyLeadershipRouteImport } from './routes/_authenticated/company.leadership'
 import { Route as AuthenticatedCompanyLeadersRouteImport } from './routes/_authenticated/company.leaders'
 import { Route as AuthenticatedCompanyBillingRouteImport } from './routes/_authenticated/company.billing'
+import { Route as AuthenticatedAppTrajectoryRouteImport } from './routes/_authenticated/app.trajectory'
 import { Route as AuthenticatedAppTeamRouteImport } from './routes/_authenticated/app.team'
 import { Route as AuthenticatedAppSettingsRouteImport } from './routes/_authenticated/app.settings'
 import { Route as AuthenticatedAppResultsRouteImport } from './routes/_authenticated/app.results'
@@ -232,6 +233,12 @@ const AuthenticatedCompanyBillingRoute =
     id: '/billing',
     path: '/billing',
     getParentRoute: () => AuthenticatedCompanyRoute,
+  } as any)
+const AuthenticatedAppTrajectoryRoute =
+  AuthenticatedAppTrajectoryRouteImport.update({
+    id: '/trajectory',
+    path: '/trajectory',
+    getParentRoute: () => AuthenticatedAppRoute,
   } as any)
 const AuthenticatedAppTeamRoute = AuthenticatedAppTeamRouteImport.update({
   id: '/team',
@@ -771,6 +778,7 @@ export interface FileRoutesByFullPath {
   '/app/results': typeof AuthenticatedAppResultsRoute
   '/app/settings': typeof AuthenticatedAppSettingsRoute
   '/app/team': typeof AuthenticatedAppTeamRouteWithChildren
+  '/app/trajectory': typeof AuthenticatedAppTrajectoryRoute
   '/company/billing': typeof AuthenticatedCompanyBillingRoute
   '/company/leaders': typeof AuthenticatedCompanyLeadersRoute
   '/company/leadership': typeof AuthenticatedCompanyLeadershipRoute
@@ -909,6 +917,7 @@ export interface FileRoutesByTo {
   '/app/consciencia': typeof AuthenticatedAppConscienciaIndexRoute
   '/app/organization': typeof AuthenticatedAppOrganizationIndexRoute
   '/app/team': typeof AuthenticatedAppTeamIndexRoute
+  '/app/trajectory': typeof AuthenticatedAppTrajectoryRoute
   '/admin/neo/assessments/$id': typeof AuthenticatedAdminNeoAssessmentsIdRoute
   '/admin/neo/journeys/$id': typeof AuthenticatedAdminNeoJourneysIdRoute
   '/app/goals/analysis/$id': typeof AuthenticatedAppGoalsAnalysisIdRoute
@@ -1084,6 +1093,7 @@ export interface FileRouteTypes {
     | '/app/results'
     | '/app/settings'
     | '/app/team'
+    | '/app/trajectory'
     | '/company/billing'
     | '/company/leaders'
     | '/company/leadership'
@@ -1222,6 +1232,7 @@ export interface FileRouteTypes {
     | '/app/consciencia'
     | '/app/organization'
     | '/app/team'
+    | '/app/trajectory'
     | '/admin/neo/assessments/$id'
     | '/admin/neo/journeys/$id'
     | '/app/goals/analysis/$id'
@@ -1501,6 +1512,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/company/billing'
       preLoaderRoute: typeof AuthenticatedCompanyBillingRouteImport
       parentRoute: typeof AuthenticatedCompanyRoute
+    }
+    '/_authenticated/app/trajectory': {
+      id: '/_authenticated/app/trajectory'
+      path: '/trajectory'
+      fullPath: '/app/trajectory'
+      preLoaderRoute: typeof AuthenticatedAppTrajectoryRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/team': {
       id: '/_authenticated/app/team'
@@ -2326,6 +2344,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppResultsRoute: typeof AuthenticatedAppResultsRoute
   AuthenticatedAppSettingsRoute: typeof AuthenticatedAppSettingsRoute
   AuthenticatedAppTeamRoute: typeof AuthenticatedAppTeamRouteWithChildren
+  AuthenticatedAppTrajectoryRoute: typeof AuthenticatedAppTrajectoryRoute
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
   AuthenticatedAppGoalsAlignmentRoute: typeof AuthenticatedAppGoalsAlignmentRoute
   AuthenticatedAppGoalsAnalysisRoute: typeof AuthenticatedAppGoalsAnalysisRouteWithChildren
@@ -2358,6 +2377,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppResultsRoute: AuthenticatedAppResultsRoute,
   AuthenticatedAppSettingsRoute: AuthenticatedAppSettingsRoute,
   AuthenticatedAppTeamRoute: AuthenticatedAppTeamRouteWithChildren,
+  AuthenticatedAppTrajectoryRoute: AuthenticatedAppTrajectoryRoute,
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
   AuthenticatedAppGoalsAlignmentRoute: AuthenticatedAppGoalsAlignmentRoute,
   AuthenticatedAppGoalsAnalysisRoute:

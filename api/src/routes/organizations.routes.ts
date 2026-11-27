@@ -14,7 +14,7 @@ orgsRouter.get("/", async (req, res) => {
   const orgs = isSuper
     ? await prisma.organization.findMany({ orderBy: { createdAt: "desc" } })
     : await prisma.organization.findMany({
-        where: { memberships: { some: { userId: req.userId! } } },
+        where: { memberships: { some: { userId: req.userId!, status: "active" } } },
         orderBy: { createdAt: "desc" },
       });
   res.json(orgs);
@@ -32,6 +32,7 @@ orgsRouter.post("/", async (req, res) => {
   const org = await prisma.organization.create({
     data: {
       ...parsed.data,
+      kind: "corporate",
       memberships: { create: { userId: req.userId!, role: "leader" } },
     },
   });

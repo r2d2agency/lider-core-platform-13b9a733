@@ -20,7 +20,7 @@ async function isSuper(userId: string) {
 }
 async function assertOrgAccess(userId: string, orgId: string) {
   if (await isSuper(userId)) return true;
-  const m = await prisma.membership.findFirst({ where: { userId, organizationId: orgId } });
+  const m = await prisma.membership.findFirst({ where: { userId, organizationId: orgId, status: "active" } });
   return !!m;
 }
 function forbid(res: Response) {

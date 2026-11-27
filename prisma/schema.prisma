@@ -26,6 +26,11 @@ enum PlanTier {
   enterprise
 }
 
+enum OrgKind {
+  personal
+  corporate
+}
+
 enum OrgStatus {
   trial
   active
@@ -94,6 +99,11 @@ enum LicenseStatus {
   suspended
   canceled
   expired
+}
+
+enum MembershipStatus {
+  active
+  archived
 }
 
 enum PermissionAction {
@@ -242,6 +252,8 @@ model Organization {
   leaderCount       Int?      @map("leader_count")
   licenseCount      Int?      @map("license_count")
   notes             String?
+  /// Separa o espaço pessoal do líder solo das organizações corporativas.
+  kind              OrgKind   @default(corporate)
   plan              PlanTier  @default(essencial)
   status            OrgStatus @default(trial)
   franchiseId       String?   @map("franchise_id") @db.Uuid
@@ -278,6 +290,10 @@ model Membership {
   areaId         String?  @map("area_id") @db.Uuid
   teamId         String?  @map("team_id") @db.Uuid
   directLeaderId String?  @map("direct_leader_id") @db.Uuid
+  /// Membro arquivado mantém histórico (saída/transferência de líder).
+  status         MembershipStatus @default(active)
+  archivedAt     DateTime? @map("archived_at")
+  transferredTo  String?   @map("transferred_to") @db.Uuid
   createdAt      DateTime @default(now()) @map("created_at")
 
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -290,6 +306,8 @@ model Membership {
   roleAssignments      RoleAssignment[]
 
   @@unique([userId, organizationId])
+  @@index([organizationId, status])
+  @@index([userId, status])
   @@map("memberships")
 }
 
@@ -1053,6 +1071,8 @@ model LeaderProfile {
   strengths              String[]        @default([])
   notes                  String?
   assessmentAt           DateTime?       @map("assessment_at")
+  // Reteste por instrumento — regra de negócio 2026-11-17
+  assessmentTakenAt      Json?           @map("assessment_taken_at")
   // Módulo C — spec v2 (Julho 2026)
   activityDescription    String?         @map("activity_description")
   activityDescriptionUrl String?         @map("activity_description_url")

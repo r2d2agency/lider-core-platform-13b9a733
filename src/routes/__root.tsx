@@ -7,6 +7,7 @@ import {
   HeadContent,
   Scripts,
   ClientOnly,
+  type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 // useRouter still used inside ErrorComponent below
@@ -80,13 +81,14 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   useEffect(() => {
-    console.error(error);
-    if (!reportedErrors.has(error)) {
-      reportedErrors.add(error);
-      reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    const reported = error instanceof Error ? error : new Error(String(error));
+    console.error(reported);
+    if (!reportedErrors.has(reported)) {
+      reportedErrors.add(reported);
+      reportLovableError(reported, { boundary: "tanstack_root_error_component" });
     }
   }, [error]);
 

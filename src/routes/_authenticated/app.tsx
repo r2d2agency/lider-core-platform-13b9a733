@@ -33,6 +33,7 @@ import {
   Link2,
   PanelLeftClose,
   PanelLeftOpen,
+  History,
   ShieldAlert,
 } from "lucide-react";
 import {
@@ -46,6 +47,7 @@ import {
 import { toast } from "sonner";
 import { Logo } from "@/components/brand/Logo";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { OrgSwitcher } from "@/components/OrgSwitcher";
 import { LeaderOnboarding } from "@/components/onboarding/LeaderOnboarding";
 import { TeamHealthPill } from "@/components/team/TeamHealthPill";
 import { useCurrentOrg } from "@/lib/use-current-org";
@@ -648,6 +650,7 @@ function AppShell() {
                 </Link>
               </>
             )}
+            <OrgSwitcher className="hidden max-w-[190px] lg:block" />
             <TeamHealthPill orgId={orgId} />
             <NotificationBell />
             <DropdownMenu>
@@ -681,6 +684,12 @@ function AppShell() {
                   <Link to="/app/settings" search={{}}>
                     <Settings2 className="h-4 w-4" />
                     Configurações
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/app/trajectory" search={{}}>
+                    <History className="h-4 w-4" />
+                    Minha trajetória
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>

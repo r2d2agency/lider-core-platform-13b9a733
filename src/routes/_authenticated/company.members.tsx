@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { useAuth } from "@/lib/auth-context";
+import { useCurrentOrg } from "@/lib/use-current-org";
 import { api } from "@/lib/api";
 import { TenantPageHeader } from "@/components/tenant/TenantShell";
 import { Button } from "@/components/ui/button";
@@ -23,8 +23,7 @@ type Detail = {
 };
 
 function MembersPage() {
-  const { user } = useAuth();
-  const org = user?.memberships?.[0]?.organization;
+  const { current: org } = useCurrentOrg();
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: ["company", "detail", org?.id],

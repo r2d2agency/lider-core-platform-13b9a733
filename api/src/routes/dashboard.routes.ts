@@ -16,7 +16,7 @@ async function assertOrgAccess(userId: string, orgId: string) {
       where: { userId, role: { in: ["super_admin", "neo_admin"] } },
     });
     if (superRole) return true;
-    const m = await prisma.membership.findFirst({ where: { userId, organizationId: orgId } });
+    const m = await prisma.membership.findFirst({ where: { userId, organizationId: orgId, status: "active" } });
     return !!m;
   } catch (err) {
     console.error("[dashboard] falha ao validar acesso", err);

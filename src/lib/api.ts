@@ -124,7 +124,7 @@ export type Me = {
   roles: string[];
   memberships: Array<{
     role: string;
-    organization: { id: string; name: string; slug: string; plan: string };
+    organization: { id: string; name: string; slug: string; plan: string; kind?: "personal" | "corporate" };
   }>;
   franchiseMemberships?: Array<{
     role: string;

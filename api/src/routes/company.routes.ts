@@ -21,8 +21,8 @@ async function assertCompanyAccess(userId: string, orgId: string, roles?: string
     });
     if (fm && ["owner", "admin"].includes(fm.role)) return true;
   }
-  const membership = await prisma.membership.findUnique({
-    where: { userId_organizationId: { userId, organizationId: orgId } },
+  const membership = await prisma.membership.findFirst({
+    where: { userId, organizationId: orgId, status: "active" },
   });
   if (!membership) return false;
   if (roles && !roles.includes(membership.role)) return false;
@@ -31,9 +31,9 @@ async function assertCompanyAccess(userId: string, orgId: string, roles?: string
 
 companyRouter.get("/mine", async (req, res) => {
   const memberships = await prisma.membership.findMany({
-    where: { userId: req.userId! },
+    where: { userId: req.userId!, status: "active" },
     include: {
-      organization: { include: { franchise: true, _count: { select: { memberships: true } } } },
+      organization: { include: { franchise: true, _count: { select: { memberships: { where: { status: "active" } } } } } },
     },
   });
   res.json(memberships);
@@ -47,7 +47,7 @@ companyRouter.get("/:id", async (req, res) => {
     where: { id: req.params.id },
     include: {
       franchise: true,
-      memberships: { include: { user: { include: { profile: true } } } },
+      memberships: { where: { status: "active" }, include: { user: { include: { profile: true } } } },
     },
   });
   if (!org) return res.status(404).json({ error: "Não encontrada" });
@@ -85,8 +85,8 @@ companyRouter.post("/:id/members", async (req, res) => {
 
   const m = await prisma.membership.upsert({
     where: { userId_organizationId: { userId: user.id, organizationId: req.params.id } },
-    update: { role },
-    create: { userId: user.id, organizationId: req.params.id, role },
+    update: { role, status: "active", archivedAt: null, transferredTo: null },
+    create: { userId: user.id, organizationId: req.params.id, role, status: "active" },
   });
   res.status(201).json(m);
 });
@@ -95,9 +95,12 @@ companyRouter.delete("/:id/members/:userId", async (req, res) => {
   if (!(await assertCompanyAccess(req.userId!, req.params.id, ["franchise_owner", "hr_admin"]))) {
     return res.status(403).json({ error: "Forbidden" });
   }
+  // Arquivar em vez de apagar: o histórico do líder (LeaderProfile, PDIs,
+  // 1:1s, CareerEvent) continua na empresa e aparece na trajetória dele.
   await prisma.membership
-    .delete({
-      where: { userId_organizationId: { userId: req.params.userId, organizationId: req.params.id } },
+    .updateMany({
+      where: { userId: req.params.userId, organizationId: req.params.id, status: "active" },
+      data: { status: "archived", archivedAt: new Date() },
     })
     .catch(() => null);
   res.status(204).end();
@@ -108,8 +111,8 @@ companyRouter.get("/:id/kpis", async (req, res) => {
     return res.status(403).json({ error: "Forbidden" });
   }
   const [members, leaders, branches, areas, teams, licenses, aiUsage] = await Promise.all([
-    prisma.membership.count({ where: { organizationId: req.params.id } }),
-    prisma.membership.count({ where: { organizationId: req.params.id, role: "leader" } }),
+    prisma.membership.count({ where: { organizationId: req.params.id, status: "active" } }),
+    prisma.membership.count({ where: { organizationId: req.params.id, role: "leader", status: "active" } }),
     prisma.branch.count({ where: { organizationId: req.params.id } }),
     prisma.area.count({ where: { organizationId: req.params.id } }),
     prisma.team.count({ where: { organizationId: req.params.id } }),
@@ -140,7 +143,7 @@ companyRouter.get("/:id/leaders", async (req, res) => {
     return res.status(403).json({ error: "Forbidden" });
   }
   const list = await prisma.membership.findMany({
-    where: { organizationId: req.params.id, role: "leader" },
+    where: { organizationId: req.params.id, role: "leader", status: "active" },
     include: {
       user: { include: { profile: true } },
       branch: { select: { id: true, name: true } },

@@ -15,7 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import { api } from "@/lib/api";
-import { useAuth } from "@/lib/auth-context";
+import { useCurrentOrg } from "@/lib/use-current-org";
 import { MetricCard, SectionHeader } from "@/components/ui/metric-card";
 import { RankBars } from "@/components/charts";
 import { FadeIn, StaggerItem, StaggerList } from "@/components/motion";
@@ -71,11 +71,7 @@ type PrivacyAudit = {
 };
 
 function LeadershipDashboardPage() {
-  const { user } = useAuth();
-  const primary =
-    user?.memberships?.find((m) => ["franchise_owner", "hr_admin"].includes(m.role)) ??
-    user?.memberships?.[0];
-  const orgId = primary?.organization.id;
+  const { orgId } = useCurrentOrg();
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["evolution", "dashboard", orgId],

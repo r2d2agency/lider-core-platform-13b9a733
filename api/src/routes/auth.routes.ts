@@ -96,12 +96,34 @@ authRouter.post("/register", async (req, res) => {
         data: {
           name: orgName,
           slug,
+          kind: "personal",
           plan: (plan?.planTier === "profissional" || plan?.planTier === "enterprise") ? "profissional" : "essencial",
           memberships: { create: { userId: user.id, role: roleToApply as never } },
         },
       });
     } catch (err) {
       console.error("[auth] falha ao criar organização pessoal no registro", err);
+    }
+  }
+
+  // Convite corporativo: o mesmo usuário mantém o espaço pessoal e ganha
+  // membership ativa na empresa — os dois ambientes coexistem sem migração.
+  if (invite?.organizationId) {
+    try {
+      await prisma.membership.upsert({
+        where: {
+          userId_organizationId: { userId: user.id, organizationId: invite.organizationId },
+        },
+        create: {
+          userId: user.id,
+          organizationId: invite.organizationId,
+          role: "leader",
+          status: "active",
+        },
+        update: { status: "active" },
+      });
+    } catch (err) {
+      console.error("[auth] falha ao vincular convite corporativo", err);
     }
   }
 
@@ -166,7 +188,8 @@ authRouter.get("/me", requireAuth, async (req, res) => {
       include: {
         roles: { select: { role: true } },
         memberships: {
-          include: { organization: { select: { id: true, name: true, slug: true, plan: true } } },
+          where: { status: "active" },
+          include: { organization: { select: { id: true, name: true, slug: true, plan: true, kind: true } } },
         },
         franchiseMemberships: {
           include: { franchise: { select: { id: true, name: true, slug: true, status: true } } },
@@ -206,7 +229,7 @@ authRouter.get("/me", requireAuth, async (req, res) => {
       onboardingTrack: profile?.onboardingTrack ?? "basic",
       didNeoMentorship: profile?.didNeoMentorship ?? false,
       roles: user.roles.map((r: { role: string }) => r.role),
-      memberships: user.memberships.map((m: { role: string; organization: { id: string; name: string; slug: string; plan: string } }) => ({
+      memberships: user.memberships.map((m: { role: string; organization: { id: string; name: string; slug: string; plan: string; kind: string } }) => ({
         role: m.role,
         organization: m.organization,
       })),
