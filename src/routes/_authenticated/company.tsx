@@ -32,6 +32,7 @@ function CompanyLayout() {
         { to: "/company/leadership", label: "Liderança", icon: Gauge },
         { to: "/company/members", label: "Colaboradores", icon: Users },
         { to: "/company/leaders", label: "Líderes", icon: UserCheck },
+        { to: "/company/admin", label: "Admin corporativo", icon: Settings2 },
         { to: "/company/billing", label: "Plano e cobrança", icon: CreditCard },
         { to: "/admin/branding", label: "Configurações", icon: Settings2 },
       ]}

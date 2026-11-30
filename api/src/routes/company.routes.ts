@@ -3,6 +3,7 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { prisma } from "../prisma.js";
 import { requireAuth } from "../auth.js";
+import { recordAudit } from "../lib/audit.js";
 
 export const companyRouter = Router();
 companyRouter.use(requireAuth);
@@ -105,6 +106,187 @@ companyRouter.delete("/:id/members/:userId", async (req, res) => {
     .catch(() => null);
   res.status(204).end();
 });
+// Visão inicial do admin corporativo: estrutura, papéis e líderes ativos.
+companyRouter.get("/:id/admin/overview", async (req, res) => {
+  const orgId = req.params.id;
+  if (!(await assertCompanyAccess(req.userId!, orgId, ["franchise_owner", "hr_admin"]))) {
+    return res.status(403).json({ error: "Forbidden" });
+  }
+  const [org, branches, areas, teams, roles, members, briefings] = await Promise.all([
+    prisma.organization.findUnique({
+      where: { id: orgId },
+      select: { id: true, name: true, slug: true, plan: true, kind: true, legalName: true, tradeName: true, segment: true, notes: true },
+    }),
+    prisma.branch.findMany({ where: { organizationId: orgId }, select: { id: true, name: true, code: true, active: true }, orderBy: { name: "asc" } }),
+    prisma.area.findMany({ where: { organizationId: orgId }, select: { id: true, name: true, branchId: true, mission: true, objective: true, active: true }, orderBy: { name: "asc" } }),
+    prisma.team.findMany({
+      where: { organizationId: orgId },
+      select: { id: true, name: true, areaId: true, responsibleUserId: true, leaderMembershipId: true, mission: true, objectives: true, active: true },
+      orderBy: { name: "asc" },
+    }),
+    prisma.orgRole.findMany({ where: { organizationId: orgId }, select: { id: true, title: true, isLeader: true, mission: true }, orderBy: { title: "asc" } }),
+    prisma.membership.findMany({
+      where: { organizationId: orgId, status: "active" },
+      select: {
+        id: true, role: true, userId: true, teamId: true, areaId: true, branchId: true,
+        user: { select: { id: true, email: true, profile: { select: { fullName: true, jobTitle: true } } } },
+        roleAssignments: { select: { role: { select: { id: true, title: true } } } },
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.corporateGoalBriefing.findMany({
+      where: { organizationId: orgId },
+      select: { id: true, status: true, context: true, createdAt: true, _count: { select: { goals: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 10,
+    }),
+  ]);
+  res.json({ org, branches, areas, teams, roles, members, briefings });
+});
+
+const transferSchema = z.object({
+  fromUserId: z.string().uuid(),
+  toUserId: z.string().uuid(),
+});
+
+// Transfere a liderança de uma equipe para outro usuário da mesma organização.
+// Arquiva a membership antiga (nunca delete) e reatribui todos os vínculos
+// que apontam para a membership anterior. Metas/PDIs/histórico do líder
+// anterior ficam na org como registro pessoal.
+companyRouter.post("/:id/teams/:teamId/transfer-leader", async (req, res) => {
+  const orgId = req.params.id;
+  const teamId = req.params.teamId;
+  if (!(await assertCompanyAccess(req.userId!, orgId, ["franchise_owner", "hr_admin"]))) {
+    return res.status(403).json({ error: "Forbidden" });
+  }
+  const parsed = transferSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  const { fromUserId, toUserId } = parsed.data;
+  if (fromUserId === toUserId) return res.status(400).json({ error: "Origem e destino devem ser diferentes" });
+
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const team = await tx.team.findFirst({ where: { id: teamId, organizationId: orgId } });
+      if (!team) throw new Error("TIME_NOT_FOUND");
+
+      const fromMembership = await tx.membership.findFirst({
+        where: { userId: fromUserId, organizationId: orgId, status: "active" },
+      });
+      const toMembership = await tx.membership.findFirst({
+        where: { userId: toUserId, organizationId: orgId },
+      });
+      if (!fromMembership) throw new Error("FROM_NOT_FOUND");
+
+      const toUser = await tx.user.findFirst({
+        where: { id: toUserId, memberships: { some: { organizationId: orgId } } },
+        select: { id: true },
+      });
+      if (!toUser) throw new Error("TO_NOT_IN_ORG");
+
+      const successor = toMembership
+        ? await tx.membership.update({
+            where: { id: toMembership.id },
+            data: { role: "leader", status: "active", archivedAt: null, transferredTo: null },
+          })
+        : await tx.membership.create({
+            data: { userId: toUserId, organizationId: orgId, role: "leader", status: "active", teamId },
+          });
+
+      // Reatribui a equipe e todos os liderados que apontavam para o líder anterior.
+      await tx.team.update({
+        where: { id: team.id },
+        data: { responsibleUserId: toUserId, leaderMembershipId: successor.id },
+      });
+      await tx.membership.updateMany({
+        where: { organizationId: orgId, directLeaderId: fromUserId, status: "active" },
+        data: { directLeaderId: toUserId },
+      });
+
+      // Cargos e ficha de equipe vinculados à membership antiga passam para o sucessor.
+      const fromAssignments = await tx.roleAssignment.findMany({
+        where: { membershipId: fromMembership.id },
+        select: { roleId: true },
+      });
+      for (const assignment of fromAssignments) {
+        await tx.roleAssignment.upsert({
+          where: { roleId_membershipId: { roleId: assignment.roleId, membershipId: successor.id } },
+          create: { roleId: assignment.roleId, membershipId: successor.id },
+          update: {},
+        });
+      }
+      await tx.roleAssignment.deleteMany({ where: { membershipId: fromMembership.id } });
+
+      const fromProfile = await tx.teamMemberProfile.findUnique({
+        where: { membershipId: fromMembership.id },
+      });
+      if (fromProfile) {
+        const { id: _id, membershipId: _membershipId, ...profileData } = fromProfile;
+        await tx.teamMemberProfile.upsert({
+          where: { membershipId: successor.id },
+          create: { ...profileData, membershipId: successor.id },
+          update: {},
+        });
+      }
+
+      // Carreira: registra a saída na membership antiga e a entrada do sucessor.
+      await tx.careerEvent.create({
+        data: {
+          organizationId: orgId, membershipId: fromMembership.id, type: "exit",
+          title: "Transferência de liderança", fromLabel: team.name,
+          notes: `Liderança transferida para ${toUserId}`,
+          occurredAt: new Date(), createdBy: req.userId!,
+        },
+      });
+      await tx.careerEvent.create({
+        data: {
+          organizationId: orgId, membershipId: successor.id, type: "lateral_move",
+          title: "Assumiu liderança", toLabel: team.name,
+          occurredAt: new Date(), createdBy: req.userId!,
+        },
+      });
+
+      await tx.membership.update({
+        where: { id: fromMembership.id },
+        data: { status: "archived", archivedAt: new Date(), transferredTo: toUserId },
+      });
+
+      // Licença: libera a vaga do anterior e garante que o sucessor não fique sem assign.
+      const assignments = await tx.licenseAssignment.findMany({
+        where: { userId: { in: [fromUserId, toUserId] }, license: { organizationId: orgId } },
+      });
+      const fromAssignment = assignments.find((a) => a.userId === fromUserId && !a.revokedAt);
+      const toAssignment = assignments.find((a) => a.userId === toUserId && !a.revokedAt);
+      if (fromAssignment && !toAssignment) {
+        await tx.licenseAssignment.update({
+          where: { id: fromAssignment.id }, data: { userId: toUserId },
+        });
+      } else if (fromAssignment) {
+        await tx.licenseAssignment.update({
+          where: { id: fromAssignment.id }, data: { revokedAt: new Date() },
+        });
+      }
+
+      return { teamId: team.id, fromUserId, toUserId, successorMembershipId: successor.id };
+    });
+
+    await recordAudit({
+      entity: "team_leader_transfer",
+      entityId: teamId,
+      action: "update",
+      actorId: req.userId,
+      diff: result,
+    });
+    res.json(result);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (message === "TIME_NOT_FOUND") return res.status(404).json({ error: "Equipe não encontrada" });
+    if (message === "FROM_NOT_FOUND") return res.status(404).json({ error: "Líder de origem não encontrado" });
+    if (message === "TO_NOT_IN_ORG") return res.status(400).json({ error: "Novo líder não pertence à organização" });
+    console.error("[company] falha na transferência de líder", err);
+    return res.status(400).json({ error: "Não foi possível transferir a liderança" });
+  }
+});
+
 // KPIs consolidados da empresa
 companyRouter.get("/:id/kpis", async (req, res) => {
   if (!(await assertCompanyAccess(req.userId!, req.params.id))) {

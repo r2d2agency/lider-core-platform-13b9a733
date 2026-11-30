@@ -30,6 +30,7 @@ import { Route as AuthenticatedFranchiseBillingRouteImport } from './routes/_aut
 import { Route as AuthenticatedCompanyMembersRouteImport } from './routes/_authenticated/company.members'
 import { Route as AuthenticatedCompanyLeadershipRouteImport } from './routes/_authenticated/company.leadership'
 import { Route as AuthenticatedCompanyLeadersRouteImport } from './routes/_authenticated/company.leaders'
+import { Route as AuthenticatedCompanyAdminRouteImport } from './routes/_authenticated/company.admin'
 import { Route as AuthenticatedCompanyBillingRouteImport } from './routes/_authenticated/company.billing'
 import { Route as AuthenticatedAppTrajectoryRouteImport } from './routes/_authenticated/app.trajectory'
 import { Route as AuthenticatedAppTeamRouteImport } from './routes/_authenticated/app.team'
@@ -226,6 +227,12 @@ const AuthenticatedCompanyLeadersRoute =
   AuthenticatedCompanyLeadersRouteImport.update({
     id: '/leaders',
     path: '/leaders',
+    getParentRoute: () => AuthenticatedCompanyRoute,
+  } as any)
+const AuthenticatedCompanyAdminRoute =
+  AuthenticatedCompanyAdminRouteImport.update({
+    id: '/admin',
+    path: '/admin',
     getParentRoute: () => AuthenticatedCompanyRoute,
   } as any)
 const AuthenticatedCompanyBillingRoute =
@@ -779,6 +786,7 @@ export interface FileRoutesByFullPath {
   '/app/settings': typeof AuthenticatedAppSettingsRoute
   '/app/team': typeof AuthenticatedAppTeamRouteWithChildren
   '/app/trajectory': typeof AuthenticatedAppTrajectoryRoute
+  '/company/admin': typeof AuthenticatedCompanyAdminRoute
   '/company/billing': typeof AuthenticatedCompanyBillingRoute
   '/company/leaders': typeof AuthenticatedCompanyLeadersRoute
   '/company/leadership': typeof AuthenticatedCompanyLeadershipRoute
@@ -878,6 +886,7 @@ export interface FileRoutesByTo {
   '/app/pulses': typeof AuthenticatedAppPulsesRoute
   '/app/results': typeof AuthenticatedAppResultsRoute
   '/app/settings': typeof AuthenticatedAppSettingsRoute
+  '/company/admin': typeof AuthenticatedCompanyAdminRoute
   '/company/billing': typeof AuthenticatedCompanyBillingRoute
   '/company/leaders': typeof AuthenticatedCompanyLeadersRoute
   '/company/leadership': typeof AuthenticatedCompanyLeadershipRoute
@@ -1094,6 +1103,7 @@ export interface FileRouteTypes {
     | '/app/settings'
     | '/app/team'
     | '/app/trajectory'
+    | '/company/admin'
     | '/company/billing'
     | '/company/leaders'
     | '/company/leadership'
@@ -1193,6 +1203,7 @@ export interface FileRouteTypes {
     | '/app/pulses'
     | '/app/results'
     | '/app/settings'
+    | '/company/admin'
     | '/company/billing'
     | '/company/leaders'
     | '/company/leadership'
@@ -1504,6 +1515,13 @@ declare module '@tanstack/react-router' {
       path: '/leaders'
       fullPath: '/company/leaders'
       preLoaderRoute: typeof AuthenticatedCompanyLeadersRouteImport
+      parentRoute: typeof AuthenticatedCompanyRoute
+    }
+    '/_authenticated/company/admin': {
+      id: '/_authenticated/company/admin'
+      path: '/admin'
+      fullPath: '/company/admin'
+      preLoaderRoute: typeof AuthenticatedCompanyAdminRouteImport
       parentRoute: typeof AuthenticatedCompanyRoute
     }
     '/_authenticated/company/billing': {
@@ -2390,6 +2408,7 @@ const AuthenticatedAppRouteWithChildren =
 
 interface AuthenticatedCompanyRouteChildren {
   AuthenticatedCompanyBillingRoute: typeof AuthenticatedCompanyBillingRoute
+  AuthenticatedCompanyAdminRoute: typeof AuthenticatedCompanyAdminRoute
   AuthenticatedCompanyLeadersRoute: typeof AuthenticatedCompanyLeadersRoute
   AuthenticatedCompanyLeadershipRoute: typeof AuthenticatedCompanyLeadershipRoute
   AuthenticatedCompanyMembersRoute: typeof AuthenticatedCompanyMembersRoute
@@ -2398,6 +2417,7 @@ interface AuthenticatedCompanyRouteChildren {
 
 const AuthenticatedCompanyRouteChildren: AuthenticatedCompanyRouteChildren = {
   AuthenticatedCompanyBillingRoute: AuthenticatedCompanyBillingRoute,
+  AuthenticatedCompanyAdminRoute: AuthenticatedCompanyAdminRoute,
   AuthenticatedCompanyLeadersRoute: AuthenticatedCompanyLeadersRoute,
   AuthenticatedCompanyLeadershipRoute: AuthenticatedCompanyLeadershipRoute,
   AuthenticatedCompanyMembersRoute: AuthenticatedCompanyMembersRoute,
