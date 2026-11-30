@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useCurrentOrg } from "@/lib/use-current-org";
 import { TenantShell } from "@/components/tenant/TenantShell";
-import { LayoutDashboard, Users, UserCheck, Settings2, CreditCard, Gauge } from "lucide-react";
+import { LayoutDashboard, Users, UserCheck, Settings2, CreditCard, Gauge, ShieldAlert } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/company")({ component: CompanyLayout });
 
@@ -29,6 +29,7 @@ function CompanyLayout() {
       scopeName={scopeName}
       nav={[
         { to: "/company", label: "Dashboard", icon: LayoutDashboard },
+        { to: "/company/nr1", label: "NR-1", icon: ShieldAlert },
         { to: "/company/leadership", label: "Liderança", icon: Gauge },
         { to: "/company/members", label: "Colaboradores", icon: Users },
         { to: "/company/leaders", label: "Líderes", icon: UserCheck },

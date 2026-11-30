@@ -339,7 +339,7 @@ function LinkAndQr({ url }: { url: string }) {
   );
 }
 
-function NR1Page() {
+export function NR1Page() {
   const { orgId } = useCurrentOrg();
   if (!orgId) return null;
   return (
