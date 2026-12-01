@@ -6,7 +6,7 @@ import { useAuth } from "@/lib/auth-context";
 import {
   Building2, Store, Users, CreditCard, ArrowUpRight, KeyRound, Brain,
   TrendingUp, ClipboardCheck, DollarSign, BookOpen, Library,
-  ClipboardList, Route as RouteIcon, FileText, History,
+  ClipboardList, Route as RouteIcon, FileText, History, Inbox,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
@@ -57,6 +57,22 @@ function AdminHome() {
         description="Briefing da inteligência Neo — metodologia, base de conhecimento, receita e uso de IA em uma leitura só."
       />
 
+      <section className="mb-8">
+        <Link
+          to="/admin/registration-requests"
+          className="flex items-center justify-between rounded-2xl border border-[color:var(--neo-accent)]/40 bg-[color:var(--neo-accent)]/5 p-5 transition-colors hover:bg-[color:var(--neo-accent)]/10"
+        >
+          <div className="flex items-center gap-3">
+            <Inbox className="h-5 w-5 text-[color:var(--neo-accent)]" strokeWidth={1.4} />
+            <div>
+              <div className="font-editorial text-lg">Solicitações de cadastro</div>
+              <div className="text-xs text-[color:var(--neo-muted)]">Empresas e líderes solo aguardando aprovação</div>
+            </div>
+          </div>
+          <ArrowUpRight className="h-5 w-5 text-[color:var(--neo-accent)]" />
+        </Link>
+      </section>
+
       <section className="mb-12">
         <div className="mb-4 neo-eyebrow">Inteligência Neo</div>
         <div className="grid gap-px overflow-hidden rounded-2xl border neo-hairline bg-[color:var(--neo-line)] md:grid-cols-3">
@@ -103,6 +119,7 @@ function AdminHome() {
         <div className="rounded-2xl border neo-hairline bg-white p-6">
           <div className="neo-eyebrow">Atalhos</div>
           <div className="mt-4 grid gap-1">
+            <Action to="/admin/registration-requests" label="Ver solicitações de cadastro" />
             <Action to="/admin/neo/methodology" label="Editar metodologia Neo" />
             <Action to="/admin/neo/knowledge" label="Publicar novo playbook" />
             <Action to="/admin/organizations" label="Cadastrar empresa" />

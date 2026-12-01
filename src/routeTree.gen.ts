@@ -9,156 +9,133 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as AuthRouteImport } from './routes/auth'
-import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as PaTokenRouteImport } from './routes/pa.$token'
-import { Route as PTokenRouteImport } from './routes/p.$token'
-import { Route as Nr1TokenRouteImport } from './routes/nr1.$token'
-import { Route as Nr1DenunciaTokenRouteImport } from './routes/nr1-denuncia.$token'
-import { Route as AuthenticatedFranchiseRouteImport } from './routes/_authenticated/franchise'
-import { Route as AuthenticatedCompanyRouteImport } from './routes/_authenticated/company'
-import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
-import { Route as AuthenticatedFranchiseIndexRouteImport } from './routes/_authenticated/franchise.index'
-import { Route as AuthenticatedCompanyIndexRouteImport } from './routes/_authenticated/company.index'
-import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
+import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
+import { Route as AuthenticatedCompanyRouteImport } from './routes/_authenticated/company'
+import { Route as AuthenticatedFranchiseRouteImport } from './routes/_authenticated/franchise'
+import { Route as Nr1DenunciaTokenRouteImport } from './routes/nr1-denuncia.$token'
+import { Route as Nr1TokenRouteImport } from './routes/nr1.$token'
+import { Route as PTokenRouteImport } from './routes/p.$token'
+import { Route as PaTokenRouteImport } from './routes/pa.$token'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
-import { Route as AuthenticatedFranchiseMembersRouteImport } from './routes/_authenticated/franchise.members'
-import { Route as AuthenticatedFranchiseCompaniesRouteImport } from './routes/_authenticated/franchise.companies'
-import { Route as AuthenticatedFranchiseBillingRouteImport } from './routes/_authenticated/franchise.billing'
-import { Route as AuthenticatedCompanyMembersRouteImport } from './routes/_authenticated/company.members'
-import { Route as AuthenticatedCompanyLeadershipRouteImport } from './routes/_authenticated/company.leadership'
-import { Route as AuthenticatedCompanyLeadersRouteImport } from './routes/_authenticated/company.leaders'
+import { Route as AuthenticatedAdminAiRouteImport } from './routes/_authenticated/admin.ai'
+import { Route as AuthenticatedAdminAppsRouteImport } from './routes/_authenticated/admin.apps'
+import { Route as AuthenticatedAdminBillingRouteImport } from './routes/_authenticated/admin.billing'
+import { Route as AuthenticatedAdminBrandingRouteImport } from './routes/_authenticated/admin.branding'
+import { Route as AuthenticatedAdminDataRouteImport } from './routes/_authenticated/admin.data'
+import { Route as AuthenticatedAdminFeatureTemplatesRouteImport } from './routes/_authenticated/admin.feature-templates'
+import { Route as AuthenticatedAdminFranchisesRouteImport } from './routes/_authenticated/admin.franchises'
+import { Route as AuthenticatedAdminHelpRouteImport } from './routes/_authenticated/admin.help'
+import { Route as AuthenticatedAdminHierarchyRouteImport } from './routes/_authenticated/admin.hierarchy'
+import { Route as AuthenticatedAdminInvitesRouteImport } from './routes/_authenticated/admin.invites'
+import { Route as AuthenticatedAdminInvoicesRouteImport } from './routes/_authenticated/admin.invoices'
+import { Route as AuthenticatedAdminLicensesRouteImport } from './routes/_authenticated/admin.licenses'
+import { Route as AuthenticatedAdminLogsRouteImport } from './routes/_authenticated/admin.logs'
+import { Route as AuthenticatedAdminMethodologyRouteImport } from './routes/_authenticated/admin.methodology'
+import { Route as AuthenticatedAdminModulesRouteImport } from './routes/_authenticated/admin.modules'
+import { Route as AuthenticatedAdminNotificationsRouteImport } from './routes/_authenticated/admin.notifications'
+import { Route as AuthenticatedAdminOnboardingRouteImport } from './routes/_authenticated/admin.onboarding'
+import { Route as AuthenticatedAdminOrganizationsRouteImport } from './routes/_authenticated/admin.organizations'
+import { Route as AuthenticatedAdminPermissionsRouteImport } from './routes/_authenticated/admin.permissions'
+import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin.plans'
+import { Route as AuthenticatedAdminRegistrationRequestsRouteImport } from './routes/_authenticated/admin.registration-requests'
+import { Route as AuthenticatedAdminRoadmapRouteImport } from './routes/_authenticated/admin.roadmap'
+import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
+import { Route as AuthenticatedAdminSignupPlansRouteImport } from './routes/_authenticated/admin.signup-plans'
+import { Route as AuthenticatedAdminSubscriptionsRouteImport } from './routes/_authenticated/admin.subscriptions'
+import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin.users'
+import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
+import { Route as AuthenticatedApp360RouteImport } from './routes/_authenticated/app.360'
+import { Route as AuthenticatedAppAiRouteImport } from './routes/_authenticated/app.ai'
+import { Route as AuthenticatedAppCoachRouteImport } from './routes/_authenticated/app.coach'
+import { Route as AuthenticatedAppConscienciaRouteImport } from './routes/_authenticated/app.consciencia'
+import { Route as AuthenticatedAppCycleClosureRouteImport } from './routes/_authenticated/app.cycle-closure'
+import { Route as AuthenticatedAppEvolutionRouteImport } from './routes/_authenticated/app.evolution'
+import { Route as AuthenticatedAppFeedbacksRouteImport } from './routes/_authenticated/app.feedbacks'
+import { Route as AuthenticatedAppHelpRouteImport } from './routes/_authenticated/app.help'
+import { Route as AuthenticatedAppIndicatorsRouteImport } from './routes/_authenticated/app.indicators'
+import { Route as AuthenticatedAppJourneyRouteImport } from './routes/_authenticated/app.journey'
+import { Route as AuthenticatedAppJourneyProgressRouteImport } from './routes/_authenticated/app.journey-progress'
+import { Route as AuthenticatedAppNineboxRouteImport } from './routes/_authenticated/app.ninebox'
+import { Route as AuthenticatedAppNotesRouteImport } from './routes/_authenticated/app.notes'
+import { Route as AuthenticatedAppNotificationsRouteImport } from './routes/_authenticated/app.notifications'
+import { Route as AuthenticatedAppNr1RouteImport } from './routes/_authenticated/app.nr1'
+import { Route as AuthenticatedAppOneOnOnesRouteImport } from './routes/_authenticated/app.one-on-ones'
+import { Route as AuthenticatedAppOrganizationRouteImport } from './routes/_authenticated/app.organization'
+import { Route as AuthenticatedAppPdisRouteImport } from './routes/_authenticated/app.pdis'
+import { Route as AuthenticatedAppProfileRouteImport } from './routes/_authenticated/app.profile'
+import { Route as AuthenticatedAppPulsesRouteImport } from './routes/_authenticated/app.pulses'
+import { Route as AuthenticatedAppResultsRouteImport } from './routes/_authenticated/app.results'
+import { Route as AuthenticatedAppSettingsRouteImport } from './routes/_authenticated/app.settings'
+import { Route as AuthenticatedAppTeamRouteImport } from './routes/_authenticated/app.team'
+import { Route as AuthenticatedAppTrajectoryRouteImport } from './routes/_authenticated/app.trajectory'
+import { Route as AuthenticatedCompanyIndexRouteImport } from './routes/_authenticated/company.index'
 import { Route as AuthenticatedCompanyAdminRouteImport } from './routes/_authenticated/company.admin'
 import { Route as AuthenticatedCompanyBillingRouteImport } from './routes/_authenticated/company.billing'
-import { Route as AuthenticatedAppTrajectoryRouteImport } from './routes/_authenticated/app.trajectory'
-import { Route as AuthenticatedAppTeamRouteImport } from './routes/_authenticated/app.team'
-import { Route as AuthenticatedAppSettingsRouteImport } from './routes/_authenticated/app.settings'
-import { Route as AuthenticatedAppResultsRouteImport } from './routes/_authenticated/app.results'
-import { Route as AuthenticatedAppPulsesRouteImport } from './routes/_authenticated/app.pulses'
-import { Route as AuthenticatedAppProfileRouteImport } from './routes/_authenticated/app.profile'
-import { Route as AuthenticatedAppPdisRouteImport } from './routes/_authenticated/app.pdis'
-import { Route as AuthenticatedAppOrganizationRouteImport } from './routes/_authenticated/app.organization'
-import { Route as AuthenticatedAppOneOnOnesRouteImport } from './routes/_authenticated/app.one-on-ones'
-import { Route as AuthenticatedAppNr1RouteImport } from './routes/_authenticated/app.nr1'
-import { Route as AuthenticatedAppNotificationsRouteImport } from './routes/_authenticated/app.notifications'
-import { Route as AuthenticatedAppNotesRouteImport } from './routes/_authenticated/app.notes'
-import { Route as AuthenticatedAppNineboxRouteImport } from './routes/_authenticated/app.ninebox'
-import { Route as AuthenticatedAppJourneyProgressRouteImport } from './routes/_authenticated/app.journey-progress'
-import { Route as AuthenticatedAppJourneyRouteImport } from './routes/_authenticated/app.journey'
-import { Route as AuthenticatedAppIndicatorsRouteImport } from './routes/_authenticated/app.indicators'
-import { Route as AuthenticatedAppHelpRouteImport } from './routes/_authenticated/app.help'
-import { Route as AuthenticatedAppFeedbacksRouteImport } from './routes/_authenticated/app.feedbacks'
-import { Route as AuthenticatedAppEvolutionRouteImport } from './routes/_authenticated/app.evolution'
-import { Route as AuthenticatedAppCycleClosureRouteImport } from './routes/_authenticated/app.cycle-closure'
-import { Route as AuthenticatedAppConscienciaRouteImport } from './routes/_authenticated/app.consciencia'
-import { Route as AuthenticatedAppCoachRouteImport } from './routes/_authenticated/app.coach'
-import { Route as AuthenticatedAppAiRouteImport } from './routes/_authenticated/app.ai'
-import { Route as AuthenticatedApp360RouteImport } from './routes/_authenticated/app.360'
-import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin.users'
-import { Route as AuthenticatedAdminSubscriptionsRouteImport } from './routes/_authenticated/admin.subscriptions'
-import { Route as AuthenticatedAdminSignupPlansRouteImport } from './routes/_authenticated/admin.signup-plans'
-import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
-import { Route as AuthenticatedAdminRoadmapRouteImport } from './routes/_authenticated/admin.roadmap'
-import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin.plans'
-import { Route as AuthenticatedAdminPermissionsRouteImport } from './routes/_authenticated/admin.permissions'
-import { Route as AuthenticatedAdminOrganizationsRouteImport } from './routes/_authenticated/admin.organizations'
-import { Route as AuthenticatedAdminOnboardingRouteImport } from './routes/_authenticated/admin.onboarding'
-import { Route as AuthenticatedAdminNotificationsRouteImport } from './routes/_authenticated/admin.notifications'
-import { Route as AuthenticatedAdminModulesRouteImport } from './routes/_authenticated/admin.modules'
-import { Route as AuthenticatedAdminMethodologyRouteImport } from './routes/_authenticated/admin.methodology'
-import { Route as AuthenticatedAdminLogsRouteImport } from './routes/_authenticated/admin.logs'
-import { Route as AuthenticatedAdminLicensesRouteImport } from './routes/_authenticated/admin.licenses'
-import { Route as AuthenticatedAdminInvoicesRouteImport } from './routes/_authenticated/admin.invoices'
-import { Route as AuthenticatedAdminInvitesRouteImport } from './routes/_authenticated/admin.invites'
-import { Route as AuthenticatedAdminHierarchyRouteImport } from './routes/_authenticated/admin.hierarchy'
-import { Route as AuthenticatedAdminHelpRouteImport } from './routes/_authenticated/admin.help'
-import { Route as AuthenticatedAdminFranchisesRouteImport } from './routes/_authenticated/admin.franchises'
-import { Route as AuthenticatedAdminFeatureTemplatesRouteImport } from './routes/_authenticated/admin.feature-templates'
-import { Route as AuthenticatedAdminDataRouteImport } from './routes/_authenticated/admin.data'
-import { Route as AuthenticatedAdminBrandingRouteImport } from './routes/_authenticated/admin.branding'
-import { Route as AuthenticatedAdminBillingRouteImport } from './routes/_authenticated/admin.billing'
-import { Route as AuthenticatedAdminAppsRouteImport } from './routes/_authenticated/admin.apps'
-import { Route as AuthenticatedAdminAiRouteImport } from './routes/_authenticated/admin.ai'
-import { Route as AuthenticatedAppTeamIndexRouteImport } from './routes/_authenticated/app.team.index'
-import { Route as AuthenticatedAppOrganizationIndexRouteImport } from './routes/_authenticated/app.organization.index'
-import { Route as AuthenticatedAppConscienciaIndexRouteImport } from './routes/_authenticated/app.consciencia.index'
-import { Route as AuthenticatedAppTeamMembershipIdRouteImport } from './routes/_authenticated/app.team.$membershipId'
-import { Route as AuthenticatedAppOrganizationRolesRouteImport } from './routes/_authenticated/app.organization.roles'
-import { Route as AuthenticatedAppOrganizationRitualsRouteImport } from './routes/_authenticated/app.organization.rituals'
-import { Route as AuthenticatedAppOrganizationMapRouteImport } from './routes/_authenticated/app.organization.map'
-import { Route as AuthenticatedAppOrganizationDocumentsRouteImport } from './routes/_authenticated/app.organization.documents'
-import { Route as AuthenticatedAppOrganizationDelegationsRouteImport } from './routes/_authenticated/app.organization.delegations'
-import { Route as AuthenticatedAppOrganizationDecisionsRouteImport } from './routes/_authenticated/app.organization.decisions'
-import { Route as AuthenticatedAppOrganizationCyclesRouteImport } from './routes/_authenticated/app.organization.cycles'
-import { Route as AuthenticatedAppOrganizationAreasRouteImport } from './routes/_authenticated/app.organization.areas'
-import { Route as AuthenticatedAppOrganizationAgreementsRouteImport } from './routes/_authenticated/app.organization.agreements'
-import { Route as AuthenticatedAppOrganizationAgendaRouteImport } from './routes/_authenticated/app.organization.agenda'
-import { Route as AuthenticatedAppGoalsCorporateRouteImport } from './routes/_authenticated/app.goals.corporate'
-import { Route as AuthenticatedAppGoalsAnalysisRouteImport } from './routes/_authenticated/app.goals.analysis'
-import { Route as AuthenticatedAppGoalsAlignmentRouteImport } from './routes/_authenticated/app.goals.alignment'
-import { Route as AuthenticatedAppConscienciaPdiRouteImport } from './routes/_authenticated/app.consciencia.pdi'
-import { Route as AuthenticatedAppConscienciaLideradosRouteImport } from './routes/_authenticated/app.consciencia.liderados'
-import { Route as AuthenticatedAppConscienciaDiscRouteImport } from './routes/_authenticated/app.consciencia.disc'
-import { Route as AuthenticatedAppConscienciaCoachRouteImport } from './routes/_authenticated/app.consciencia.coach'
-import { Route as AuthenticatedAppConscienciaAssessmentRouteImport } from './routes/_authenticated/app.consciencia.assessment'
-import { Route as AuthenticatedAppConscienciaAgendaRouteImport } from './routes/_authenticated/app.consciencia.agenda'
-import { Route as AuthenticatedAppConscienciaActivityRouteImport } from './routes/_authenticated/app.consciencia.activity'
-import { Route as AuthenticatedAdminNeoTemplatesRouteImport } from './routes/_authenticated/admin.neo.templates'
-import { Route as AuthenticatedAdminNeoMethodologyRouteImport } from './routes/_authenticated/admin.neo.methodology'
-import { Route as AuthenticatedAdminNeoKnowledgeRouteImport } from './routes/_authenticated/admin.neo.knowledge'
-import { Route as AuthenticatedAdminNeoJourneysRouteImport } from './routes/_authenticated/admin.neo.journeys'
-import { Route as AuthenticatedAdminNeoAuditRouteImport } from './routes/_authenticated/admin.neo.audit'
+import { Route as AuthenticatedCompanyLeadersRouteImport } from './routes/_authenticated/company.leaders'
+import { Route as AuthenticatedCompanyLeadershipRouteImport } from './routes/_authenticated/company.leadership'
+import { Route as AuthenticatedCompanyMembersRouteImport } from './routes/_authenticated/company.members'
+import { Route as AuthenticatedCompanyNr1RouteImport } from './routes/_authenticated/company.nr1'
+import { Route as AuthenticatedFranchiseIndexRouteImport } from './routes/_authenticated/franchise.index'
+import { Route as AuthenticatedFranchiseBillingRouteImport } from './routes/_authenticated/franchise.billing'
+import { Route as AuthenticatedFranchiseCompaniesRouteImport } from './routes/_authenticated/franchise.companies'
+import { Route as AuthenticatedFranchiseMembersRouteImport } from './routes/_authenticated/franchise.members'
 import { Route as AuthenticatedAdminNeoAssessmentsRouteImport } from './routes/_authenticated/admin.neo.assessments'
-import { Route as AuthenticatedAdminNeoJourneysIndexRouteImport } from './routes/_authenticated/admin.neo.journeys.index'
+import { Route as AuthenticatedAdminNeoAuditRouteImport } from './routes/_authenticated/admin.neo.audit'
+import { Route as AuthenticatedAdminNeoJourneysRouteImport } from './routes/_authenticated/admin.neo.journeys'
+import { Route as AuthenticatedAdminNeoKnowledgeRouteImport } from './routes/_authenticated/admin.neo.knowledge'
+import { Route as AuthenticatedAdminNeoMethodologyRouteImport } from './routes/_authenticated/admin.neo.methodology'
+import { Route as AuthenticatedAdminNeoTemplatesRouteImport } from './routes/_authenticated/admin.neo.templates'
+import { Route as AuthenticatedAppConscienciaIndexRouteImport } from './routes/_authenticated/app.consciencia.index'
+import { Route as AuthenticatedAppConscienciaActivityRouteImport } from './routes/_authenticated/app.consciencia.activity'
+import { Route as AuthenticatedAppConscienciaAgendaRouteImport } from './routes/_authenticated/app.consciencia.agenda'
+import { Route as AuthenticatedAppConscienciaAssessmentRouteImport } from './routes/_authenticated/app.consciencia.assessment'
+import { Route as AuthenticatedAppConscienciaCoachRouteImport } from './routes/_authenticated/app.consciencia.coach'
+import { Route as AuthenticatedAppConscienciaDiscRouteImport } from './routes/_authenticated/app.consciencia.disc'
+import { Route as AuthenticatedAppConscienciaLideradosRouteImport } from './routes/_authenticated/app.consciencia.liderados'
+import { Route as AuthenticatedAppConscienciaPdiRouteImport } from './routes/_authenticated/app.consciencia.pdi'
+import { Route as AuthenticatedAppGoalsAlignmentRouteImport } from './routes/_authenticated/app.goals.alignment'
+import { Route as AuthenticatedAppGoalsAnalysisRouteImport } from './routes/_authenticated/app.goals.analysis'
+import { Route as AuthenticatedAppGoalsCorporateRouteImport } from './routes/_authenticated/app.goals.corporate'
+import { Route as AuthenticatedAppOrganizationIndexRouteImport } from './routes/_authenticated/app.organization.index'
+import { Route as AuthenticatedAppOrganizationAgendaRouteImport } from './routes/_authenticated/app.organization.agenda'
+import { Route as AuthenticatedAppOrganizationAgreementsRouteImport } from './routes/_authenticated/app.organization.agreements'
+import { Route as AuthenticatedAppOrganizationAreasRouteImport } from './routes/_authenticated/app.organization.areas'
+import { Route as AuthenticatedAppOrganizationCyclesRouteImport } from './routes/_authenticated/app.organization.cycles'
+import { Route as AuthenticatedAppOrganizationDecisionsRouteImport } from './routes/_authenticated/app.organization.decisions'
+import { Route as AuthenticatedAppOrganizationDelegationsRouteImport } from './routes/_authenticated/app.organization.delegations'
+import { Route as AuthenticatedAppOrganizationDocumentsRouteImport } from './routes/_authenticated/app.organization.documents'
+import { Route as AuthenticatedAppOrganizationMapRouteImport } from './routes/_authenticated/app.organization.map'
+import { Route as AuthenticatedAppOrganizationRitualsRouteImport } from './routes/_authenticated/app.organization.rituals'
+import { Route as AuthenticatedAppOrganizationRolesRouteImport } from './routes/_authenticated/app.organization.roles'
+import { Route as AuthenticatedAppTeamIndexRouteImport } from './routes/_authenticated/app.team.index'
+import { Route as AuthenticatedAppTeamMembershipIdRouteImport } from './routes/_authenticated/app.team.$membershipId'
 import { Route as AuthenticatedAdminNeoAssessmentsIndexRouteImport } from './routes/_authenticated/admin.neo.assessments.index'
-import { Route as AuthenticatedAppGoalsAnalysisIdRouteImport } from './routes/_authenticated/app.goals.analysis.$id'
-import { Route as AuthenticatedAdminNeoJourneysIdRouteImport } from './routes/_authenticated/admin.neo.journeys.$id'
 import { Route as AuthenticatedAdminNeoAssessmentsIdRouteImport } from './routes/_authenticated/admin.neo.assessments.$id'
+import { Route as AuthenticatedAdminNeoJourneysIndexRouteImport } from './routes/_authenticated/admin.neo.journeys.index'
+import { Route as AuthenticatedAdminNeoJourneysIdRouteImport } from './routes/_authenticated/admin.neo.journeys.$id'
+import { Route as AuthenticatedAppGoalsAnalysisIdRouteImport } from './routes/_authenticated/app.goals.analysis.$id'
 
-const AuthRoute = AuthRouteImport.update({
-  id: '/auth',
-  path: '/auth',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PaTokenRoute = PaTokenRouteImport.update({
-  id: '/pa/$token',
-  path: '/pa/$token',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PTokenRoute = PTokenRouteImport.update({
-  id: '/p/$token',
-  path: '/p/$token',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const Nr1TokenRoute = Nr1TokenRouteImport.update({
-  id: '/nr1/$token',
-  path: '/nr1/$token',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const Nr1DenunciaTokenRoute = Nr1DenunciaTokenRouteImport.update({
-  id: '/nr1-denuncia/$token',
-  path: '/nr1-denuncia/$token',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedFranchiseRoute = AuthenticatedFranchiseRouteImport.update({
-  id: '/franchise',
-  path: '/franchise',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedCompanyRoute = AuthenticatedCompanyRouteImport.update({
-  id: '/company',
-  path: '/company',
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
@@ -166,67 +143,330 @@ const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
   path: '/app',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
+const AuthenticatedCompanyRoute = AuthenticatedCompanyRouteImport.update({
+  id: '/company',
+  path: '/company',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedFranchiseIndexRoute =
-  AuthenticatedFranchiseIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedFranchiseRoute,
-  } as any)
-const AuthenticatedCompanyIndexRoute =
-  AuthenticatedCompanyIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedCompanyRoute,
-  } as any)
-const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AuthenticatedAppRoute,
+const AuthenticatedFranchiseRoute = AuthenticatedFranchiseRouteImport.update({
+  id: '/franchise',
+  path: '/franchise',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const Nr1DenunciaTokenRoute = Nr1DenunciaTokenRouteImport.update({
+  id: '/nr1-denuncia/$token',
+  path: '/nr1-denuncia/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const Nr1TokenRoute = Nr1TokenRouteImport.update({
+  id: '/nr1/$token',
+  path: '/nr1/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PTokenRoute = PTokenRouteImport.update({
+  id: '/p/$token',
+  path: '/p/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PaTokenRoute = PaTokenRouteImport.update({
+  id: '/pa/$token',
+  path: '/pa/$token',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
-const AuthenticatedFranchiseMembersRoute =
-  AuthenticatedFranchiseMembersRouteImport.update({
-    id: '/members',
-    path: '/members',
-    getParentRoute: () => AuthenticatedFranchiseRoute,
-  } as any)
-const AuthenticatedFranchiseCompaniesRoute =
-  AuthenticatedFranchiseCompaniesRouteImport.update({
-    id: '/companies',
-    path: '/companies',
-    getParentRoute: () => AuthenticatedFranchiseRoute,
-  } as any)
-const AuthenticatedFranchiseBillingRoute =
-  AuthenticatedFranchiseBillingRouteImport.update({
+const AuthenticatedAdminAiRoute = AuthenticatedAdminAiRouteImport.update({
+  id: '/ai',
+  path: '/ai',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
+const AuthenticatedAdminAppsRoute = AuthenticatedAdminAppsRouteImport.update({
+  id: '/apps',
+  path: '/apps',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
+const AuthenticatedAdminBillingRoute =
+  AuthenticatedAdminBillingRouteImport.update({
     id: '/billing',
     path: '/billing',
-    getParentRoute: () => AuthenticatedFranchiseRoute,
+    getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
-const AuthenticatedCompanyMembersRoute =
-  AuthenticatedCompanyMembersRouteImport.update({
-    id: '/members',
-    path: '/members',
-    getParentRoute: () => AuthenticatedCompanyRoute,
+const AuthenticatedAdminBrandingRoute =
+  AuthenticatedAdminBrandingRouteImport.update({
+    id: '/branding',
+    path: '/branding',
+    getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
-const AuthenticatedCompanyLeadershipRoute =
-  AuthenticatedCompanyLeadershipRouteImport.update({
-    id: '/leadership',
-    path: '/leadership',
-    getParentRoute: () => AuthenticatedCompanyRoute,
+const AuthenticatedAdminDataRoute = AuthenticatedAdminDataRouteImport.update({
+  id: '/data',
+  path: '/data',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
+const AuthenticatedAdminFeatureTemplatesRoute =
+  AuthenticatedAdminFeatureTemplatesRouteImport.update({
+    id: '/feature-templates',
+    path: '/feature-templates',
+    getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
-const AuthenticatedCompanyLeadersRoute =
-  AuthenticatedCompanyLeadersRouteImport.update({
-    id: '/leaders',
-    path: '/leaders',
+const AuthenticatedAdminFranchisesRoute =
+  AuthenticatedAdminFranchisesRouteImport.update({
+    id: '/franchises',
+    path: '/franchises',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminHelpRoute = AuthenticatedAdminHelpRouteImport.update({
+  id: '/help',
+  path: '/help',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
+const AuthenticatedAdminHierarchyRoute =
+  AuthenticatedAdminHierarchyRouteImport.update({
+    id: '/hierarchy',
+    path: '/hierarchy',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminInvitesRoute =
+  AuthenticatedAdminInvitesRouteImport.update({
+    id: '/invites',
+    path: '/invites',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminInvoicesRoute =
+  AuthenticatedAdminInvoicesRouteImport.update({
+    id: '/invoices',
+    path: '/invoices',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminLicensesRoute =
+  AuthenticatedAdminLicensesRouteImport.update({
+    id: '/licenses',
+    path: '/licenses',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminLogsRoute = AuthenticatedAdminLogsRouteImport.update({
+  id: '/logs',
+  path: '/logs',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
+const AuthenticatedAdminMethodologyRoute =
+  AuthenticatedAdminMethodologyRouteImport.update({
+    id: '/methodology',
+    path: '/methodology',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminModulesRoute =
+  AuthenticatedAdminModulesRouteImport.update({
+    id: '/modules',
+    path: '/modules',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminNotificationsRoute =
+  AuthenticatedAdminNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminOnboardingRoute =
+  AuthenticatedAdminOnboardingRouteImport.update({
+    id: '/onboarding',
+    path: '/onboarding',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminOrganizationsRoute =
+  AuthenticatedAdminOrganizationsRouteImport.update({
+    id: '/organizations',
+    path: '/organizations',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminPermissionsRoute =
+  AuthenticatedAdminPermissionsRouteImport.update({
+    id: '/permissions',
+    path: '/permissions',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminPlansRoute = AuthenticatedAdminPlansRouteImport.update({
+  id: '/plans',
+  path: '/plans',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
+const AuthenticatedAdminRegistrationRequestsRoute =
+  AuthenticatedAdminRegistrationRequestsRouteImport.update({
+    id: '/registration-requests',
+    path: '/registration-requests',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminRoadmapRoute =
+  AuthenticatedAdminRoadmapRouteImport.update({
+    id: '/roadmap',
+    path: '/roadmap',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminSettingsRoute =
+  AuthenticatedAdminSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminSignupPlansRoute =
+  AuthenticatedAdminSignupPlansRouteImport.update({
+    id: '/signup-plans',
+    path: '/signup-plans',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminSubscriptionsRoute =
+  AuthenticatedAdminSubscriptionsRouteImport.update({
+    id: '/subscriptions',
+    path: '/subscriptions',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
+const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedApp360Route = AuthenticatedApp360RouteImport.update({
+  id: '/360',
+  path: '/360',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppAiRoute = AuthenticatedAppAiRouteImport.update({
+  id: '/ai',
+  path: '/ai',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppCoachRoute = AuthenticatedAppCoachRouteImport.update({
+  id: '/coach',
+  path: '/coach',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppConscienciaRoute =
+  AuthenticatedAppConscienciaRouteImport.update({
+    id: '/consciencia',
+    path: '/consciencia',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppCycleClosureRoute =
+  AuthenticatedAppCycleClosureRouteImport.update({
+    id: '/cycle-closure',
+    path: '/cycle-closure',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppEvolutionRoute =
+  AuthenticatedAppEvolutionRouteImport.update({
+    id: '/evolution',
+    path: '/evolution',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppFeedbacksRoute =
+  AuthenticatedAppFeedbacksRouteImport.update({
+    id: '/feedbacks',
+    path: '/feedbacks',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppHelpRoute = AuthenticatedAppHelpRouteImport.update({
+  id: '/help',
+  path: '/help',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppIndicatorsRoute =
+  AuthenticatedAppIndicatorsRouteImport.update({
+    id: '/indicators',
+    path: '/indicators',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppJourneyRoute = AuthenticatedAppJourneyRouteImport.update({
+  id: '/journey',
+  path: '/journey',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppJourneyProgressRoute =
+  AuthenticatedAppJourneyProgressRouteImport.update({
+    id: '/journey-progress',
+    path: '/journey-progress',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppNineboxRoute = AuthenticatedAppNineboxRouteImport.update({
+  id: '/ninebox',
+  path: '/ninebox',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppNotesRoute = AuthenticatedAppNotesRouteImport.update({
+  id: '/notes',
+  path: '/notes',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppNotificationsRoute =
+  AuthenticatedAppNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppNr1Route = AuthenticatedAppNr1RouteImport.update({
+  id: '/nr1',
+  path: '/nr1',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppOneOnOnesRoute =
+  AuthenticatedAppOneOnOnesRouteImport.update({
+    id: '/one-on-ones',
+    path: '/one-on-ones',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppOrganizationRoute =
+  AuthenticatedAppOrganizationRouteImport.update({
+    id: '/organization',
+    path: '/organization',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppPdisRoute = AuthenticatedAppPdisRouteImport.update({
+  id: '/pdis',
+  path: '/pdis',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppProfileRoute = AuthenticatedAppProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppPulsesRoute = AuthenticatedAppPulsesRouteImport.update({
+  id: '/pulses',
+  path: '/pulses',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppResultsRoute = AuthenticatedAppResultsRouteImport.update({
+  id: '/results',
+  path: '/results',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppSettingsRoute =
+  AuthenticatedAppSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppTeamRoute = AuthenticatedAppTeamRouteImport.update({
+  id: '/team',
+  path: '/team',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppTrajectoryRoute =
+  AuthenticatedAppTrajectoryRouteImport.update({
+    id: '/trajectory',
+    path: '/trajectory',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedCompanyIndexRoute =
+  AuthenticatedCompanyIndexRouteImport.update({
+    id: '/',
+    path: '/',
     getParentRoute: () => AuthenticatedCompanyRoute,
   } as any)
 const AuthenticatedCompanyAdminRoute =
@@ -241,446 +481,57 @@ const AuthenticatedCompanyBillingRoute =
     path: '/billing',
     getParentRoute: () => AuthenticatedCompanyRoute,
   } as any)
-const AuthenticatedAppTrajectoryRoute =
-  AuthenticatedAppTrajectoryRouteImport.update({
-    id: '/trajectory',
-    path: '/trajectory',
-    getParentRoute: () => AuthenticatedAppRoute,
+const AuthenticatedCompanyLeadersRoute =
+  AuthenticatedCompanyLeadersRouteImport.update({
+    id: '/leaders',
+    path: '/leaders',
+    getParentRoute: () => AuthenticatedCompanyRoute,
   } as any)
-const AuthenticatedAppTeamRoute = AuthenticatedAppTeamRouteImport.update({
-  id: '/team',
-  path: '/team',
-  getParentRoute: () => AuthenticatedAppRoute,
-} as any)
-const AuthenticatedAppSettingsRoute =
-  AuthenticatedAppSettingsRouteImport.update({
-    id: '/settings',
-    path: '/settings',
-    getParentRoute: () => AuthenticatedAppRoute,
+const AuthenticatedCompanyLeadershipRoute =
+  AuthenticatedCompanyLeadershipRouteImport.update({
+    id: '/leadership',
+    path: '/leadership',
+    getParentRoute: () => AuthenticatedCompanyRoute,
   } as any)
-const AuthenticatedAppResultsRoute = AuthenticatedAppResultsRouteImport.update({
-  id: '/results',
-  path: '/results',
-  getParentRoute: () => AuthenticatedAppRoute,
-} as any)
-const AuthenticatedAppPulsesRoute = AuthenticatedAppPulsesRouteImport.update({
-  id: '/pulses',
-  path: '/pulses',
-  getParentRoute: () => AuthenticatedAppRoute,
-} as any)
-const AuthenticatedAppProfileRoute = AuthenticatedAppProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => AuthenticatedAppRoute,
-} as any)
-const AuthenticatedAppPdisRoute = AuthenticatedAppPdisRouteImport.update({
-  id: '/pdis',
-  path: '/pdis',
-  getParentRoute: () => AuthenticatedAppRoute,
-} as any)
-const AuthenticatedAppOrganizationRoute =
-  AuthenticatedAppOrganizationRouteImport.update({
-    id: '/organization',
-    path: '/organization',
-    getParentRoute: () => AuthenticatedAppRoute,
+const AuthenticatedCompanyMembersRoute =
+  AuthenticatedCompanyMembersRouteImport.update({
+    id: '/members',
+    path: '/members',
+    getParentRoute: () => AuthenticatedCompanyRoute,
   } as any)
-const AuthenticatedAppOneOnOnesRoute =
-  AuthenticatedAppOneOnOnesRouteImport.update({
-    id: '/one-on-ones',
-    path: '/one-on-ones',
-    getParentRoute: () => AuthenticatedAppRoute,
-  } as any)
-const AuthenticatedAppNr1Route = AuthenticatedAppNr1RouteImport.update({
+const AuthenticatedCompanyNr1Route = AuthenticatedCompanyNr1RouteImport.update({
   id: '/nr1',
   path: '/nr1',
-  getParentRoute: () => AuthenticatedAppRoute,
+  getParentRoute: () => AuthenticatedCompanyRoute,
 } as any)
-const AuthenticatedAppNotificationsRoute =
-  AuthenticatedAppNotificationsRouteImport.update({
-    id: '/notifications',
-    path: '/notifications',
-    getParentRoute: () => AuthenticatedAppRoute,
+const AuthenticatedFranchiseIndexRoute =
+  AuthenticatedFranchiseIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedFranchiseRoute,
   } as any)
-const AuthenticatedAppNotesRoute = AuthenticatedAppNotesRouteImport.update({
-  id: '/notes',
-  path: '/notes',
-  getParentRoute: () => AuthenticatedAppRoute,
-} as any)
-const AuthenticatedAppNineboxRoute = AuthenticatedAppNineboxRouteImport.update({
-  id: '/ninebox',
-  path: '/ninebox',
-  getParentRoute: () => AuthenticatedAppRoute,
-} as any)
-const AuthenticatedAppJourneyProgressRoute =
-  AuthenticatedAppJourneyProgressRouteImport.update({
-    id: '/journey-progress',
-    path: '/journey-progress',
-    getParentRoute: () => AuthenticatedAppRoute,
-  } as any)
-const AuthenticatedAppJourneyRoute = AuthenticatedAppJourneyRouteImport.update({
-  id: '/journey',
-  path: '/journey',
-  getParentRoute: () => AuthenticatedAppRoute,
-} as any)
-const AuthenticatedAppIndicatorsRoute =
-  AuthenticatedAppIndicatorsRouteImport.update({
-    id: '/indicators',
-    path: '/indicators',
-    getParentRoute: () => AuthenticatedAppRoute,
-  } as any)
-const AuthenticatedAppHelpRoute = AuthenticatedAppHelpRouteImport.update({
-  id: '/help',
-  path: '/help',
-  getParentRoute: () => AuthenticatedAppRoute,
-} as any)
-const AuthenticatedAppFeedbacksRoute =
-  AuthenticatedAppFeedbacksRouteImport.update({
-    id: '/feedbacks',
-    path: '/feedbacks',
-    getParentRoute: () => AuthenticatedAppRoute,
-  } as any)
-const AuthenticatedAppEvolutionRoute =
-  AuthenticatedAppEvolutionRouteImport.update({
-    id: '/evolution',
-    path: '/evolution',
-    getParentRoute: () => AuthenticatedAppRoute,
-  } as any)
-const AuthenticatedAppCycleClosureRoute =
-  AuthenticatedAppCycleClosureRouteImport.update({
-    id: '/cycle-closure',
-    path: '/cycle-closure',
-    getParentRoute: () => AuthenticatedAppRoute,
-  } as any)
-const AuthenticatedAppConscienciaRoute =
-  AuthenticatedAppConscienciaRouteImport.update({
-    id: '/consciencia',
-    path: '/consciencia',
-    getParentRoute: () => AuthenticatedAppRoute,
-  } as any)
-const AuthenticatedAppCoachRoute = AuthenticatedAppCoachRouteImport.update({
-  id: '/coach',
-  path: '/coach',
-  getParentRoute: () => AuthenticatedAppRoute,
-} as any)
-const AuthenticatedAppAiRoute = AuthenticatedAppAiRouteImport.update({
-  id: '/ai',
-  path: '/ai',
-  getParentRoute: () => AuthenticatedAppRoute,
-} as any)
-const AuthenticatedApp360Route = AuthenticatedApp360RouteImport.update({
-  id: '/360',
-  path: '/360',
-  getParentRoute: () => AuthenticatedAppRoute,
-} as any)
-const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
-  id: '/users',
-  path: '/users',
-  getParentRoute: () => AuthenticatedAdminRoute,
-} as any)
-const AuthenticatedAdminSubscriptionsRoute =
-  AuthenticatedAdminSubscriptionsRouteImport.update({
-    id: '/subscriptions',
-    path: '/subscriptions',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminSignupPlansRoute =
-  AuthenticatedAdminSignupPlansRouteImport.update({
-    id: '/signup-plans',
-    path: '/signup-plans',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminSettingsRoute =
-  AuthenticatedAdminSettingsRouteImport.update({
-    id: '/settings',
-    path: '/settings',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminRoadmapRoute =
-  AuthenticatedAdminRoadmapRouteImport.update({
-    id: '/roadmap',
-    path: '/roadmap',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminPlansRoute = AuthenticatedAdminPlansRouteImport.update({
-  id: '/plans',
-  path: '/plans',
-  getParentRoute: () => AuthenticatedAdminRoute,
-} as any)
-const AuthenticatedAdminPermissionsRoute =
-  AuthenticatedAdminPermissionsRouteImport.update({
-    id: '/permissions',
-    path: '/permissions',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminOrganizationsRoute =
-  AuthenticatedAdminOrganizationsRouteImport.update({
-    id: '/organizations',
-    path: '/organizations',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminOnboardingRoute =
-  AuthenticatedAdminOnboardingRouteImport.update({
-    id: '/onboarding',
-    path: '/onboarding',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminNotificationsRoute =
-  AuthenticatedAdminNotificationsRouteImport.update({
-    id: '/notifications',
-    path: '/notifications',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminModulesRoute =
-  AuthenticatedAdminModulesRouteImport.update({
-    id: '/modules',
-    path: '/modules',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminMethodologyRoute =
-  AuthenticatedAdminMethodologyRouteImport.update({
-    id: '/methodology',
-    path: '/methodology',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminLogsRoute = AuthenticatedAdminLogsRouteImport.update({
-  id: '/logs',
-  path: '/logs',
-  getParentRoute: () => AuthenticatedAdminRoute,
-} as any)
-const AuthenticatedAdminLicensesRoute =
-  AuthenticatedAdminLicensesRouteImport.update({
-    id: '/licenses',
-    path: '/licenses',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminInvoicesRoute =
-  AuthenticatedAdminInvoicesRouteImport.update({
-    id: '/invoices',
-    path: '/invoices',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminInvitesRoute =
-  AuthenticatedAdminInvitesRouteImport.update({
-    id: '/invites',
-    path: '/invites',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminHierarchyRoute =
-  AuthenticatedAdminHierarchyRouteImport.update({
-    id: '/hierarchy',
-    path: '/hierarchy',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminHelpRoute = AuthenticatedAdminHelpRouteImport.update({
-  id: '/help',
-  path: '/help',
-  getParentRoute: () => AuthenticatedAdminRoute,
-} as any)
-const AuthenticatedAdminFranchisesRoute =
-  AuthenticatedAdminFranchisesRouteImport.update({
-    id: '/franchises',
-    path: '/franchises',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminFeatureTemplatesRoute =
-  AuthenticatedAdminFeatureTemplatesRouteImport.update({
-    id: '/feature-templates',
-    path: '/feature-templates',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminDataRoute = AuthenticatedAdminDataRouteImport.update({
-  id: '/data',
-  path: '/data',
-  getParentRoute: () => AuthenticatedAdminRoute,
-} as any)
-const AuthenticatedAdminBrandingRoute =
-  AuthenticatedAdminBrandingRouteImport.update({
-    id: '/branding',
-    path: '/branding',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminBillingRoute =
-  AuthenticatedAdminBillingRouteImport.update({
+const AuthenticatedFranchiseBillingRoute =
+  AuthenticatedFranchiseBillingRouteImport.update({
     id: '/billing',
     path: '/billing',
-    getParentRoute: () => AuthenticatedAdminRoute,
+    getParentRoute: () => AuthenticatedFranchiseRoute,
   } as any)
-const AuthenticatedAdminAppsRoute = AuthenticatedAdminAppsRouteImport.update({
-  id: '/apps',
-  path: '/apps',
-  getParentRoute: () => AuthenticatedAdminRoute,
-} as any)
-const AuthenticatedAdminAiRoute = AuthenticatedAdminAiRouteImport.update({
-  id: '/ai',
-  path: '/ai',
-  getParentRoute: () => AuthenticatedAdminRoute,
-} as any)
-const AuthenticatedAppTeamIndexRoute =
-  AuthenticatedAppTeamIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedAppTeamRoute,
+const AuthenticatedFranchiseCompaniesRoute =
+  AuthenticatedFranchiseCompaniesRouteImport.update({
+    id: '/companies',
+    path: '/companies',
+    getParentRoute: () => AuthenticatedFranchiseRoute,
   } as any)
-const AuthenticatedAppOrganizationIndexRoute =
-  AuthenticatedAppOrganizationIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedAppOrganizationRoute,
+const AuthenticatedFranchiseMembersRoute =
+  AuthenticatedFranchiseMembersRouteImport.update({
+    id: '/members',
+    path: '/members',
+    getParentRoute: () => AuthenticatedFranchiseRoute,
   } as any)
-const AuthenticatedAppConscienciaIndexRoute =
-  AuthenticatedAppConscienciaIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedAppConscienciaRoute,
-  } as any)
-const AuthenticatedAppTeamMembershipIdRoute =
-  AuthenticatedAppTeamMembershipIdRouteImport.update({
-    id: '/$membershipId',
-    path: '/$membershipId',
-    getParentRoute: () => AuthenticatedAppTeamRoute,
-  } as any)
-const AuthenticatedAppOrganizationRolesRoute =
-  AuthenticatedAppOrganizationRolesRouteImport.update({
-    id: '/roles',
-    path: '/roles',
-    getParentRoute: () => AuthenticatedAppOrganizationRoute,
-  } as any)
-const AuthenticatedAppOrganizationRitualsRoute =
-  AuthenticatedAppOrganizationRitualsRouteImport.update({
-    id: '/rituals',
-    path: '/rituals',
-    getParentRoute: () => AuthenticatedAppOrganizationRoute,
-  } as any)
-const AuthenticatedAppOrganizationMapRoute =
-  AuthenticatedAppOrganizationMapRouteImport.update({
-    id: '/map',
-    path: '/map',
-    getParentRoute: () => AuthenticatedAppOrganizationRoute,
-  } as any)
-const AuthenticatedAppOrganizationDocumentsRoute =
-  AuthenticatedAppOrganizationDocumentsRouteImport.update({
-    id: '/documents',
-    path: '/documents',
-    getParentRoute: () => AuthenticatedAppOrganizationRoute,
-  } as any)
-const AuthenticatedAppOrganizationDelegationsRoute =
-  AuthenticatedAppOrganizationDelegationsRouteImport.update({
-    id: '/delegations',
-    path: '/delegations',
-    getParentRoute: () => AuthenticatedAppOrganizationRoute,
-  } as any)
-const AuthenticatedAppOrganizationDecisionsRoute =
-  AuthenticatedAppOrganizationDecisionsRouteImport.update({
-    id: '/decisions',
-    path: '/decisions',
-    getParentRoute: () => AuthenticatedAppOrganizationRoute,
-  } as any)
-const AuthenticatedAppOrganizationCyclesRoute =
-  AuthenticatedAppOrganizationCyclesRouteImport.update({
-    id: '/cycles',
-    path: '/cycles',
-    getParentRoute: () => AuthenticatedAppOrganizationRoute,
-  } as any)
-const AuthenticatedAppOrganizationAreasRoute =
-  AuthenticatedAppOrganizationAreasRouteImport.update({
-    id: '/areas',
-    path: '/areas',
-    getParentRoute: () => AuthenticatedAppOrganizationRoute,
-  } as any)
-const AuthenticatedAppOrganizationAgreementsRoute =
-  AuthenticatedAppOrganizationAgreementsRouteImport.update({
-    id: '/agreements',
-    path: '/agreements',
-    getParentRoute: () => AuthenticatedAppOrganizationRoute,
-  } as any)
-const AuthenticatedAppOrganizationAgendaRoute =
-  AuthenticatedAppOrganizationAgendaRouteImport.update({
-    id: '/agenda',
-    path: '/agenda',
-    getParentRoute: () => AuthenticatedAppOrganizationRoute,
-  } as any)
-const AuthenticatedAppGoalsCorporateRoute =
-  AuthenticatedAppGoalsCorporateRouteImport.update({
-    id: '/goals/corporate',
-    path: '/goals/corporate',
-    getParentRoute: () => AuthenticatedAppRoute,
-  } as any)
-const AuthenticatedAppGoalsAnalysisRoute =
-  AuthenticatedAppGoalsAnalysisRouteImport.update({
-    id: '/goals/analysis',
-    path: '/goals/analysis',
-    getParentRoute: () => AuthenticatedAppRoute,
-  } as any)
-const AuthenticatedAppGoalsAlignmentRoute =
-  AuthenticatedAppGoalsAlignmentRouteImport.update({
-    id: '/goals/alignment',
-    path: '/goals/alignment',
-    getParentRoute: () => AuthenticatedAppRoute,
-  } as any)
-const AuthenticatedAppConscienciaPdiRoute =
-  AuthenticatedAppConscienciaPdiRouteImport.update({
-    id: '/pdi',
-    path: '/pdi',
-    getParentRoute: () => AuthenticatedAppConscienciaRoute,
-  } as any)
-const AuthenticatedAppConscienciaLideradosRoute =
-  AuthenticatedAppConscienciaLideradosRouteImport.update({
-    id: '/liderados',
-    path: '/liderados',
-    getParentRoute: () => AuthenticatedAppConscienciaRoute,
-  } as any)
-const AuthenticatedAppConscienciaDiscRoute =
-  AuthenticatedAppConscienciaDiscRouteImport.update({
-    id: '/disc',
-    path: '/disc',
-    getParentRoute: () => AuthenticatedAppConscienciaRoute,
-  } as any)
-const AuthenticatedAppConscienciaCoachRoute =
-  AuthenticatedAppConscienciaCoachRouteImport.update({
-    id: '/coach',
-    path: '/coach',
-    getParentRoute: () => AuthenticatedAppConscienciaRoute,
-  } as any)
-const AuthenticatedAppConscienciaAssessmentRoute =
-  AuthenticatedAppConscienciaAssessmentRouteImport.update({
-    id: '/assessment',
-    path: '/assessment',
-    getParentRoute: () => AuthenticatedAppConscienciaRoute,
-  } as any)
-const AuthenticatedAppConscienciaAgendaRoute =
-  AuthenticatedAppConscienciaAgendaRouteImport.update({
-    id: '/agenda',
-    path: '/agenda',
-    getParentRoute: () => AuthenticatedAppConscienciaRoute,
-  } as any)
-const AuthenticatedAppConscienciaActivityRoute =
-  AuthenticatedAppConscienciaActivityRouteImport.update({
-    id: '/activity',
-    path: '/activity',
-    getParentRoute: () => AuthenticatedAppConscienciaRoute,
-  } as any)
-const AuthenticatedAdminNeoTemplatesRoute =
-  AuthenticatedAdminNeoTemplatesRouteImport.update({
-    id: '/neo/templates',
-    path: '/neo/templates',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminNeoMethodologyRoute =
-  AuthenticatedAdminNeoMethodologyRouteImport.update({
-    id: '/neo/methodology',
-    path: '/neo/methodology',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminNeoKnowledgeRoute =
-  AuthenticatedAdminNeoKnowledgeRouteImport.update({
-    id: '/neo/knowledge',
-    path: '/neo/knowledge',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminNeoJourneysRoute =
-  AuthenticatedAdminNeoJourneysRouteImport.update({
-    id: '/neo/journeys',
-    path: '/neo/journeys',
+const AuthenticatedAdminNeoAssessmentsRoute =
+  AuthenticatedAdminNeoAssessmentsRouteImport.update({
+    id: '/neo/assessments',
+    path: '/neo/assessments',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminNeoAuditRoute =
@@ -689,17 +540,173 @@ const AuthenticatedAdminNeoAuditRoute =
     path: '/neo/audit',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
-const AuthenticatedAdminNeoAssessmentsRoute =
-  AuthenticatedAdminNeoAssessmentsRouteImport.update({
-    id: '/neo/assessments',
-    path: '/neo/assessments',
+const AuthenticatedAdminNeoJourneysRoute =
+  AuthenticatedAdminNeoJourneysRouteImport.update({
+    id: '/neo/journeys',
+    path: '/neo/journeys',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
-const AuthenticatedAdminNeoJourneysIndexRoute =
-  AuthenticatedAdminNeoJourneysIndexRouteImport.update({
+const AuthenticatedAdminNeoKnowledgeRoute =
+  AuthenticatedAdminNeoKnowledgeRouteImport.update({
+    id: '/neo/knowledge',
+    path: '/neo/knowledge',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminNeoMethodologyRoute =
+  AuthenticatedAdminNeoMethodologyRouteImport.update({
+    id: '/neo/methodology',
+    path: '/neo/methodology',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminNeoTemplatesRoute =
+  AuthenticatedAdminNeoTemplatesRouteImport.update({
+    id: '/neo/templates',
+    path: '/neo/templates',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAppConscienciaIndexRoute =
+  AuthenticatedAppConscienciaIndexRouteImport.update({
     id: '/',
     path: '/',
-    getParentRoute: () => AuthenticatedAdminNeoJourneysRoute,
+    getParentRoute: () => AuthenticatedAppConscienciaRoute,
+  } as any)
+const AuthenticatedAppConscienciaActivityRoute =
+  AuthenticatedAppConscienciaActivityRouteImport.update({
+    id: '/activity',
+    path: '/activity',
+    getParentRoute: () => AuthenticatedAppConscienciaRoute,
+  } as any)
+const AuthenticatedAppConscienciaAgendaRoute =
+  AuthenticatedAppConscienciaAgendaRouteImport.update({
+    id: '/agenda',
+    path: '/agenda',
+    getParentRoute: () => AuthenticatedAppConscienciaRoute,
+  } as any)
+const AuthenticatedAppConscienciaAssessmentRoute =
+  AuthenticatedAppConscienciaAssessmentRouteImport.update({
+    id: '/assessment',
+    path: '/assessment',
+    getParentRoute: () => AuthenticatedAppConscienciaRoute,
+  } as any)
+const AuthenticatedAppConscienciaCoachRoute =
+  AuthenticatedAppConscienciaCoachRouteImport.update({
+    id: '/coach',
+    path: '/coach',
+    getParentRoute: () => AuthenticatedAppConscienciaRoute,
+  } as any)
+const AuthenticatedAppConscienciaDiscRoute =
+  AuthenticatedAppConscienciaDiscRouteImport.update({
+    id: '/disc',
+    path: '/disc',
+    getParentRoute: () => AuthenticatedAppConscienciaRoute,
+  } as any)
+const AuthenticatedAppConscienciaLideradosRoute =
+  AuthenticatedAppConscienciaLideradosRouteImport.update({
+    id: '/liderados',
+    path: '/liderados',
+    getParentRoute: () => AuthenticatedAppConscienciaRoute,
+  } as any)
+const AuthenticatedAppConscienciaPdiRoute =
+  AuthenticatedAppConscienciaPdiRouteImport.update({
+    id: '/pdi',
+    path: '/pdi',
+    getParentRoute: () => AuthenticatedAppConscienciaRoute,
+  } as any)
+const AuthenticatedAppGoalsAlignmentRoute =
+  AuthenticatedAppGoalsAlignmentRouteImport.update({
+    id: '/goals/alignment',
+    path: '/goals/alignment',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppGoalsAnalysisRoute =
+  AuthenticatedAppGoalsAnalysisRouteImport.update({
+    id: '/goals/analysis',
+    path: '/goals/analysis',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppGoalsCorporateRoute =
+  AuthenticatedAppGoalsCorporateRouteImport.update({
+    id: '/goals/corporate',
+    path: '/goals/corporate',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppOrganizationIndexRoute =
+  AuthenticatedAppOrganizationIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedAppOrganizationRoute,
+  } as any)
+const AuthenticatedAppOrganizationAgendaRoute =
+  AuthenticatedAppOrganizationAgendaRouteImport.update({
+    id: '/agenda',
+    path: '/agenda',
+    getParentRoute: () => AuthenticatedAppOrganizationRoute,
+  } as any)
+const AuthenticatedAppOrganizationAgreementsRoute =
+  AuthenticatedAppOrganizationAgreementsRouteImport.update({
+    id: '/agreements',
+    path: '/agreements',
+    getParentRoute: () => AuthenticatedAppOrganizationRoute,
+  } as any)
+const AuthenticatedAppOrganizationAreasRoute =
+  AuthenticatedAppOrganizationAreasRouteImport.update({
+    id: '/areas',
+    path: '/areas',
+    getParentRoute: () => AuthenticatedAppOrganizationRoute,
+  } as any)
+const AuthenticatedAppOrganizationCyclesRoute =
+  AuthenticatedAppOrganizationCyclesRouteImport.update({
+    id: '/cycles',
+    path: '/cycles',
+    getParentRoute: () => AuthenticatedAppOrganizationRoute,
+  } as any)
+const AuthenticatedAppOrganizationDecisionsRoute =
+  AuthenticatedAppOrganizationDecisionsRouteImport.update({
+    id: '/decisions',
+    path: '/decisions',
+    getParentRoute: () => AuthenticatedAppOrganizationRoute,
+  } as any)
+const AuthenticatedAppOrganizationDelegationsRoute =
+  AuthenticatedAppOrganizationDelegationsRouteImport.update({
+    id: '/delegations',
+    path: '/delegations',
+    getParentRoute: () => AuthenticatedAppOrganizationRoute,
+  } as any)
+const AuthenticatedAppOrganizationDocumentsRoute =
+  AuthenticatedAppOrganizationDocumentsRouteImport.update({
+    id: '/documents',
+    path: '/documents',
+    getParentRoute: () => AuthenticatedAppOrganizationRoute,
+  } as any)
+const AuthenticatedAppOrganizationMapRoute =
+  AuthenticatedAppOrganizationMapRouteImport.update({
+    id: '/map',
+    path: '/map',
+    getParentRoute: () => AuthenticatedAppOrganizationRoute,
+  } as any)
+const AuthenticatedAppOrganizationRitualsRoute =
+  AuthenticatedAppOrganizationRitualsRouteImport.update({
+    id: '/rituals',
+    path: '/rituals',
+    getParentRoute: () => AuthenticatedAppOrganizationRoute,
+  } as any)
+const AuthenticatedAppOrganizationRolesRoute =
+  AuthenticatedAppOrganizationRolesRouteImport.update({
+    id: '/roles',
+    path: '/roles',
+    getParentRoute: () => AuthenticatedAppOrganizationRoute,
+  } as any)
+const AuthenticatedAppTeamIndexRoute =
+  AuthenticatedAppTeamIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedAppTeamRoute,
+  } as any)
+const AuthenticatedAppTeamMembershipIdRoute =
+  AuthenticatedAppTeamMembershipIdRouteImport.update({
+    id: '/$membershipId',
+    path: '/$membershipId',
+    getParentRoute: () => AuthenticatedAppTeamRoute,
   } as any)
 const AuthenticatedAdminNeoAssessmentsIndexRoute =
   AuthenticatedAdminNeoAssessmentsIndexRouteImport.update({
@@ -707,11 +714,17 @@ const AuthenticatedAdminNeoAssessmentsIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedAdminNeoAssessmentsRoute,
   } as any)
-const AuthenticatedAppGoalsAnalysisIdRoute =
-  AuthenticatedAppGoalsAnalysisIdRouteImport.update({
+const AuthenticatedAdminNeoAssessmentsIdRoute =
+  AuthenticatedAdminNeoAssessmentsIdRouteImport.update({
     id: '/$id',
     path: '/$id',
-    getParentRoute: () => AuthenticatedAppGoalsAnalysisRoute,
+    getParentRoute: () => AuthenticatedAdminNeoAssessmentsRoute,
+  } as any)
+const AuthenticatedAdminNeoJourneysIndexRoute =
+  AuthenticatedAdminNeoJourneysIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedAdminNeoJourneysRoute,
   } as any)
 const AuthenticatedAdminNeoJourneysIdRoute =
   AuthenticatedAdminNeoJourneysIdRouteImport.update({
@@ -719,11 +732,11 @@ const AuthenticatedAdminNeoJourneysIdRoute =
     path: '/$id',
     getParentRoute: () => AuthenticatedAdminNeoJourneysRoute,
   } as any)
-const AuthenticatedAdminNeoAssessmentsIdRoute =
-  AuthenticatedAdminNeoAssessmentsIdRouteImport.update({
+const AuthenticatedAppGoalsAnalysisIdRoute =
+  AuthenticatedAppGoalsAnalysisIdRouteImport.update({
     id: '/$id',
     path: '/$id',
-    getParentRoute: () => AuthenticatedAdminNeoAssessmentsRoute,
+    getParentRoute: () => AuthenticatedAppGoalsAnalysisRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -757,6 +770,7 @@ export interface FileRoutesByFullPath {
   '/admin/organizations': typeof AuthenticatedAdminOrganizationsRoute
   '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/admin/registration-requests': typeof AuthenticatedAdminRegistrationRequestsRoute
   '/admin/roadmap': typeof AuthenticatedAdminRoadmapRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/signup-plans': typeof AuthenticatedAdminSignupPlansRoute
@@ -791,6 +805,7 @@ export interface FileRoutesByFullPath {
   '/company/leaders': typeof AuthenticatedCompanyLeadersRoute
   '/company/leadership': typeof AuthenticatedCompanyLeadershipRoute
   '/company/members': typeof AuthenticatedCompanyMembersRoute
+  '/company/nr1': typeof AuthenticatedCompanyNr1Route
   '/franchise/billing': typeof AuthenticatedFranchiseBillingRoute
   '/franchise/companies': typeof AuthenticatedFranchiseCompaniesRoute
   '/franchise/members': typeof AuthenticatedFranchiseMembersRoute
@@ -861,6 +876,7 @@ export interface FileRoutesByTo {
   '/admin/organizations': typeof AuthenticatedAdminOrganizationsRoute
   '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/admin/registration-requests': typeof AuthenticatedAdminRegistrationRequestsRoute
   '/admin/roadmap': typeof AuthenticatedAdminRoadmapRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/signup-plans': typeof AuthenticatedAdminSignupPlansRoute
@@ -886,11 +902,13 @@ export interface FileRoutesByTo {
   '/app/pulses': typeof AuthenticatedAppPulsesRoute
   '/app/results': typeof AuthenticatedAppResultsRoute
   '/app/settings': typeof AuthenticatedAppSettingsRoute
+  '/app/trajectory': typeof AuthenticatedAppTrajectoryRoute
   '/company/admin': typeof AuthenticatedCompanyAdminRoute
   '/company/billing': typeof AuthenticatedCompanyBillingRoute
   '/company/leaders': typeof AuthenticatedCompanyLeadersRoute
   '/company/leadership': typeof AuthenticatedCompanyLeadershipRoute
   '/company/members': typeof AuthenticatedCompanyMembersRoute
+  '/company/nr1': typeof AuthenticatedCompanyNr1Route
   '/franchise/billing': typeof AuthenticatedFranchiseBillingRoute
   '/franchise/companies': typeof AuthenticatedFranchiseCompaniesRoute
   '/franchise/members': typeof AuthenticatedFranchiseMembersRoute
@@ -926,7 +944,6 @@ export interface FileRoutesByTo {
   '/app/consciencia': typeof AuthenticatedAppConscienciaIndexRoute
   '/app/organization': typeof AuthenticatedAppOrganizationIndexRoute
   '/app/team': typeof AuthenticatedAppTeamIndexRoute
-  '/app/trajectory': typeof AuthenticatedAppTrajectoryRoute
   '/admin/neo/assessments/$id': typeof AuthenticatedAdminNeoAssessmentsIdRoute
   '/admin/neo/journeys/$id': typeof AuthenticatedAdminNeoJourneysIdRoute
   '/app/goals/analysis/$id': typeof AuthenticatedAppGoalsAnalysisIdRoute
@@ -966,6 +983,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/organizations': typeof AuthenticatedAdminOrganizationsRoute
   '/_authenticated/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/_authenticated/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/_authenticated/admin/registration-requests': typeof AuthenticatedAdminRegistrationRequestsRoute
   '/_authenticated/admin/roadmap': typeof AuthenticatedAdminRoadmapRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/signup-plans': typeof AuthenticatedAdminSignupPlansRoute
@@ -994,10 +1012,13 @@ export interface FileRoutesById {
   '/_authenticated/app/results': typeof AuthenticatedAppResultsRoute
   '/_authenticated/app/settings': typeof AuthenticatedAppSettingsRoute
   '/_authenticated/app/team': typeof AuthenticatedAppTeamRouteWithChildren
+  '/_authenticated/app/trajectory': typeof AuthenticatedAppTrajectoryRoute
+  '/_authenticated/company/admin': typeof AuthenticatedCompanyAdminRoute
   '/_authenticated/company/billing': typeof AuthenticatedCompanyBillingRoute
   '/_authenticated/company/leaders': typeof AuthenticatedCompanyLeadersRoute
   '/_authenticated/company/leadership': typeof AuthenticatedCompanyLeadershipRoute
   '/_authenticated/company/members': typeof AuthenticatedCompanyMembersRoute
+  '/_authenticated/company/nr1': typeof AuthenticatedCompanyNr1Route
   '/_authenticated/franchise/billing': typeof AuthenticatedFranchiseBillingRoute
   '/_authenticated/franchise/companies': typeof AuthenticatedFranchiseCompaniesRoute
   '/_authenticated/franchise/members': typeof AuthenticatedFranchiseMembersRoute
@@ -1074,6 +1095,7 @@ export interface FileRouteTypes {
     | '/admin/organizations'
     | '/admin/permissions'
     | '/admin/plans'
+    | '/admin/registration-requests'
     | '/admin/roadmap'
     | '/admin/settings'
     | '/admin/signup-plans'
@@ -1108,6 +1130,7 @@ export interface FileRouteTypes {
     | '/company/leaders'
     | '/company/leadership'
     | '/company/members'
+    | '/company/nr1'
     | '/franchise/billing'
     | '/franchise/companies'
     | '/franchise/members'
@@ -1178,6 +1201,7 @@ export interface FileRouteTypes {
     | '/admin/organizations'
     | '/admin/permissions'
     | '/admin/plans'
+    | '/admin/registration-requests'
     | '/admin/roadmap'
     | '/admin/settings'
     | '/admin/signup-plans'
@@ -1203,11 +1227,13 @@ export interface FileRouteTypes {
     | '/app/pulses'
     | '/app/results'
     | '/app/settings'
+    | '/app/trajectory'
     | '/company/admin'
     | '/company/billing'
     | '/company/leaders'
     | '/company/leadership'
     | '/company/members'
+    | '/company/nr1'
     | '/franchise/billing'
     | '/franchise/companies'
     | '/franchise/members'
@@ -1243,7 +1269,6 @@ export interface FileRouteTypes {
     | '/app/consciencia'
     | '/app/organization'
     | '/app/team'
-    | '/app/trajectory'
     | '/admin/neo/assessments/$id'
     | '/admin/neo/journeys/$id'
     | '/app/goals/analysis/$id'
@@ -1282,6 +1307,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/organizations'
     | '/_authenticated/admin/permissions'
     | '/_authenticated/admin/plans'
+    | '/_authenticated/admin/registration-requests'
     | '/_authenticated/admin/roadmap'
     | '/_authenticated/admin/settings'
     | '/_authenticated/admin/signup-plans'
@@ -1310,10 +1336,13 @@ export interface FileRouteTypes {
     | '/_authenticated/app/results'
     | '/_authenticated/app/settings'
     | '/_authenticated/app/team'
+    | '/_authenticated/app/trajectory'
+    | '/_authenticated/company/admin'
     | '/_authenticated/company/billing'
     | '/_authenticated/company/leaders'
     | '/_authenticated/company/leadership'
     | '/_authenticated/company/members'
+    | '/_authenticated/company/nr1'
     | '/_authenticated/franchise/billing'
     | '/_authenticated/franchise/companies'
     | '/_authenticated/franchise/members'
@@ -1370,11 +1399,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -1384,53 +1413,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/pa/$token': {
-      id: '/pa/$token'
-      path: '/pa/$token'
-      fullPath: '/pa/$token'
-      preLoaderRoute: typeof PaTokenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/p/$token': {
-      id: '/p/$token'
-      path: '/p/$token'
-      fullPath: '/p/$token'
-      preLoaderRoute: typeof PTokenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/nr1/$token': {
-      id: '/nr1/$token'
-      path: '/nr1/$token'
-      fullPath: '/nr1/$token'
-      preLoaderRoute: typeof Nr1TokenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/nr1-denuncia/$token': {
-      id: '/nr1-denuncia/$token'
-      path: '/nr1-denuncia/$token'
-      fullPath: '/nr1-denuncia/$token'
-      preLoaderRoute: typeof Nr1DenunciaTokenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/franchise': {
-      id: '/_authenticated/franchise'
-      path: '/franchise'
-      fullPath: '/franchise'
-      preLoaderRoute: typeof AuthenticatedFranchiseRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/company': {
-      id: '/_authenticated/company'
-      path: '/company'
-      fullPath: '/company'
-      preLoaderRoute: typeof AuthenticatedCompanyRouteImport
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/app': {
@@ -1440,33 +1434,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/admin': {
-      id: '/_authenticated/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+    '/_authenticated/company': {
+      id: '/_authenticated/company'
+      path: '/company'
+      fullPath: '/company'
+      preLoaderRoute: typeof AuthenticatedCompanyRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/franchise/': {
-      id: '/_authenticated/franchise/'
-      path: '/'
-      fullPath: '/franchise/'
-      preLoaderRoute: typeof AuthenticatedFranchiseIndexRouteImport
-      parentRoute: typeof AuthenticatedFranchiseRoute
+    '/_authenticated/franchise': {
+      id: '/_authenticated/franchise'
+      path: '/franchise'
+      fullPath: '/franchise'
+      preLoaderRoute: typeof AuthenticatedFranchiseRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/company/': {
-      id: '/_authenticated/company/'
-      path: '/'
-      fullPath: '/company/'
-      preLoaderRoute: typeof AuthenticatedCompanyIndexRouteImport
-      parentRoute: typeof AuthenticatedCompanyRoute
+    '/nr1-denuncia/$token': {
+      id: '/nr1-denuncia/$token'
+      path: '/nr1-denuncia/$token'
+      fullPath: '/nr1-denuncia/$token'
+      preLoaderRoute: typeof Nr1DenunciaTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/app/': {
-      id: '/_authenticated/app/'
-      path: '/'
-      fullPath: '/app/'
-      preLoaderRoute: typeof AuthenticatedAppIndexRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
+    '/nr1/$token': {
+      id: '/nr1/$token'
+      path: '/nr1/$token'
+      fullPath: '/nr1/$token'
+      preLoaderRoute: typeof Nr1TokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$token': {
+      id: '/p/$token'
+      path: '/p/$token'
+      fullPath: '/p/$token'
+      preLoaderRoute: typeof PTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pa/$token': {
+      id: '/pa/$token'
+      path: '/pa/$token'
+      fullPath: '/pa/$token'
+      preLoaderRoute: typeof PaTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/': {
       id: '/_authenticated/admin/'
@@ -1475,46 +1483,368 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
-    '/_authenticated/franchise/members': {
-      id: '/_authenticated/franchise/members'
-      path: '/members'
-      fullPath: '/franchise/members'
-      preLoaderRoute: typeof AuthenticatedFranchiseMembersRouteImport
-      parentRoute: typeof AuthenticatedFranchiseRoute
+    '/_authenticated/admin/ai': {
+      id: '/_authenticated/admin/ai'
+      path: '/ai'
+      fullPath: '/admin/ai'
+      preLoaderRoute: typeof AuthenticatedAdminAiRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
     }
-    '/_authenticated/franchise/companies': {
-      id: '/_authenticated/franchise/companies'
-      path: '/companies'
-      fullPath: '/franchise/companies'
-      preLoaderRoute: typeof AuthenticatedFranchiseCompaniesRouteImport
-      parentRoute: typeof AuthenticatedFranchiseRoute
+    '/_authenticated/admin/apps': {
+      id: '/_authenticated/admin/apps'
+      path: '/apps'
+      fullPath: '/admin/apps'
+      preLoaderRoute: typeof AuthenticatedAdminAppsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
     }
-    '/_authenticated/franchise/billing': {
-      id: '/_authenticated/franchise/billing'
+    '/_authenticated/admin/billing': {
+      id: '/_authenticated/admin/billing'
       path: '/billing'
-      fullPath: '/franchise/billing'
-      preLoaderRoute: typeof AuthenticatedFranchiseBillingRouteImport
-      parentRoute: typeof AuthenticatedFranchiseRoute
+      fullPath: '/admin/billing'
+      preLoaderRoute: typeof AuthenticatedAdminBillingRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
     }
-    '/_authenticated/company/members': {
-      id: '/_authenticated/company/members'
-      path: '/members'
-      fullPath: '/company/members'
-      preLoaderRoute: typeof AuthenticatedCompanyMembersRouteImport
-      parentRoute: typeof AuthenticatedCompanyRoute
+    '/_authenticated/admin/branding': {
+      id: '/_authenticated/admin/branding'
+      path: '/branding'
+      fullPath: '/admin/branding'
+      preLoaderRoute: typeof AuthenticatedAdminBrandingRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
     }
-    '/_authenticated/company/leadership': {
-      id: '/_authenticated/company/leadership'
-      path: '/leadership'
-      fullPath: '/company/leadership'
-      preLoaderRoute: typeof AuthenticatedCompanyLeadershipRouteImport
-      parentRoute: typeof AuthenticatedCompanyRoute
+    '/_authenticated/admin/data': {
+      id: '/_authenticated/admin/data'
+      path: '/data'
+      fullPath: '/admin/data'
+      preLoaderRoute: typeof AuthenticatedAdminDataRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
     }
-    '/_authenticated/company/leaders': {
-      id: '/_authenticated/company/leaders'
-      path: '/leaders'
-      fullPath: '/company/leaders'
-      preLoaderRoute: typeof AuthenticatedCompanyLeadersRouteImport
+    '/_authenticated/admin/feature-templates': {
+      id: '/_authenticated/admin/feature-templates'
+      path: '/feature-templates'
+      fullPath: '/admin/feature-templates'
+      preLoaderRoute: typeof AuthenticatedAdminFeatureTemplatesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/franchises': {
+      id: '/_authenticated/admin/franchises'
+      path: '/franchises'
+      fullPath: '/admin/franchises'
+      preLoaderRoute: typeof AuthenticatedAdminFranchisesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/help': {
+      id: '/_authenticated/admin/help'
+      path: '/help'
+      fullPath: '/admin/help'
+      preLoaderRoute: typeof AuthenticatedAdminHelpRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/hierarchy': {
+      id: '/_authenticated/admin/hierarchy'
+      path: '/hierarchy'
+      fullPath: '/admin/hierarchy'
+      preLoaderRoute: typeof AuthenticatedAdminHierarchyRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/invites': {
+      id: '/_authenticated/admin/invites'
+      path: '/invites'
+      fullPath: '/admin/invites'
+      preLoaderRoute: typeof AuthenticatedAdminInvitesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/invoices': {
+      id: '/_authenticated/admin/invoices'
+      path: '/invoices'
+      fullPath: '/admin/invoices'
+      preLoaderRoute: typeof AuthenticatedAdminInvoicesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/licenses': {
+      id: '/_authenticated/admin/licenses'
+      path: '/licenses'
+      fullPath: '/admin/licenses'
+      preLoaderRoute: typeof AuthenticatedAdminLicensesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/logs': {
+      id: '/_authenticated/admin/logs'
+      path: '/logs'
+      fullPath: '/admin/logs'
+      preLoaderRoute: typeof AuthenticatedAdminLogsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/methodology': {
+      id: '/_authenticated/admin/methodology'
+      path: '/methodology'
+      fullPath: '/admin/methodology'
+      preLoaderRoute: typeof AuthenticatedAdminMethodologyRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/modules': {
+      id: '/_authenticated/admin/modules'
+      path: '/modules'
+      fullPath: '/admin/modules'
+      preLoaderRoute: typeof AuthenticatedAdminModulesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/notifications': {
+      id: '/_authenticated/admin/notifications'
+      path: '/notifications'
+      fullPath: '/admin/notifications'
+      preLoaderRoute: typeof AuthenticatedAdminNotificationsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/onboarding': {
+      id: '/_authenticated/admin/onboarding'
+      path: '/onboarding'
+      fullPath: '/admin/onboarding'
+      preLoaderRoute: typeof AuthenticatedAdminOnboardingRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/organizations': {
+      id: '/_authenticated/admin/organizations'
+      path: '/organizations'
+      fullPath: '/admin/organizations'
+      preLoaderRoute: typeof AuthenticatedAdminOrganizationsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/permissions': {
+      id: '/_authenticated/admin/permissions'
+      path: '/permissions'
+      fullPath: '/admin/permissions'
+      preLoaderRoute: typeof AuthenticatedAdminPermissionsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/plans': {
+      id: '/_authenticated/admin/plans'
+      path: '/plans'
+      fullPath: '/admin/plans'
+      preLoaderRoute: typeof AuthenticatedAdminPlansRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/registration-requests': {
+      id: '/_authenticated/admin/registration-requests'
+      path: '/registration-requests'
+      fullPath: '/admin/registration-requests'
+      preLoaderRoute: typeof AuthenticatedAdminRegistrationRequestsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/roadmap': {
+      id: '/_authenticated/admin/roadmap'
+      path: '/roadmap'
+      fullPath: '/admin/roadmap'
+      preLoaderRoute: typeof AuthenticatedAdminRoadmapRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/settings': {
+      id: '/_authenticated/admin/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AuthenticatedAdminSettingsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/signup-plans': {
+      id: '/_authenticated/admin/signup-plans'
+      path: '/signup-plans'
+      fullPath: '/admin/signup-plans'
+      preLoaderRoute: typeof AuthenticatedAdminSignupPlansRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/subscriptions': {
+      id: '/_authenticated/admin/subscriptions'
+      path: '/subscriptions'
+      fullPath: '/admin/subscriptions'
+      preLoaderRoute: typeof AuthenticatedAdminSubscriptionsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/users': {
+      id: '/_authenticated/admin/users'
+      path: '/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AuthenticatedAdminUsersRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/app/': {
+      id: '/_authenticated/app/'
+      path: '/'
+      fullPath: '/app/'
+      preLoaderRoute: typeof AuthenticatedAppIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/360': {
+      id: '/_authenticated/app/360'
+      path: '/360'
+      fullPath: '/app/360'
+      preLoaderRoute: typeof AuthenticatedApp360RouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/ai': {
+      id: '/_authenticated/app/ai'
+      path: '/ai'
+      fullPath: '/app/ai'
+      preLoaderRoute: typeof AuthenticatedAppAiRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/coach': {
+      id: '/_authenticated/app/coach'
+      path: '/coach'
+      fullPath: '/app/coach'
+      preLoaderRoute: typeof AuthenticatedAppCoachRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/consciencia': {
+      id: '/_authenticated/app/consciencia'
+      path: '/consciencia'
+      fullPath: '/app/consciencia'
+      preLoaderRoute: typeof AuthenticatedAppConscienciaRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/cycle-closure': {
+      id: '/_authenticated/app/cycle-closure'
+      path: '/cycle-closure'
+      fullPath: '/app/cycle-closure'
+      preLoaderRoute: typeof AuthenticatedAppCycleClosureRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/evolution': {
+      id: '/_authenticated/app/evolution'
+      path: '/evolution'
+      fullPath: '/app/evolution'
+      preLoaderRoute: typeof AuthenticatedAppEvolutionRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/feedbacks': {
+      id: '/_authenticated/app/feedbacks'
+      path: '/feedbacks'
+      fullPath: '/app/feedbacks'
+      preLoaderRoute: typeof AuthenticatedAppFeedbacksRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/help': {
+      id: '/_authenticated/app/help'
+      path: '/help'
+      fullPath: '/app/help'
+      preLoaderRoute: typeof AuthenticatedAppHelpRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/indicators': {
+      id: '/_authenticated/app/indicators'
+      path: '/indicators'
+      fullPath: '/app/indicators'
+      preLoaderRoute: typeof AuthenticatedAppIndicatorsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/journey': {
+      id: '/_authenticated/app/journey'
+      path: '/journey'
+      fullPath: '/app/journey'
+      preLoaderRoute: typeof AuthenticatedAppJourneyRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/journey-progress': {
+      id: '/_authenticated/app/journey-progress'
+      path: '/journey-progress'
+      fullPath: '/app/journey-progress'
+      preLoaderRoute: typeof AuthenticatedAppJourneyProgressRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/ninebox': {
+      id: '/_authenticated/app/ninebox'
+      path: '/ninebox'
+      fullPath: '/app/ninebox'
+      preLoaderRoute: typeof AuthenticatedAppNineboxRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/notes': {
+      id: '/_authenticated/app/notes'
+      path: '/notes'
+      fullPath: '/app/notes'
+      preLoaderRoute: typeof AuthenticatedAppNotesRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/notifications': {
+      id: '/_authenticated/app/notifications'
+      path: '/notifications'
+      fullPath: '/app/notifications'
+      preLoaderRoute: typeof AuthenticatedAppNotificationsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/nr1': {
+      id: '/_authenticated/app/nr1'
+      path: '/nr1'
+      fullPath: '/app/nr1'
+      preLoaderRoute: typeof AuthenticatedAppNr1RouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/one-on-ones': {
+      id: '/_authenticated/app/one-on-ones'
+      path: '/one-on-ones'
+      fullPath: '/app/one-on-ones'
+      preLoaderRoute: typeof AuthenticatedAppOneOnOnesRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/organization': {
+      id: '/_authenticated/app/organization'
+      path: '/organization'
+      fullPath: '/app/organization'
+      preLoaderRoute: typeof AuthenticatedAppOrganizationRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/pdis': {
+      id: '/_authenticated/app/pdis'
+      path: '/pdis'
+      fullPath: '/app/pdis'
+      preLoaderRoute: typeof AuthenticatedAppPdisRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/profile': {
+      id: '/_authenticated/app/profile'
+      path: '/profile'
+      fullPath: '/app/profile'
+      preLoaderRoute: typeof AuthenticatedAppProfileRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/pulses': {
+      id: '/_authenticated/app/pulses'
+      path: '/pulses'
+      fullPath: '/app/pulses'
+      preLoaderRoute: typeof AuthenticatedAppPulsesRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/results': {
+      id: '/_authenticated/app/results'
+      path: '/results'
+      fullPath: '/app/results'
+      preLoaderRoute: typeof AuthenticatedAppResultsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/settings': {
+      id: '/_authenticated/app/settings'
+      path: '/settings'
+      fullPath: '/app/settings'
+      preLoaderRoute: typeof AuthenticatedAppSettingsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/team': {
+      id: '/_authenticated/app/team'
+      path: '/team'
+      fullPath: '/app/team'
+      preLoaderRoute: typeof AuthenticatedAppTeamRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/trajectory': {
+      id: '/_authenticated/app/trajectory'
+      path: '/trajectory'
+      fullPath: '/app/trajectory'
+      preLoaderRoute: typeof AuthenticatedAppTrajectoryRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/company/': {
+      id: '/_authenticated/company/'
+      path: '/'
+      fullPath: '/company/'
+      preLoaderRoute: typeof AuthenticatedCompanyIndexRouteImport
       parentRoute: typeof AuthenticatedCompanyRoute
     }
     '/_authenticated/company/admin': {
@@ -1531,543 +1861,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCompanyBillingRouteImport
       parentRoute: typeof AuthenticatedCompanyRoute
     }
-    '/_authenticated/app/trajectory': {
-      id: '/_authenticated/app/trajectory'
-      path: '/trajectory'
-      fullPath: '/app/trajectory'
-      preLoaderRoute: typeof AuthenticatedAppTrajectoryRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
+    '/_authenticated/company/leaders': {
+      id: '/_authenticated/company/leaders'
+      path: '/leaders'
+      fullPath: '/company/leaders'
+      preLoaderRoute: typeof AuthenticatedCompanyLeadersRouteImport
+      parentRoute: typeof AuthenticatedCompanyRoute
     }
-    '/_authenticated/app/team': {
-      id: '/_authenticated/app/team'
-      path: '/team'
-      fullPath: '/app/team'
-      preLoaderRoute: typeof AuthenticatedAppTeamRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
+    '/_authenticated/company/leadership': {
+      id: '/_authenticated/company/leadership'
+      path: '/leadership'
+      fullPath: '/company/leadership'
+      preLoaderRoute: typeof AuthenticatedCompanyLeadershipRouteImport
+      parentRoute: typeof AuthenticatedCompanyRoute
     }
-    '/_authenticated/app/settings': {
-      id: '/_authenticated/app/settings'
-      path: '/settings'
-      fullPath: '/app/settings'
-      preLoaderRoute: typeof AuthenticatedAppSettingsRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
+    '/_authenticated/company/members': {
+      id: '/_authenticated/company/members'
+      path: '/members'
+      fullPath: '/company/members'
+      preLoaderRoute: typeof AuthenticatedCompanyMembersRouteImport
+      parentRoute: typeof AuthenticatedCompanyRoute
     }
-    '/_authenticated/app/results': {
-      id: '/_authenticated/app/results'
-      path: '/results'
-      fullPath: '/app/results'
-      preLoaderRoute: typeof AuthenticatedAppResultsRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/pulses': {
-      id: '/_authenticated/app/pulses'
-      path: '/pulses'
-      fullPath: '/app/pulses'
-      preLoaderRoute: typeof AuthenticatedAppPulsesRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/profile': {
-      id: '/_authenticated/app/profile'
-      path: '/profile'
-      fullPath: '/app/profile'
-      preLoaderRoute: typeof AuthenticatedAppProfileRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/pdis': {
-      id: '/_authenticated/app/pdis'
-      path: '/pdis'
-      fullPath: '/app/pdis'
-      preLoaderRoute: typeof AuthenticatedAppPdisRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/organization': {
-      id: '/_authenticated/app/organization'
-      path: '/organization'
-      fullPath: '/app/organization'
-      preLoaderRoute: typeof AuthenticatedAppOrganizationRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/one-on-ones': {
-      id: '/_authenticated/app/one-on-ones'
-      path: '/one-on-ones'
-      fullPath: '/app/one-on-ones'
-      preLoaderRoute: typeof AuthenticatedAppOneOnOnesRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/nr1': {
-      id: '/_authenticated/app/nr1'
+    '/_authenticated/company/nr1': {
+      id: '/_authenticated/company/nr1'
       path: '/nr1'
-      fullPath: '/app/nr1'
-      preLoaderRoute: typeof AuthenticatedAppNr1RouteImport
-      parentRoute: typeof AuthenticatedAppRoute
+      fullPath: '/company/nr1'
+      preLoaderRoute: typeof AuthenticatedCompanyNr1RouteImport
+      parentRoute: typeof AuthenticatedCompanyRoute
     }
-    '/_authenticated/app/notifications': {
-      id: '/_authenticated/app/notifications'
-      path: '/notifications'
-      fullPath: '/app/notifications'
-      preLoaderRoute: typeof AuthenticatedAppNotificationsRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
+    '/_authenticated/franchise/': {
+      id: '/_authenticated/franchise/'
+      path: '/'
+      fullPath: '/franchise/'
+      preLoaderRoute: typeof AuthenticatedFranchiseIndexRouteImport
+      parentRoute: typeof AuthenticatedFranchiseRoute
     }
-    '/_authenticated/app/notes': {
-      id: '/_authenticated/app/notes'
-      path: '/notes'
-      fullPath: '/app/notes'
-      preLoaderRoute: typeof AuthenticatedAppNotesRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/ninebox': {
-      id: '/_authenticated/app/ninebox'
-      path: '/ninebox'
-      fullPath: '/app/ninebox'
-      preLoaderRoute: typeof AuthenticatedAppNineboxRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/journey-progress': {
-      id: '/_authenticated/app/journey-progress'
-      path: '/journey-progress'
-      fullPath: '/app/journey-progress'
-      preLoaderRoute: typeof AuthenticatedAppJourneyProgressRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/journey': {
-      id: '/_authenticated/app/journey'
-      path: '/journey'
-      fullPath: '/app/journey'
-      preLoaderRoute: typeof AuthenticatedAppJourneyRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/indicators': {
-      id: '/_authenticated/app/indicators'
-      path: '/indicators'
-      fullPath: '/app/indicators'
-      preLoaderRoute: typeof AuthenticatedAppIndicatorsRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/help': {
-      id: '/_authenticated/app/help'
-      path: '/help'
-      fullPath: '/app/help'
-      preLoaderRoute: typeof AuthenticatedAppHelpRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/feedbacks': {
-      id: '/_authenticated/app/feedbacks'
-      path: '/feedbacks'
-      fullPath: '/app/feedbacks'
-      preLoaderRoute: typeof AuthenticatedAppFeedbacksRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/evolution': {
-      id: '/_authenticated/app/evolution'
-      path: '/evolution'
-      fullPath: '/app/evolution'
-      preLoaderRoute: typeof AuthenticatedAppEvolutionRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/cycle-closure': {
-      id: '/_authenticated/app/cycle-closure'
-      path: '/cycle-closure'
-      fullPath: '/app/cycle-closure'
-      preLoaderRoute: typeof AuthenticatedAppCycleClosureRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/consciencia': {
-      id: '/_authenticated/app/consciencia'
-      path: '/consciencia'
-      fullPath: '/app/consciencia'
-      preLoaderRoute: typeof AuthenticatedAppConscienciaRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/coach': {
-      id: '/_authenticated/app/coach'
-      path: '/coach'
-      fullPath: '/app/coach'
-      preLoaderRoute: typeof AuthenticatedAppCoachRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/ai': {
-      id: '/_authenticated/app/ai'
-      path: '/ai'
-      fullPath: '/app/ai'
-      preLoaderRoute: typeof AuthenticatedAppAiRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/360': {
-      id: '/_authenticated/app/360'
-      path: '/360'
-      fullPath: '/app/360'
-      preLoaderRoute: typeof AuthenticatedApp360RouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/admin/users': {
-      id: '/_authenticated/admin/users'
-      path: '/users'
-      fullPath: '/admin/users'
-      preLoaderRoute: typeof AuthenticatedAdminUsersRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/subscriptions': {
-      id: '/_authenticated/admin/subscriptions'
-      path: '/subscriptions'
-      fullPath: '/admin/subscriptions'
-      preLoaderRoute: typeof AuthenticatedAdminSubscriptionsRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/signup-plans': {
-      id: '/_authenticated/admin/signup-plans'
-      path: '/signup-plans'
-      fullPath: '/admin/signup-plans'
-      preLoaderRoute: typeof AuthenticatedAdminSignupPlansRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/settings': {
-      id: '/_authenticated/admin/settings'
-      path: '/settings'
-      fullPath: '/admin/settings'
-      preLoaderRoute: typeof AuthenticatedAdminSettingsRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/roadmap': {
-      id: '/_authenticated/admin/roadmap'
-      path: '/roadmap'
-      fullPath: '/admin/roadmap'
-      preLoaderRoute: typeof AuthenticatedAdminRoadmapRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/plans': {
-      id: '/_authenticated/admin/plans'
-      path: '/plans'
-      fullPath: '/admin/plans'
-      preLoaderRoute: typeof AuthenticatedAdminPlansRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/permissions': {
-      id: '/_authenticated/admin/permissions'
-      path: '/permissions'
-      fullPath: '/admin/permissions'
-      preLoaderRoute: typeof AuthenticatedAdminPermissionsRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/organizations': {
-      id: '/_authenticated/admin/organizations'
-      path: '/organizations'
-      fullPath: '/admin/organizations'
-      preLoaderRoute: typeof AuthenticatedAdminOrganizationsRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/onboarding': {
-      id: '/_authenticated/admin/onboarding'
-      path: '/onboarding'
-      fullPath: '/admin/onboarding'
-      preLoaderRoute: typeof AuthenticatedAdminOnboardingRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/notifications': {
-      id: '/_authenticated/admin/notifications'
-      path: '/notifications'
-      fullPath: '/admin/notifications'
-      preLoaderRoute: typeof AuthenticatedAdminNotificationsRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/modules': {
-      id: '/_authenticated/admin/modules'
-      path: '/modules'
-      fullPath: '/admin/modules'
-      preLoaderRoute: typeof AuthenticatedAdminModulesRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/methodology': {
-      id: '/_authenticated/admin/methodology'
-      path: '/methodology'
-      fullPath: '/admin/methodology'
-      preLoaderRoute: typeof AuthenticatedAdminMethodologyRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/logs': {
-      id: '/_authenticated/admin/logs'
-      path: '/logs'
-      fullPath: '/admin/logs'
-      preLoaderRoute: typeof AuthenticatedAdminLogsRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/licenses': {
-      id: '/_authenticated/admin/licenses'
-      path: '/licenses'
-      fullPath: '/admin/licenses'
-      preLoaderRoute: typeof AuthenticatedAdminLicensesRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/invoices': {
-      id: '/_authenticated/admin/invoices'
-      path: '/invoices'
-      fullPath: '/admin/invoices'
-      preLoaderRoute: typeof AuthenticatedAdminInvoicesRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/invites': {
-      id: '/_authenticated/admin/invites'
-      path: '/invites'
-      fullPath: '/admin/invites'
-      preLoaderRoute: typeof AuthenticatedAdminInvitesRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/hierarchy': {
-      id: '/_authenticated/admin/hierarchy'
-      path: '/hierarchy'
-      fullPath: '/admin/hierarchy'
-      preLoaderRoute: typeof AuthenticatedAdminHierarchyRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/help': {
-      id: '/_authenticated/admin/help'
-      path: '/help'
-      fullPath: '/admin/help'
-      preLoaderRoute: typeof AuthenticatedAdminHelpRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/franchises': {
-      id: '/_authenticated/admin/franchises'
-      path: '/franchises'
-      fullPath: '/admin/franchises'
-      preLoaderRoute: typeof AuthenticatedAdminFranchisesRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/feature-templates': {
-      id: '/_authenticated/admin/feature-templates'
-      path: '/feature-templates'
-      fullPath: '/admin/feature-templates'
-      preLoaderRoute: typeof AuthenticatedAdminFeatureTemplatesRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/data': {
-      id: '/_authenticated/admin/data'
-      path: '/data'
-      fullPath: '/admin/data'
-      preLoaderRoute: typeof AuthenticatedAdminDataRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/branding': {
-      id: '/_authenticated/admin/branding'
-      path: '/branding'
-      fullPath: '/admin/branding'
-      preLoaderRoute: typeof AuthenticatedAdminBrandingRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/billing': {
-      id: '/_authenticated/admin/billing'
+    '/_authenticated/franchise/billing': {
+      id: '/_authenticated/franchise/billing'
       path: '/billing'
-      fullPath: '/admin/billing'
-      preLoaderRoute: typeof AuthenticatedAdminBillingRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
+      fullPath: '/franchise/billing'
+      preLoaderRoute: typeof AuthenticatedFranchiseBillingRouteImport
+      parentRoute: typeof AuthenticatedFranchiseRoute
     }
-    '/_authenticated/admin/apps': {
-      id: '/_authenticated/admin/apps'
-      path: '/apps'
-      fullPath: '/admin/apps'
-      preLoaderRoute: typeof AuthenticatedAdminAppsRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
+    '/_authenticated/franchise/companies': {
+      id: '/_authenticated/franchise/companies'
+      path: '/companies'
+      fullPath: '/franchise/companies'
+      preLoaderRoute: typeof AuthenticatedFranchiseCompaniesRouteImport
+      parentRoute: typeof AuthenticatedFranchiseRoute
     }
-    '/_authenticated/admin/ai': {
-      id: '/_authenticated/admin/ai'
-      path: '/ai'
-      fullPath: '/admin/ai'
-      preLoaderRoute: typeof AuthenticatedAdminAiRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
+    '/_authenticated/franchise/members': {
+      id: '/_authenticated/franchise/members'
+      path: '/members'
+      fullPath: '/franchise/members'
+      preLoaderRoute: typeof AuthenticatedFranchiseMembersRouteImport
+      parentRoute: typeof AuthenticatedFranchiseRoute
     }
-    '/_authenticated/app/team/': {
-      id: '/_authenticated/app/team/'
-      path: '/'
-      fullPath: '/app/team/'
-      preLoaderRoute: typeof AuthenticatedAppTeamIndexRouteImport
-      parentRoute: typeof AuthenticatedAppTeamRoute
-    }
-    '/_authenticated/app/organization/': {
-      id: '/_authenticated/app/organization/'
-      path: '/'
-      fullPath: '/app/organization/'
-      preLoaderRoute: typeof AuthenticatedAppOrganizationIndexRouteImport
-      parentRoute: typeof AuthenticatedAppOrganizationRoute
-    }
-    '/_authenticated/app/consciencia/': {
-      id: '/_authenticated/app/consciencia/'
-      path: '/'
-      fullPath: '/app/consciencia/'
-      preLoaderRoute: typeof AuthenticatedAppConscienciaIndexRouteImport
-      parentRoute: typeof AuthenticatedAppConscienciaRoute
-    }
-    '/_authenticated/app/team/$membershipId': {
-      id: '/_authenticated/app/team/$membershipId'
-      path: '/$membershipId'
-      fullPath: '/app/team/$membershipId'
-      preLoaderRoute: typeof AuthenticatedAppTeamMembershipIdRouteImport
-      parentRoute: typeof AuthenticatedAppTeamRoute
-    }
-    '/_authenticated/app/organization/roles': {
-      id: '/_authenticated/app/organization/roles'
-      path: '/roles'
-      fullPath: '/app/organization/roles'
-      preLoaderRoute: typeof AuthenticatedAppOrganizationRolesRouteImport
-      parentRoute: typeof AuthenticatedAppOrganizationRoute
-    }
-    '/_authenticated/app/organization/rituals': {
-      id: '/_authenticated/app/organization/rituals'
-      path: '/rituals'
-      fullPath: '/app/organization/rituals'
-      preLoaderRoute: typeof AuthenticatedAppOrganizationRitualsRouteImport
-      parentRoute: typeof AuthenticatedAppOrganizationRoute
-    }
-    '/_authenticated/app/organization/map': {
-      id: '/_authenticated/app/organization/map'
-      path: '/map'
-      fullPath: '/app/organization/map'
-      preLoaderRoute: typeof AuthenticatedAppOrganizationMapRouteImport
-      parentRoute: typeof AuthenticatedAppOrganizationRoute
-    }
-    '/_authenticated/app/organization/documents': {
-      id: '/_authenticated/app/organization/documents'
-      path: '/documents'
-      fullPath: '/app/organization/documents'
-      preLoaderRoute: typeof AuthenticatedAppOrganizationDocumentsRouteImport
-      parentRoute: typeof AuthenticatedAppOrganizationRoute
-    }
-    '/_authenticated/app/organization/delegations': {
-      id: '/_authenticated/app/organization/delegations'
-      path: '/delegations'
-      fullPath: '/app/organization/delegations'
-      preLoaderRoute: typeof AuthenticatedAppOrganizationDelegationsRouteImport
-      parentRoute: typeof AuthenticatedAppOrganizationRoute
-    }
-    '/_authenticated/app/organization/decisions': {
-      id: '/_authenticated/app/organization/decisions'
-      path: '/decisions'
-      fullPath: '/app/organization/decisions'
-      preLoaderRoute: typeof AuthenticatedAppOrganizationDecisionsRouteImport
-      parentRoute: typeof AuthenticatedAppOrganizationRoute
-    }
-    '/_authenticated/app/organization/cycles': {
-      id: '/_authenticated/app/organization/cycles'
-      path: '/cycles'
-      fullPath: '/app/organization/cycles'
-      preLoaderRoute: typeof AuthenticatedAppOrganizationCyclesRouteImport
-      parentRoute: typeof AuthenticatedAppOrganizationRoute
-    }
-    '/_authenticated/app/organization/areas': {
-      id: '/_authenticated/app/organization/areas'
-      path: '/areas'
-      fullPath: '/app/organization/areas'
-      preLoaderRoute: typeof AuthenticatedAppOrganizationAreasRouteImport
-      parentRoute: typeof AuthenticatedAppOrganizationRoute
-    }
-    '/_authenticated/app/organization/agreements': {
-      id: '/_authenticated/app/organization/agreements'
-      path: '/agreements'
-      fullPath: '/app/organization/agreements'
-      preLoaderRoute: typeof AuthenticatedAppOrganizationAgreementsRouteImport
-      parentRoute: typeof AuthenticatedAppOrganizationRoute
-    }
-    '/_authenticated/app/organization/agenda': {
-      id: '/_authenticated/app/organization/agenda'
-      path: '/agenda'
-      fullPath: '/app/organization/agenda'
-      preLoaderRoute: typeof AuthenticatedAppOrganizationAgendaRouteImport
-      parentRoute: typeof AuthenticatedAppOrganizationRoute
-    }
-    '/_authenticated/app/goals/corporate': {
-      id: '/_authenticated/app/goals/corporate'
-      path: '/goals/corporate'
-      fullPath: '/app/goals/corporate'
-      preLoaderRoute: typeof AuthenticatedAppGoalsCorporateRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/goals/analysis': {
-      id: '/_authenticated/app/goals/analysis'
-      path: '/goals/analysis'
-      fullPath: '/app/goals/analysis'
-      preLoaderRoute: typeof AuthenticatedAppGoalsAnalysisRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/goals/alignment': {
-      id: '/_authenticated/app/goals/alignment'
-      path: '/goals/alignment'
-      fullPath: '/app/goals/alignment'
-      preLoaderRoute: typeof AuthenticatedAppGoalsAlignmentRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/consciencia/pdi': {
-      id: '/_authenticated/app/consciencia/pdi'
-      path: '/pdi'
-      fullPath: '/app/consciencia/pdi'
-      preLoaderRoute: typeof AuthenticatedAppConscienciaPdiRouteImport
-      parentRoute: typeof AuthenticatedAppConscienciaRoute
-    }
-    '/_authenticated/app/consciencia/liderados': {
-      id: '/_authenticated/app/consciencia/liderados'
-      path: '/liderados'
-      fullPath: '/app/consciencia/liderados'
-      preLoaderRoute: typeof AuthenticatedAppConscienciaLideradosRouteImport
-      parentRoute: typeof AuthenticatedAppConscienciaRoute
-    }
-    '/_authenticated/app/consciencia/disc': {
-      id: '/_authenticated/app/consciencia/disc'
-      path: '/disc'
-      fullPath: '/app/consciencia/disc'
-      preLoaderRoute: typeof AuthenticatedAppConscienciaDiscRouteImport
-      parentRoute: typeof AuthenticatedAppConscienciaRoute
-    }
-    '/_authenticated/app/consciencia/coach': {
-      id: '/_authenticated/app/consciencia/coach'
-      path: '/coach'
-      fullPath: '/app/consciencia/coach'
-      preLoaderRoute: typeof AuthenticatedAppConscienciaCoachRouteImport
-      parentRoute: typeof AuthenticatedAppConscienciaRoute
-    }
-    '/_authenticated/app/consciencia/assessment': {
-      id: '/_authenticated/app/consciencia/assessment'
-      path: '/assessment'
-      fullPath: '/app/consciencia/assessment'
-      preLoaderRoute: typeof AuthenticatedAppConscienciaAssessmentRouteImport
-      parentRoute: typeof AuthenticatedAppConscienciaRoute
-    }
-    '/_authenticated/app/consciencia/agenda': {
-      id: '/_authenticated/app/consciencia/agenda'
-      path: '/agenda'
-      fullPath: '/app/consciencia/agenda'
-      preLoaderRoute: typeof AuthenticatedAppConscienciaAgendaRouteImport
-      parentRoute: typeof AuthenticatedAppConscienciaRoute
-    }
-    '/_authenticated/app/consciencia/activity': {
-      id: '/_authenticated/app/consciencia/activity'
-      path: '/activity'
-      fullPath: '/app/consciencia/activity'
-      preLoaderRoute: typeof AuthenticatedAppConscienciaActivityRouteImport
-      parentRoute: typeof AuthenticatedAppConscienciaRoute
-    }
-    '/_authenticated/admin/neo/templates': {
-      id: '/_authenticated/admin/neo/templates'
-      path: '/neo/templates'
-      fullPath: '/admin/neo/templates'
-      preLoaderRoute: typeof AuthenticatedAdminNeoTemplatesRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/neo/methodology': {
-      id: '/_authenticated/admin/neo/methodology'
-      path: '/neo/methodology'
-      fullPath: '/admin/neo/methodology'
-      preLoaderRoute: typeof AuthenticatedAdminNeoMethodologyRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/neo/knowledge': {
-      id: '/_authenticated/admin/neo/knowledge'
-      path: '/neo/knowledge'
-      fullPath: '/admin/neo/knowledge'
-      preLoaderRoute: typeof AuthenticatedAdminNeoKnowledgeRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/neo/journeys': {
-      id: '/_authenticated/admin/neo/journeys'
-      path: '/neo/journeys'
-      fullPath: '/admin/neo/journeys'
-      preLoaderRoute: typeof AuthenticatedAdminNeoJourneysRouteImport
+    '/_authenticated/admin/neo/assessments': {
+      id: '/_authenticated/admin/neo/assessments'
+      path: '/neo/assessments'
+      fullPath: '/admin/neo/assessments'
+      preLoaderRoute: typeof AuthenticatedAdminNeoAssessmentsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/neo/audit': {
@@ -2077,19 +1931,201 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminNeoAuditRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
-    '/_authenticated/admin/neo/assessments': {
-      id: '/_authenticated/admin/neo/assessments'
-      path: '/neo/assessments'
-      fullPath: '/admin/neo/assessments'
-      preLoaderRoute: typeof AuthenticatedAdminNeoAssessmentsRouteImport
+    '/_authenticated/admin/neo/journeys': {
+      id: '/_authenticated/admin/neo/journeys'
+      path: '/neo/journeys'
+      fullPath: '/admin/neo/journeys'
+      preLoaderRoute: typeof AuthenticatedAdminNeoJourneysRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
-    '/_authenticated/admin/neo/journeys/': {
-      id: '/_authenticated/admin/neo/journeys/'
+    '/_authenticated/admin/neo/knowledge': {
+      id: '/_authenticated/admin/neo/knowledge'
+      path: '/neo/knowledge'
+      fullPath: '/admin/neo/knowledge'
+      preLoaderRoute: typeof AuthenticatedAdminNeoKnowledgeRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/neo/methodology': {
+      id: '/_authenticated/admin/neo/methodology'
+      path: '/neo/methodology'
+      fullPath: '/admin/neo/methodology'
+      preLoaderRoute: typeof AuthenticatedAdminNeoMethodologyRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/neo/templates': {
+      id: '/_authenticated/admin/neo/templates'
+      path: '/neo/templates'
+      fullPath: '/admin/neo/templates'
+      preLoaderRoute: typeof AuthenticatedAdminNeoTemplatesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/app/consciencia/': {
+      id: '/_authenticated/app/consciencia/'
       path: '/'
-      fullPath: '/admin/neo/journeys/'
-      preLoaderRoute: typeof AuthenticatedAdminNeoJourneysIndexRouteImport
-      parentRoute: typeof AuthenticatedAdminNeoJourneysRoute
+      fullPath: '/app/consciencia/'
+      preLoaderRoute: typeof AuthenticatedAppConscienciaIndexRouteImport
+      parentRoute: typeof AuthenticatedAppConscienciaRoute
+    }
+    '/_authenticated/app/consciencia/activity': {
+      id: '/_authenticated/app/consciencia/activity'
+      path: '/activity'
+      fullPath: '/app/consciencia/activity'
+      preLoaderRoute: typeof AuthenticatedAppConscienciaActivityRouteImport
+      parentRoute: typeof AuthenticatedAppConscienciaRoute
+    }
+    '/_authenticated/app/consciencia/agenda': {
+      id: '/_authenticated/app/consciencia/agenda'
+      path: '/agenda'
+      fullPath: '/app/consciencia/agenda'
+      preLoaderRoute: typeof AuthenticatedAppConscienciaAgendaRouteImport
+      parentRoute: typeof AuthenticatedAppConscienciaRoute
+    }
+    '/_authenticated/app/consciencia/assessment': {
+      id: '/_authenticated/app/consciencia/assessment'
+      path: '/assessment'
+      fullPath: '/app/consciencia/assessment'
+      preLoaderRoute: typeof AuthenticatedAppConscienciaAssessmentRouteImport
+      parentRoute: typeof AuthenticatedAppConscienciaRoute
+    }
+    '/_authenticated/app/consciencia/coach': {
+      id: '/_authenticated/app/consciencia/coach'
+      path: '/coach'
+      fullPath: '/app/consciencia/coach'
+      preLoaderRoute: typeof AuthenticatedAppConscienciaCoachRouteImport
+      parentRoute: typeof AuthenticatedAppConscienciaRoute
+    }
+    '/_authenticated/app/consciencia/disc': {
+      id: '/_authenticated/app/consciencia/disc'
+      path: '/disc'
+      fullPath: '/app/consciencia/disc'
+      preLoaderRoute: typeof AuthenticatedAppConscienciaDiscRouteImport
+      parentRoute: typeof AuthenticatedAppConscienciaRoute
+    }
+    '/_authenticated/app/consciencia/liderados': {
+      id: '/_authenticated/app/consciencia/liderados'
+      path: '/liderados'
+      fullPath: '/app/consciencia/liderados'
+      preLoaderRoute: typeof AuthenticatedAppConscienciaLideradosRouteImport
+      parentRoute: typeof AuthenticatedAppConscienciaRoute
+    }
+    '/_authenticated/app/consciencia/pdi': {
+      id: '/_authenticated/app/consciencia/pdi'
+      path: '/pdi'
+      fullPath: '/app/consciencia/pdi'
+      preLoaderRoute: typeof AuthenticatedAppConscienciaPdiRouteImport
+      parentRoute: typeof AuthenticatedAppConscienciaRoute
+    }
+    '/_authenticated/app/goals/alignment': {
+      id: '/_authenticated/app/goals/alignment'
+      path: '/goals/alignment'
+      fullPath: '/app/goals/alignment'
+      preLoaderRoute: typeof AuthenticatedAppGoalsAlignmentRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/goals/analysis': {
+      id: '/_authenticated/app/goals/analysis'
+      path: '/goals/analysis'
+      fullPath: '/app/goals/analysis'
+      preLoaderRoute: typeof AuthenticatedAppGoalsAnalysisRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/goals/corporate': {
+      id: '/_authenticated/app/goals/corporate'
+      path: '/goals/corporate'
+      fullPath: '/app/goals/corporate'
+      preLoaderRoute: typeof AuthenticatedAppGoalsCorporateRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/organization/': {
+      id: '/_authenticated/app/organization/'
+      path: '/'
+      fullPath: '/app/organization/'
+      preLoaderRoute: typeof AuthenticatedAppOrganizationIndexRouteImport
+      parentRoute: typeof AuthenticatedAppOrganizationRoute
+    }
+    '/_authenticated/app/organization/agenda': {
+      id: '/_authenticated/app/organization/agenda'
+      path: '/agenda'
+      fullPath: '/app/organization/agenda'
+      preLoaderRoute: typeof AuthenticatedAppOrganizationAgendaRouteImport
+      parentRoute: typeof AuthenticatedAppOrganizationRoute
+    }
+    '/_authenticated/app/organization/agreements': {
+      id: '/_authenticated/app/organization/agreements'
+      path: '/agreements'
+      fullPath: '/app/organization/agreements'
+      preLoaderRoute: typeof AuthenticatedAppOrganizationAgreementsRouteImport
+      parentRoute: typeof AuthenticatedAppOrganizationRoute
+    }
+    '/_authenticated/app/organization/areas': {
+      id: '/_authenticated/app/organization/areas'
+      path: '/areas'
+      fullPath: '/app/organization/areas'
+      preLoaderRoute: typeof AuthenticatedAppOrganizationAreasRouteImport
+      parentRoute: typeof AuthenticatedAppOrganizationRoute
+    }
+    '/_authenticated/app/organization/cycles': {
+      id: '/_authenticated/app/organization/cycles'
+      path: '/cycles'
+      fullPath: '/app/organization/cycles'
+      preLoaderRoute: typeof AuthenticatedAppOrganizationCyclesRouteImport
+      parentRoute: typeof AuthenticatedAppOrganizationRoute
+    }
+    '/_authenticated/app/organization/decisions': {
+      id: '/_authenticated/app/organization/decisions'
+      path: '/decisions'
+      fullPath: '/app/organization/decisions'
+      preLoaderRoute: typeof AuthenticatedAppOrganizationDecisionsRouteImport
+      parentRoute: typeof AuthenticatedAppOrganizationRoute
+    }
+    '/_authenticated/app/organization/delegations': {
+      id: '/_authenticated/app/organization/delegations'
+      path: '/delegations'
+      fullPath: '/app/organization/delegations'
+      preLoaderRoute: typeof AuthenticatedAppOrganizationDelegationsRouteImport
+      parentRoute: typeof AuthenticatedAppOrganizationRoute
+    }
+    '/_authenticated/app/organization/documents': {
+      id: '/_authenticated/app/organization/documents'
+      path: '/documents'
+      fullPath: '/app/organization/documents'
+      preLoaderRoute: typeof AuthenticatedAppOrganizationDocumentsRouteImport
+      parentRoute: typeof AuthenticatedAppOrganizationRoute
+    }
+    '/_authenticated/app/organization/map': {
+      id: '/_authenticated/app/organization/map'
+      path: '/map'
+      fullPath: '/app/organization/map'
+      preLoaderRoute: typeof AuthenticatedAppOrganizationMapRouteImport
+      parentRoute: typeof AuthenticatedAppOrganizationRoute
+    }
+    '/_authenticated/app/organization/rituals': {
+      id: '/_authenticated/app/organization/rituals'
+      path: '/rituals'
+      fullPath: '/app/organization/rituals'
+      preLoaderRoute: typeof AuthenticatedAppOrganizationRitualsRouteImport
+      parentRoute: typeof AuthenticatedAppOrganizationRoute
+    }
+    '/_authenticated/app/organization/roles': {
+      id: '/_authenticated/app/organization/roles'
+      path: '/roles'
+      fullPath: '/app/organization/roles'
+      preLoaderRoute: typeof AuthenticatedAppOrganizationRolesRouteImport
+      parentRoute: typeof AuthenticatedAppOrganizationRoute
+    }
+    '/_authenticated/app/team/': {
+      id: '/_authenticated/app/team/'
+      path: '/'
+      fullPath: '/app/team/'
+      preLoaderRoute: typeof AuthenticatedAppTeamIndexRouteImport
+      parentRoute: typeof AuthenticatedAppTeamRoute
+    }
+    '/_authenticated/app/team/$membershipId': {
+      id: '/_authenticated/app/team/$membershipId'
+      path: '/$membershipId'
+      fullPath: '/app/team/$membershipId'
+      preLoaderRoute: typeof AuthenticatedAppTeamMembershipIdRouteImport
+      parentRoute: typeof AuthenticatedAppTeamRoute
     }
     '/_authenticated/admin/neo/assessments/': {
       id: '/_authenticated/admin/neo/assessments/'
@@ -2098,12 +2134,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminNeoAssessmentsIndexRouteImport
       parentRoute: typeof AuthenticatedAdminNeoAssessmentsRoute
     }
-    '/_authenticated/app/goals/analysis/$id': {
-      id: '/_authenticated/app/goals/analysis/$id'
+    '/_authenticated/admin/neo/assessments/$id': {
+      id: '/_authenticated/admin/neo/assessments/$id'
       path: '/$id'
-      fullPath: '/app/goals/analysis/$id'
-      preLoaderRoute: typeof AuthenticatedAppGoalsAnalysisIdRouteImport
-      parentRoute: typeof AuthenticatedAppGoalsAnalysisRoute
+      fullPath: '/admin/neo/assessments/$id'
+      preLoaderRoute: typeof AuthenticatedAdminNeoAssessmentsIdRouteImport
+      parentRoute: typeof AuthenticatedAdminNeoAssessmentsRoute
+    }
+    '/_authenticated/admin/neo/journeys/': {
+      id: '/_authenticated/admin/neo/journeys/'
+      path: '/'
+      fullPath: '/admin/neo/journeys/'
+      preLoaderRoute: typeof AuthenticatedAdminNeoJourneysIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminNeoJourneysRoute
     }
     '/_authenticated/admin/neo/journeys/$id': {
       id: '/_authenticated/admin/neo/journeys/$id'
@@ -2112,12 +2155,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminNeoJourneysIdRouteImport
       parentRoute: typeof AuthenticatedAdminNeoJourneysRoute
     }
-    '/_authenticated/admin/neo/assessments/$id': {
-      id: '/_authenticated/admin/neo/assessments/$id'
+    '/_authenticated/app/goals/analysis/$id': {
+      id: '/_authenticated/app/goals/analysis/$id'
       path: '/$id'
-      fullPath: '/admin/neo/assessments/$id'
-      preLoaderRoute: typeof AuthenticatedAdminNeoAssessmentsIdRouteImport
-      parentRoute: typeof AuthenticatedAdminNeoAssessmentsRoute
+      fullPath: '/app/goals/analysis/$id'
+      preLoaderRoute: typeof AuthenticatedAppGoalsAnalysisIdRouteImport
+      parentRoute: typeof AuthenticatedAppGoalsAnalysisRoute
     }
   }
 }
@@ -2178,6 +2221,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminOrganizationsRoute: typeof AuthenticatedAdminOrganizationsRoute
   AuthenticatedAdminPermissionsRoute: typeof AuthenticatedAdminPermissionsRoute
   AuthenticatedAdminPlansRoute: typeof AuthenticatedAdminPlansRoute
+  AuthenticatedAdminRegistrationRequestsRoute: typeof AuthenticatedAdminRegistrationRequestsRoute
   AuthenticatedAdminRoadmapRoute: typeof AuthenticatedAdminRoadmapRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
   AuthenticatedAdminSignupPlansRoute: typeof AuthenticatedAdminSignupPlansRoute
@@ -2214,6 +2258,8 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminOrganizationsRoute: AuthenticatedAdminOrganizationsRoute,
   AuthenticatedAdminPermissionsRoute: AuthenticatedAdminPermissionsRoute,
   AuthenticatedAdminPlansRoute: AuthenticatedAdminPlansRoute,
+  AuthenticatedAdminRegistrationRequestsRoute:
+    AuthenticatedAdminRegistrationRequestsRoute,
   AuthenticatedAdminRoadmapRoute: AuthenticatedAdminRoadmapRoute,
   AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
   AuthenticatedAdminSignupPlansRoute: AuthenticatedAdminSignupPlansRoute,
@@ -2407,20 +2453,22 @@ const AuthenticatedAppRouteWithChildren =
   AuthenticatedAppRoute._addFileChildren(AuthenticatedAppRouteChildren)
 
 interface AuthenticatedCompanyRouteChildren {
-  AuthenticatedCompanyBillingRoute: typeof AuthenticatedCompanyBillingRoute
   AuthenticatedCompanyAdminRoute: typeof AuthenticatedCompanyAdminRoute
+  AuthenticatedCompanyBillingRoute: typeof AuthenticatedCompanyBillingRoute
   AuthenticatedCompanyLeadersRoute: typeof AuthenticatedCompanyLeadersRoute
   AuthenticatedCompanyLeadershipRoute: typeof AuthenticatedCompanyLeadershipRoute
   AuthenticatedCompanyMembersRoute: typeof AuthenticatedCompanyMembersRoute
+  AuthenticatedCompanyNr1Route: typeof AuthenticatedCompanyNr1Route
   AuthenticatedCompanyIndexRoute: typeof AuthenticatedCompanyIndexRoute
 }
 
 const AuthenticatedCompanyRouteChildren: AuthenticatedCompanyRouteChildren = {
-  AuthenticatedCompanyBillingRoute: AuthenticatedCompanyBillingRoute,
   AuthenticatedCompanyAdminRoute: AuthenticatedCompanyAdminRoute,
+  AuthenticatedCompanyBillingRoute: AuthenticatedCompanyBillingRoute,
   AuthenticatedCompanyLeadersRoute: AuthenticatedCompanyLeadersRoute,
   AuthenticatedCompanyLeadershipRoute: AuthenticatedCompanyLeadershipRoute,
   AuthenticatedCompanyMembersRoute: AuthenticatedCompanyMembersRoute,
+  AuthenticatedCompanyNr1Route: AuthenticatedCompanyNr1Route,
   AuthenticatedCompanyIndexRoute: AuthenticatedCompanyIndexRoute,
 }
 
@@ -2476,13 +2524,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

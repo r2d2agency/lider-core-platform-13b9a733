@@ -35,6 +35,7 @@ import {
   GitBranch,
   History,
   Rocket,
+  Inbox,
   type LucideIcon,
 } from "lucide-react";
 
@@ -44,7 +45,7 @@ type NavSection = { title: string; items: NavItem[] };
 const navSections: NavSection[] = [
   {
     title: "Visão",
-    items: [{ to: "/admin", label: "Briefing", icon: LayoutDashboard }],
+    items: [{ to: "/admin", label: "Briefing", icon: LayoutDashboard }, { to: "/admin/registration-requests", label: "Solicitações de cadastro", icon: Inbox }],
   },
   {
     title: "Neo — Inteligência",
