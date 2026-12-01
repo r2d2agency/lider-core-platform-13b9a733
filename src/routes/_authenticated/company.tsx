@@ -9,17 +9,26 @@ export const Route = createFileRoute("/_authenticated/company")({ component: Com
 
 function CompanyLayout() {
   const { user } = useAuth();
-  const { current } = useCurrentOrg();
+  const { current, orgs, setOrgId } = useCurrentOrg();
   const navigate = useNavigate();
   const isSuper = user?.roles?.includes("super_admin");
-  const canManage = !!current && current.kind !== "personal" && user?.memberships?.some(
-    (m) => m.organization.id === current.id && ["franchise_owner", "hr_admin"].includes(m.role),
-  );
+  // Qualquer membro de um workspace corporativo pode ver o dashboard da
+  // empresa (inclusive o líder criado pela solicitação aprovada). Não usamos
+  // `current` aqui porque o switcher prioriza o espaço pessoal quando o
+  // usuário tem os dois ambientes.
+  const isCorporateMember = user?.memberships?.some((m) => m.organization.kind === "corporate") ?? false;
 
   useEffect(() => {
     if (!user) return;
-    if (!isSuper && !canManage) navigate({ to: "/app", replace: true });
-  }, [user, isSuper, canManage, navigate]);
+    if (!isSuper && !isCorporateMember) {
+      navigate({ to: "/app", replace: true });
+      return;
+    }
+    // Ao entrar na área da empresa, garante que o workspace corporativo
+    // seja o ativo — mesmo que o switcher tenha priorizado o pessoal.
+    const corporate = orgs.find((o) => o.kind === "corporate");
+    if (corporate && current?.id !== corporate.id) setOrgId(corporate.id);
+  }, [user, isSuper, isCorporateMember, orgs, current, setOrgId, navigate]);
 
   const scopeName = current?.name ?? "Empresa";
 
