@@ -2348,6 +2348,7 @@ model NR1Complaint {
   assigneeUserId String?            @map("assignee_user_id") @db.Uuid
   dueAt          DateTime?          @map("due_at")
   history        Json               @default("[]")
+  respondentIp   String?            @map("respondent_ip")
   createdAt      DateTime           @default(now()) @map("created_at")
   updatedAt      DateTime           @default(now()) @updatedAt @map("updated_at")
 
