@@ -206,9 +206,16 @@ function AuthPage() {
             </p>
           ) : (
             <div className="mt-6 flex justify-center gap-4 text-sm">
-            {mode === "reset" && <button type="button" className="font-medium text-foreground underline underline-offset-4" onClick={() => setMode("forgot")}>Reenviar código</button>}
-            <button type="button" className="font-medium text-foreground underline underline-offset-4" onClick={() => setMode("signin")}>Voltar para o login</button>
-          </div>}
+              {mode === "reset" && (
+                <button type="button" className="font-medium text-foreground underline underline-offset-4" onClick={() => setMode("forgot")}>
+                  Reenviar código
+                </button>
+              )}
+              <button type="button" className="font-medium text-foreground underline underline-offset-4" onClick={() => setMode("signin")}>
+                Voltar para o login
+              </button>
+            </div>
+          )}
         </div>
       </main>
     </div>
