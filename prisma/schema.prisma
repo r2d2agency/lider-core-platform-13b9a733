@@ -2349,7 +2349,7 @@ model NR1Complaint {
   dueAt          DateTime?          @map("due_at")
   history        Json               @default("[]")
   createdAt      DateTime           @default(now()) @map("created_at")
-  updatedAt      DateTime           @updatedAt @map("updated_at")
+  updatedAt      DateTime           @default(now()) @updatedAt @map("updated_at")
 
   @@index([organizationId])
   @@index([organizationId, status])
