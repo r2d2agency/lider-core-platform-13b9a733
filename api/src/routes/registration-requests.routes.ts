@@ -18,7 +18,7 @@ const createSchema = z.object({
   password: z.string().min(6),
 });
 
-publicRegistrationRequestsRouter.post("/", async (req, res) => {
+publicRegistrationRequestsRouter.post("/registration-requests", async (req, res) => {
   const parsed = createSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
   const data = parsed.data;
