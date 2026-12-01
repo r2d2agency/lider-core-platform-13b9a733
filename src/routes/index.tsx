@@ -1,14 +1,21 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { 
-  ArrowRight, 
-  Brain, 
-  LayoutDashboard, 
-  Target, 
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { api } from "@/lib/api";
+import { toast } from "sonner";
+import {
+  ArrowRight,
+  Brain,
+  LayoutDashboard,
+  Target,
   TrendingUp,
   ShieldCheck,
   Zap,
-  Users
+  Users,
+  Building2,
+  User,
 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
@@ -25,9 +32,26 @@ export const Route = createFileRoute("/")({
 });
 
 function Landing() {
+  const [type, setType] = useState<"corporate" | "solo">("corporate");
+  const [form, setForm] = useState({ name: "", email: "", phone: "", whatsapp: "", cnpj: "", password: "" });
+  const [submitting, setSubmitting] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      await api("/api/public/registration-requests", { method: "POST", body: { type, ...form } });
+      toast.success("Solicitação enviada! Aguarde aprovação do administrador.");
+      setForm({ name: "", email: "", phone: "", whatsapp: "", cnpj: "", password: "" });
+    } catch (err: any) {
+      toast.error(err?.message ?? "Erro ao enviar solicitação");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      {/* Header */}
       <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container flex h-16 items-center justify-between px-4 md:px-6">
           <div className="flex items-center gap-2 font-display text-xl font-bold">
@@ -38,18 +62,12 @@ function Landing() {
             <span className="ml-1">Líder</span>
           </div>
           <div className="flex items-center gap-4">
-            <Link to="/auth">
-              <Button variant="ghost" size="sm">Entrar</Button>
-            </Link>
-            <Link to="/auth" search={{ mode: "signup" }}>
-              <Button size="sm">Começar Agora</Button>
-            </Link>
+            <a href="/auth"><Button variant="ghost" size="sm">Entrar</Button></a>
           </div>
         </div>
       </header>
 
       <main className="flex-1">
-        {/* Hero Section */}
         <section className="container px-4 py-24 md:px-6 md:py-32 lg:py-40">
           <div className="flex flex-col items-center gap-8 text-center">
             <div className="inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-sm font-medium text-primary">
@@ -66,123 +84,55 @@ function Landing() {
               Este é o seu sistema de liderança, agora você pode ter a liderança diretamente em suas mãos diariamente.
               Uma plataforma que continua útil depois do treinamento.
             </p>
-            <div className="flex flex-wrap justify-center gap-4">
-              <Link to="/auth" search={{ mode: "signup" }}>
-                <Button size="lg" className="h-12 px-8 text-base">
-                  Começar Jornada <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              </Link>
-              <Link to="/auth">
-                <Button variant="outline" size="lg" className="h-12 px-8 text-base">
-                  Acessar Plataforma
-                </Button>
-              </Link>
-            </div>
           </div>
         </section>
 
-        {/* Pillars Section */}
+        {/* Registration form */}
         <section className="border-t bg-muted/30 py-24">
-          <div className="container px-4 md:px-6">
-            <div className="mb-16 text-center">
-              <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Os 4 Pilares da Metodologia C.O.R.E.</h2>
-              <p className="mt-4 text-muted-foreground">Tudo começa pela Consciência. Inicie com seus assessments e receba seu diagnóstico de liderança. Essa é a porta de entrada da metodologia.</p>
-            </div>
-            <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                { 
-                  num: "1", 
-                  title: "Consciência", 
-                  desc: "Faça seus assessments e receba seu diagnóstico. Identifique sabotadores e seu perfil DISC.", 
-                  icon: Brain,
-                  color: "var(--pilar-c)"
-                },
-                { 
-                  num: "2", 
-                  title: "Organização", 
-                  desc: "Gestão de equipe, delegação e rituais claros. Onde a operação se torna estratégica.", 
-                  icon: LayoutDashboard,
-                  color: "var(--pilar-o)"
-                },
-                { 
-                  num: "3", 
-                  title: "Resultados", 
-                  desc: "OKR, metas e indicadores. Transforme intenção em entrega real com dados precisos.", 
-                  icon: Target,
-                  color: "var(--pilar-r)"
-                },
-                { 
-                  num: "4", 
-                  title: "Evolução", 
-                  desc: "PDI, 9-box e feedback contínuo. Sua jornada de crescimento não tem fim.", 
-                  icon: TrendingUp,
-                  color: "var(--pilar-e)"
-                }
-              ].map((pilar) => (
-                <div key={pilar.num} className="group relative rounded-2xl border bg-card p-8 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md">
-                  <div 
-                    className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-lg text-white font-bold text-xl"
-                    style={{ backgroundColor: pilar.color }}
-                  >
-                    {pilar.num}
-                  </div>
-                  <h3 className="mb-2 font-display text-xl font-bold">{pilar.title}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    {pilar.desc}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+          <div className="container px-4 md:px-6 max-w-xl mx-auto">
+            <h2 className="font-display text-3xl font-bold tracking-tight text-center mb-2">Solicite seu acesso</h2>
+            <p className="text-muted-foreground text-center mb-8">Preencha os dados básicos. Após aprovação do administrador, você receberá acesso ao ambiente.</p>
 
-        {/* Features Preview */}
-        <section className="py-24">
-          <div className="container px-4 md:px-6">
-            <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
-              <div>
-                <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl mb-6">
-                  Inteligência que apoia a sua tomada de decisão
-                </h2>
-                <div className="space-y-6">
-                  <div className="flex gap-4">
-                    <div className="h-10 w-10 shrink-0 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-                      <Users className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <h4 className="font-bold">Gestão de Pessoas Simplificada</h4>
-                      <p className="text-sm text-muted-foreground">Ficha completa do liderado, histórico de 1:1s e evolução de competências em um só lugar.</p>
-                    </div>
-                  </div>
-                  <div className="flex gap-4">
-                    <div className="h-10 w-10 shrink-0 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-                      <ShieldCheck className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <h4 className="font-bold">Privacidade e Transparência</h4>
-                      <p className="text-sm text-muted-foreground">Dados protegidos com finalidade clara, consentimento e links diretos para termos de uso.</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="relative rounded-2xl border bg-muted/50 p-6 overflow-hidden shadow-2xl">
-                <div className="space-y-4">
-                  <div className="rounded-xl border bg-card p-4 shadow-sm border-emerald-200 bg-emerald-50/30">
-                    <h4 className="font-bold text-sm mb-2">R2 — Feedback Estruturado vs Informal</h4>
-                    <p className="text-xs text-muted-foreground">
-                      Campo de classificação implementado nos fluxos de registro de feedback para diferenciar conversas formais de alinhamentos rápidos.
-                    </p>
-                  </div>
-                  
-                  <div className="rounded-xl border bg-card p-4 shadow-sm border-emerald-200 bg-emerald-50/30">
-                    <h4 className="font-bold text-sm mb-2">E5 ao E10 — Evolução e Causa Raiz</h4>
-                    <p className="text-xs text-muted-foreground">
-                      Planos de 90 dias, OKRs, IA Coach Estruturado, Radar HSH Integrado e Retrô com Análise de Causa Raiz.
-                    </p>
-                  </div>
-                </div>
-              </div>
+            <div className="flex gap-2 mb-6 justify-center">
+              <Button type="button" variant={type === "corporate" ? "default" : "outline"} onClick={() => setType("corporate")} className="gap-2">
+                <Building2 className="h-4 w-4" /> Empresa
+              </Button>
+              <Button type="button" variant={type === "solo" ? "default" : "outline"} onClick={() => setType("solo")} className="gap-2">
+                <User className="h-4 w-4" /> Líder Solo
+              </Button>
             </div>
+
+            <form onSubmit={submit} className="space-y-4 rounded-2xl border bg-card p-6 shadow-sm">
+              <div>
+                <Label>{type === "corporate" ? "Nome da empresa" : "Seu nome"}</Label>
+                <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+              </div>
+              <div>
+                <Label>E-mail</Label>
+                <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
+              </div>
+              {type === "corporate" && (
+                <div>
+                  <Label>CNPJ</Label>
+                  <Input value={form.cnpj} onChange={(e) => setForm({ ...form, cnpj: e.target.value })} />
+                </div>
+              )}
+              <div>
+                <Label>Telefone</Label>
+                <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              </div>
+              <div>
+                <Label>WhatsApp</Label>
+                <Input value={form.whatsapp} onChange={(e) => setForm({ ...form, whatsapp: e.target.value })} />
+              </div>
+              <div>
+                <Label>Senha de acesso</Label>
+                <Input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={6} />
+              </div>
+              <Button type="submit" className="w-full" disabled={submitting}>
+                {submitting ? "Enviando..." : "Solicitar acesso"}
+              </Button>
+            </form>
           </div>
         </section>
       </main>
