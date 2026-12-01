@@ -49,7 +49,11 @@ registrationRequestsRouter.post("/:id/approve", async (req, res) => {
 
   // create user
   const user = await prisma.user.create({
-    data: { email: r.email, passwordHash: r.password!, fullName: r.name },
+    data: {
+      email: r.email,
+      passwordHash: r.password!,
+      profile: { create: { fullName: r.name } },
+    },
   });
   await prisma.userRole.create({ data: { userId: user.id, role: "leader" } });
 

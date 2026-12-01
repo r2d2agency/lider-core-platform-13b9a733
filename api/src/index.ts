@@ -50,6 +50,7 @@ import { neoRouter } from "./routes/neo.routes.js";
 import { jornadaRouter } from "./routes/jornada.routes.js";
 import { publicAssessmentsRouter } from "./routes/assessments-public.routes.js";
 import { bootstrapCoreAssessments } from "./lib/bootstrap-assessments.js";
+import { meRouter } from "./routes/me.routes.js";
 import { registrationRequestsRouter, publicRegistrationRequestsRouter } from "./routes/registration-requests.routes.js";
 import { requireAuth } from "./auth.js";
 import { prisma } from "./prisma.js";
