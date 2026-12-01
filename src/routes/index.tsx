@@ -62,6 +62,7 @@ function Landing() {
             <span className="ml-1">Líder</span>
           </div>
           <div className="flex items-center gap-4">
+            <a href="/#cadastro"><Button size="sm">Cadastrar</Button></a>
             <a href="/auth"><Button variant="ghost" size="sm">Entrar</Button></a>
           </div>
         </div>
@@ -88,7 +89,7 @@ function Landing() {
         </section>
 
         {/* Registration form */}
-        <section className="border-t bg-muted/30 py-24">
+        <section id="cadastro" className="border-t bg-muted/30 py-24">
           <div className="container px-4 md:px-6 max-w-xl mx-auto">
             <h2 className="font-display text-3xl font-bold tracking-tight text-center mb-2">Solicite seu acesso</h2>
             <p className="text-muted-foreground text-center mb-8">Preencha os dados básicos. Após aprovação do administrador, você receberá acesso ao ambiente.</p>

@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { ApiError, authApi } from "@/lib/api";
@@ -6,19 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Link } from "@tanstack/react-router";
 import { Eye, EyeOff } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
 import { Logo } from "@/components/brand/Logo";
-
-type SignupPlan = { slug: string; name: string; description: string | null; targetRole: string; planTier: string };
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
   validateSearch: (search: Record<string, unknown>) => ({
-    invite: typeof search.invite === "string" ? search.invite : undefined,
-    mode: (search.mode === "signup" || search.mode === "signin") ? search.mode : undefined,
-  }) as { invite?: string; mode?: "signup" | "signin" },
+    mode: search.mode === "forgot" ? "forgot" : search.mode === "reset" ? "reset" : undefined,
+  }) as { mode?: "forgot" | "reset" },
   head: () => ({
     meta: [
       { title: "Entrar — LÍDER C.O.R.E." },
@@ -31,52 +26,16 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const navigate = useNavigate();
-  const { invite: inviteToken, mode: searchMode } = Route.useSearch();
-  const { user, signIn, signUp } = useAuth();
-  const [mode, setMode] = useState<"signin" | "signup" | "forgot" | "reset">(searchMode || "signin");
+  const { mode: searchMode } = Route.useSearch();
+  const { user, signIn } = useAuth();
+  const [mode, setMode] = useState<"signin" | "forgot" | "reset">(searchMode || "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [resetCode, setResetCode] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [fullName, setFullName] = useState("");
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [planSlug, setPlanSlug] = useState<string>("");
-
-  const { data: plansData } = useQuery({
-    queryKey: ["signup-plans"],
-    queryFn: () => authApi.listSignupPlans(),
-    enabled: mode === "signup",
-    staleTime: 60_000,
-  });
-  const plans: SignupPlan[] = plansData?.plans ?? [];
-
-  const { data: invite } = useQuery({
-    queryKey: ["invite", inviteToken],
-    queryFn: () => authApi.resolveInvite(inviteToken!),
-    enabled: !!inviteToken,
-    retry: false,
-    staleTime: 60_000,
-  });
-
-  useEffect(() => {
-    if (!inviteToken) return;
-    setMode("signup");
-  }, [inviteToken]);
-
-  useEffect(() => {
-    if (!invite) return;
-    if (invite.email) setEmail((cur) => cur || invite.email!);
-    if (invite.fullName) setFullName((cur) => cur || invite.fullName!);
-    if (invite.plan?.slug) setPlanSlug(invite.plan.slug);
-  }, [invite]);
-
-  useEffect(() => {
-    if (mode === "signup" && plans.length > 0 && !planSlug) {
-      setPlanSlug(plans[0].slug);
-    }
-  }, [mode, plans, planSlug]);
 
   useEffect(() => {
     if (user) {
@@ -106,14 +65,8 @@ function AuthPage() {
         toast.success("Senha cadastrada. Agora você já pode entrar.");
         return;
       }
-      if (mode === "signin") {
-        await signIn(email, password);
-        toast.success("Bem-vindo de volta.");
-      } else {
-        await signUp(email, password, fullName, planSlug || undefined, inviteToken);
-        toast.success("Conta criada.");
-      }
-      // Redirect handled by the useEffect above once `user` populates.
+      await signIn(email, password);
+      toast.success("Bem-vindo de volta.");
     } catch (err: unknown) {
       const message =
         err instanceof ApiError && err.status === 401
@@ -158,80 +111,17 @@ function AuthPage() {
             <span className="font-display text-lg font-bold uppercase tracking-wider">Líder C.O.R.E.</span>
           </div>
           <h1 className="font-display text-3xl">
-            {mode === "signin" ? "Entrar" : mode === "signup" ? "Criar conta" : mode === "forgot" ? "Esqueci minha senha" : "Cadastrar nova senha"}
+            {mode === "signin" ? "Entrar" : mode === "forgot" ? "Esqueci minha senha" : "Cadastrar nova senha"}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {mode === "signin"
               ? "Acesse sua rotina de liderança."
-              : mode === "signup"
-                ? "Comece a usar o LÍDER C.O.R.E."
-                : mode === "forgot"
-                  ? "Informe seu e-mail para receber um código temporário."
-                  : "Digite o código recebido por e-mail e escolha sua nova senha."}
+              : mode === "forgot"
+                ? "Informe seu e-mail para receber um código temporário."
+                : "Digite o código recebido por e-mail e escolha sua nova senha."}
           </p>
 
           <form onSubmit={submit} className="mt-6 space-y-4">
-            {mode === "signup" && (
-              <div className="space-y-1.5">
-                <Label htmlFor="name">Nome completo</Label>
-                <Input
-                  id="name"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  required
-                />
-              </div>
-            )}
-            {mode === "signup" && invite?.valid && (
-              <div className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-3">
-                <p className="text-sm font-medium">
-                  {invite.track === "mentored"
-                    ? "Convite de mentorado Neo"
-                    : "Convite de acesso"}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {invite.track === "mentored"
-                    ? "Sua conta já entra com a jornada completa da metodologia C.O.R.E. liberada no onboarding."
-                    : "Sua conta será criada com o plano indicado no convite."}
-                  {invite.plan ? ` Plano: ${invite.plan.name}.` : ""}
-                </p>
-                {invite.note && (
-                  <p className="mt-2 text-xs italic text-muted-foreground">"{invite.note}"</p>
-                )}
-              </div>
-            )}
-            {mode === "signup" && !invite?.plan && plans.length > 0 && (
-              <div className="space-y-2">
-                <Label>Plano de acesso</Label>
-                <div className="grid gap-2">
-                  {plans.map((p) => {
-                    const selected = planSlug === p.slug;
-                    return (
-                      <button
-                        type="button"
-                        key={p.slug}
-                        onClick={() => setPlanSlug(p.slug)}
-                        className={`text-left rounded-lg border px-3 py-2.5 transition ${
-                          selected
-                            ? "border-primary bg-primary/5 ring-1 ring-primary"
-                            : "border-border hover:border-primary/40"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-medium text-sm">{p.name}</span>
-                          <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                            {p.planTier}
-                          </span>
-                        </div>
-                        {p.description && (
-                          <p className="mt-1 text-xs text-muted-foreground">{p.description}</p>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
             <div className="space-y-1.5">
               <Label htmlFor="email">Email</Label>
               <Input
@@ -303,20 +193,19 @@ function AuthPage() {
               </p>
             )}
             <Button type="submit" className="w-full h-11" disabled={loading}>
-              {loading ? "Carregando..." : mode === "signin" ? "Entrar" : mode === "signup" ? "Criar conta" : mode === "forgot" ? "Enviar código por e-mail" : "Cadastrar nova senha"}
+              {loading ? "Carregando..." : mode === "signin" ? "Entrar" : mode === "forgot" ? "Enviar código por e-mail" : "Cadastrar nova senha"}
             </Button>
           </form>
 
-          {(mode === "signin" || mode === "signup") ? <p className="mt-6 text-center text-sm text-muted-foreground">
-            {mode === "signin" ? "Ainda não tem conta?" : "Já tem uma conta?"}{" "}
-            <button
-              type="button"
-              className="font-medium text-foreground underline underline-offset-4"
-              onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-            >
-              {mode === "signin" ? "Criar conta" : "Entrar"}
-            </button>
-          </p> : <div className="mt-6 flex justify-center gap-4 text-sm">
+          {mode === "signin" ? (
+            <p className="mt-6 text-center text-sm text-muted-foreground">
+              Ainda não tem conta?{" "}
+              <a href="/#cadastro" className="font-medium text-foreground underline underline-offset-4">
+                Solicitar acesso
+              </a>
+            </p>
+          ) : (
+            <div className="mt-6 flex justify-center gap-4 text-sm">
             {mode === "reset" && <button type="button" className="font-medium text-foreground underline underline-offset-4" onClick={() => setMode("forgot")}>Reenviar código</button>}
             <button type="button" className="font-medium text-foreground underline underline-offset-4" onClick={() => setMode("signin")}>Voltar para o login</button>
           </div>}
