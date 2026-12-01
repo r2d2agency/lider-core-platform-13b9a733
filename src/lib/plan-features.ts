@@ -91,6 +91,9 @@ export function findFeature(key: string): FeatureDef | undefined {
 
 export const DEFAULT_LIMIT_FIELDS: Array<{ key: string; label: string; hint?: string }> = [
   { key: "max_leaders", label: "Máx. líderes", hint: "vazio = ilimitado" },
+  { key: "max_collaborators", label: "Máx. colaboradores", hint: "acesso ao app do colaborador; vazio = ilimitado" },
+  { key: "max_hr_admins", label: "Máx. RH Admin", hint: "vazio = ilimitado" },
+  { key: "max_supervisors", label: "Máx. supervisores", hint: "vazio = ilimitado" },
   { key: "max_companies", label: "Máx. empresas", hint: "vazio = ilimitado" },
   { key: "max_ai_tokens", label: "Tokens IA / mês", hint: "vazio = ilimitado" },
   { key: "max_storage_mb", label: "Armazenamento (MB)", hint: "vazio = ilimitado" },

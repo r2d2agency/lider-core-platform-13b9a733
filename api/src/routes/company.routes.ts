@@ -70,6 +70,33 @@ companyRouter.post("/:id/members", async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
   const { email, password, fullName, role } = parsed.data;
 
+  // Limites do plano ativo da empresa (vazio = ilimitado).
+  const activeSub = await prisma.subscription.findFirst({
+    where: { ownerType: "organization", ownerId: req.params.id, status: { in: ["trial", "active"] } },
+    orderBy: { createdAt: "desc" },
+    include: { plan: true },
+  });
+  const org = await prisma.organization.findUnique({ where: { id: req.params.id }, select: { status: true, plan: true } });
+  const limits = (activeSub?.plan.limits ?? {}) as Record<string, unknown>;
+  const count = await prisma.membership.count({
+    where: { organizationId: req.params.id, status: "active", role },
+  });
+  const limitKey: Record<string, string> = {
+    hr_admin: "max_hr_admins",
+    leader: "max_leaders",
+    collaborator: "max_collaborators",
+  };
+  const key = limitKey[role];
+  if (key && limits[key] != null && limits[key] !== "") {
+    const max = Number(limits[key]);
+    if (Number.isFinite(max) && count >= max) {
+      return res.status(402).json({ error: `Limite do plano atingido para ${role} (${max}).`, currentPlan: org?.plan });
+    }
+  }
+  if (org?.status === "suspended" || org?.status === "canceled") {
+    return res.status(402).json({ error: "Assinatura inativa. Ative o plano para criar acessos." });
+  }
+
   let user = await prisma.user.findUnique({ where: { email } });
   if (!user) {
     if (!password || !fullName) {

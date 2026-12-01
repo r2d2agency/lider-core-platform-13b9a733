@@ -41,9 +41,18 @@ registrationRequestsRouter.get("/", async (req, res) => {
   res.json(items.map((r) => ({ ...r, password: undefined })));
 });
 
+const approveSchema = z.object({
+  planId: z.string().uuid("Selecione o plano a ser vinculado à organização."),
+  includeNr1: z.boolean().default(false),
+});
+
 registrationRequestsRouter.post("/:id/approve", async (req, res) => {
   const isSuper = await prisma.userRole.findFirst({ where: { userId: req.userId!, role: "super_admin" } });
   if (!isSuper) return res.status(403).json({ error: "Apenas super admin" });
+  const parsed = approveSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  const plan = await prisma.plan.findUnique({ where: { id: parsed.data.planId } });
+  if (!plan || !plan.active) return res.status(400).json({ error: "Plano inválido ou inativo." });
   const r = await prisma.registrationRequest.findUnique({ where: { id: req.params.id } });
   if (!r || r.status !== "pending") return res.status(404).json({ error: "Solicitação não encontrada ou já processada" });
 
@@ -70,12 +79,47 @@ registrationRequestsRouter.post("/:id/approve", async (req, res) => {
     orgId = org.id;
   }
 
+  // Plano ativo + assinatura: liberam a criação de acessos e estrutura.
+  if (orgId) {
+    await prisma.organization.update({
+      where: { id: orgId },
+      data: { status: "active", plan: plan.target === "individual" ? "essencial" : (plan.slug as never) },
+    });
+    await prisma.subscription.create({
+      data: {
+        ownerType: "organization",
+        ownerId: orgId,
+        planId: plan.id,
+        status: "active",
+        currentPeriodStart: new Date(),
+        provider: "manual",
+      },
+    });
+    await prisma.onboardingItem.createMany({
+      data: (["company_created", "users_imported", "leaders_defined", "teams_created", "areas_created", "rituals_configured", "assessments_setup", "ai_configured", "training_completed"] as const).map((key) => ({
+        organizationId: orgId!,
+        key,
+        completed: true,
+        completedAt: new Date(),
+      })),
+      skipDuplicates: true,
+    });
+    const nr1Enabled = parsed.data.includeNr1 || plan.features.some((f) => f.startsWith("nr1."));
+    if (nr1Enabled) {
+      await prisma.nR1Activation.upsert({
+        where: { organizationId: orgId },
+        create: { organizationId: orgId, active: true, activatedBy: req.userId!, source: "plan" },
+        update: { active: true },
+      });
+    }
+  }
+
   await prisma.registrationRequest.update({
     where: { id: r.id },
     data: { status: "approved", reviewedBy: req.userId!, reviewedAt: new Date(), organizationId: orgId, userId: user.id },
   });
 
-  res.json({ ok: true, userId: user.id, organizationId: orgId });
+  res.json({ ok: true, userId: user.id, organizationId: orgId, planId: plan.id });
 });
 
 registrationRequestsRouter.post("/:id/reject", async (req, res) => {
