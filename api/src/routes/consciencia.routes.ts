@@ -6,6 +6,7 @@ import { completeChat, extractDocumentText } from "../lib/ai-gateway.js";
 import { heuristicTrack, type TrackStep } from "../lib/subordinate-track.js";
 import { neoContextMessage } from "../lib/neo-context.js";
 import { DISC_FACTORS, type DiscFactor } from "../lib/disc.js";
+import { evaluateRetests, canValidateGoals, retestMessage, parseTakenAt } from "../lib/retest.js";
 
 /**
  * MÓDULO C — Consciência.
@@ -33,7 +34,7 @@ async function isSuper(userId: string) {
 }
 async function assertOrgAccess(userId: string, orgId: string) {
   if (await isSuper(userId)) return true;
-  const m = await prisma.membership.findFirst({ where: { userId, organizationId: orgId } });
+  const m = await prisma.membership.findFirst({ where: { userId, organizationId: orgId, status: "active" } });
   return !!m;
 }
 function badReq(res: Response, err: unknown) {
@@ -109,6 +110,7 @@ conscienciaRouter.get("/:orgId/consciencia/me", asyncRoute(async (req, res) => {
         strengths: true,
         notes: true,
         assessmentAt: true,
+        assessmentTakenAt: true,
         activityDescription: true,
         activityDescriptionUrl: true,
         activityDocName: true,
@@ -164,6 +166,7 @@ conscienciaRouter.get("/:orgId/consciencia/me", asyncRoute(async (req, res) => {
   const stale = profile?.assessmentAt
     ? Date.now() - profile.assessmentAt.getTime() > 90 * 86400000
     : profile != null;
+  const retestStatuses = evaluateRetests(profile?.assessmentTakenAt, profile?.assessmentAt ?? null);
 
   const shapedProfile = profile
     ? {
@@ -184,6 +187,9 @@ conscienciaRouter.get("/:orgId/consciencia/me", asyncRoute(async (req, res) => {
     commitments,
     signals,
     assessmentStale: stale,
+    retests: retestStatuses,
+    goalsValidated: canValidateGoals(retestStatuses),
+    goalsValidationMessage: retestMessage(retestStatuses),
     currentPersonalPdi: serializePersonalPdi(currentPersonalPdi),
     personalPdiSummary,
   });
@@ -210,6 +216,7 @@ const profileSchema = z.object({
   strengths: z.array(z.string()).default([]),
   notes: z.string().optional().nullable(),
   markAssessedNow: z.boolean().optional(),
+  assessmentTakenAt: z.record(z.string()).optional().nullable(),
 });
 
 // Módulo C v2 — extensão do perfil
@@ -245,6 +252,19 @@ conscienciaRouter.put("/:orgId/consciencia/me", async (req, res) => {
     }
 
     const assessmentAt = data.markAssessedNow ? new Date() : undefined;
+    // Consolida datas por instrumento; markAssessedNow atualiza o instrumento principal.
+    const currentTaken = await prisma.leaderProfile.findUnique({
+      where: { organizationId_userId: { organizationId: orgId, userId } },
+      select: { assessmentTakenAt: true },
+    });
+    const mergedTakenAt: Record<string, string> = parseTakenAt(currentTaken?.assessmentTakenAt);
+    if (data.assessmentTakenAt) {
+      for (const [k, v] of Object.entries(data.assessmentTakenAt)) {
+        if (v && !Number.isNaN(Date.parse(v))) mergedTakenAt[k] = new Date(v).toISOString();
+      }
+    }
+    if (assessmentAt && !mergedTakenAt.radar_hsh) mergedTakenAt.radar_hsh = assessmentAt.toISOString();
+    const assessmentTakenAt = Object.keys(mergedTakenAt).length > 0 ? mergedTakenAt : null;
     const current = await prisma.leaderProfile.findUnique({
       where: { organizationId_userId: { organizationId: orgId, userId } },
       select: { discProfile: true, assessmentTraits: true },
@@ -328,6 +348,7 @@ conscienciaRouter.put("/:orgId/consciencia/me", async (req, res) => {
         strengths: data.strengths,
         notes: data.notes ?? null,
         ...(assessmentAt ? { assessmentAt } : {}),
+        assessmentTakenAt: assessmentTakenAt as never,
         ...v2Fields,
       },
       create: {
@@ -351,6 +372,7 @@ conscienciaRouter.put("/:orgId/consciencia/me", async (req, res) => {
         strengths: data.strengths,
         notes: data.notes ?? null,
         assessmentAt: assessmentAt ?? new Date(),
+        assessmentTakenAt: assessmentTakenAt as never,
         ...v2Fields,
       },
     });
@@ -943,10 +965,16 @@ conscienciaRouter.post("/:orgId/consciencia/pdi/auto-generate", async (req, res)
         sabotages: true,
         riskFlags: true,
         activityDescription: true,
+        assessmentTakenAt: true,
+        assessmentAt: true,
       },
     });
     if (!profile) {
       return res.status(400).json({ error: "Preencha o assessment antes de gerar o PDI." });
+    }
+    const statuses = evaluateRetests(profile.assessmentTakenAt, profile.assessmentAt);
+    if (!canValidateGoals(statuses)) {
+      return res.status(409).json({ error: retestMessage(statuses), retests: statuses });
     }
 
     const goals = generateAutoPdiGoals(profile);
@@ -1016,6 +1044,14 @@ conscienciaRouter.post("/:orgId/consciencia/pdi/save", async (req, res) => {
       return res.status(409).json({
         error: "Você já tem um ciclo de PDI ativo. Conclua ou pause o atual antes de abrir outro.",
       });
+    }
+    const profile = await prisma.leaderProfile.findUnique({
+      where: { organizationId_userId: { organizationId: orgId, userId } },
+      select: { assessmentTakenAt: true, assessmentAt: true },
+    });
+    const statuses = evaluateRetests(profile?.assessmentTakenAt, profile?.assessmentAt ?? null);
+    if (!canValidateGoals(statuses)) {
+      return res.status(409).json({ error: retestMessage(statuses), retests: statuses });
     }
 
     const created = await prisma.pdi.create({

@@ -2088,6 +2088,42 @@ model LeaderGoalAnalysisItem {
 }
 
 // ============================================================
+// -----------------------------------------------------------
+// SOLICITACOES DE CADASTRO (landing page)
+// -----------------------------------------------------------
+enum RegistrationRequestType {
+  corporate
+  solo
+}
+
+enum RegistrationRequestStatus {
+  pending
+  approved
+  rejected
+}
+
+model RegistrationRequest {
+  id              String                    @id @default(uuid()) @db.Uuid
+  type            RegistrationRequestType
+  status          RegistrationRequestStatus @default(pending)
+  name            String
+  email           String
+  phone           String?
+  whatsapp        String?
+  cnpj            String?
+  notes           String?
+  password        String?
+  reviewedBy      String?                   @map("reviewed_by") @db.Uuid
+  reviewedAt      DateTime?                 @map("reviewed_at")
+  organizationId  String?                   @map("organization_id") @db.Uuid
+  userId          String?                   @map("user_id") @db.Uuid
+  createdAt       DateTime                  @default(now()) @map("created_at")
+  updatedAt       DateTime                  @updatedAt @map("updated_at")
+
+  @@index([status, type])
+  @@map("registration_requests")
+}
+
 // NR-1 — Diagnóstico de riscos psicossociais + canal de denúncia anônima
 // ============================================================
 enum NR1SurveyStatus {
@@ -2262,16 +2298,62 @@ model NR1ComplaintChannel {
   @@map("nr1_complaint_channels")
 }
 
+/// Add-on NR-1 contratado por workspace (líder solo ou corporação).
+model NR1Activation {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @unique @map("organization_id") @db.Uuid
+  active         Boolean   @default(true)
+  activatedAt    DateTime  @default(now()) @map("activated_at")
+  activatedBy    String?   @map("activated_by") @db.Uuid
+  source         String    @default("plan") @map("source")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@map("nr1_activations")
+}
+
+/// Grupo de triagem de denúncias definido pela organização.
+model NR1TriageGroup {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @unique @map("organization_id") @db.Uuid
+  name           String   @default("Comitê de ética")
+  createdBy      String?  @map("created_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  members NR1TriageMember[]
+
+  @@map("nr1_triage_groups")
+}
+
+model NR1TriageMember {
+  id        String   @id @default(uuid()) @db.Uuid
+  groupId   String   @map("group_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  group NR1TriageGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId])
+  @@index([userId])
+  @@map("nr1_triage_members")
+}
+
 model NR1Complaint {
   id             String             @id @default(uuid()) @db.Uuid
   organizationId String             @map("organization_id") @db.Uuid
   message        String
   category       String?
   status         NR1ComplaintStatus @default(open)
-  respondentIp   String?            @map("respondent_ip")
+  assigneeUserId String?            @map("assignee_user_id") @db.Uuid
+  dueAt          DateTime?          @map("due_at")
+  history        Json               @default("[]")
   createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
 
   @@index([organizationId])
+  @@index([organizationId, status])
+  @@index([assigneeUserId])
   @@map("nr1_complaints")
 }
 

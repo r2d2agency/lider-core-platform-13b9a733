@@ -227,6 +227,7 @@ function DiscTestPage() {
               : "Sem perfil identificado",
           },
           markAssessedNow: true,
+          assessmentTakenAt: { disc: new Date().toISOString() },
         },
       }),
     onSuccess: async () => {

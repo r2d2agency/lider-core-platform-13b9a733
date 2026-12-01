@@ -867,6 +867,7 @@ function ProfileDialog({
           riskFlags,
           sabotages,
           markAssessedNow: true,
+          assessmentTakenAt: { radar_hsh: new Date().toISOString() },
         },
       }),
     onSuccess: () => {

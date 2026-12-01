@@ -490,6 +490,13 @@ function AssessmentWizard() {
           softSelfScore: soft.length > 0 ? softScore : initial?.softSelfScore || 0,
           heartSelfScore: heart.length > 0 ? heartScore : initial?.heartSelfScore || 0,
           markAssessedNow: true,
+          assessmentTakenAt: {
+            radar_hsh: new Date().toISOString(),
+            disc: new Date().toISOString(),
+            herrmann: new Date().toISOString(),
+            autogestao: new Date().toISOString(),
+            positividade: new Date().toISOString(),
+          },
         },
       }),
     onSuccess: async (data: any) => {

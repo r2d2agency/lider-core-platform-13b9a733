@@ -28,6 +28,7 @@ import { threeSixtyRouter } from "./routes/three-sixty.routes.js";
 import { pulsesRouter, publicPulsesRouter } from "./routes/pulses.routes.js";
 import { cyclesRouter } from "./routes/cycles.routes.js";
 import { nr1Router, publicNr1Router } from "./routes/nr1.routes.js";
+import { nr1ActivationRouter } from "./routes/nr1-activation.routes.js";
 import { corporateBriefingsRouter } from "./routes/corporate-briefings.routes.js";
 import { goalAlignmentRouter } from "./routes/goal-alignment.routes.js";
 import { goalAnalysesRouter } from "./routes/goal-analyses.routes.js";
@@ -49,7 +50,7 @@ import { neoRouter } from "./routes/neo.routes.js";
 import { jornadaRouter } from "./routes/jornada.routes.js";
 import { publicAssessmentsRouter } from "./routes/assessments-public.routes.js";
 import { bootstrapCoreAssessments } from "./lib/bootstrap-assessments.js";
-import { meRouter } from "./routes/me.routes.js";
+import { registrationRequestsRouter, publicRegistrationRequestsRouter } from "./routes/registration-requests.routes.js";
 import { requireAuth } from "./auth.js";
 import { prisma } from "./prisma.js";
 
@@ -134,7 +135,7 @@ app.use("/api/public", webhooksRouter);
 app.use("/api/public", publicPulsesRouter);
 app.use("/api/public", publicNr1Router);
 app.use("/api/public", calendarPublicRouter);
-app.use("/api/public", publicAssessmentsRouter);
+app.use("/api/public", publicRegistrationRequestsRouter);
 // Rota pública de listagem de planos de cadastro
 app.use("/auth", publicSignupPlansRouter);
 app.use("/auth", publicInvitesRouter);
@@ -166,6 +167,7 @@ app.use("/organization", corporateBriefingsRouter);
 app.use("/organization", goalAlignmentRouter);
 app.use("/organization", goalAnalysesRouter);
 app.use("/organization", nr1Router);
+app.use("/organization", nr1ActivationRouter);
 app.use("/organization", jornadaRouter);
 app.use("/organization", kudosRouter);
 app.use("/organization", coachRouter);
@@ -174,7 +176,7 @@ app.use("/organization", calendarRouter);
 // Templates modulares
 app.use("/admin/feature-templates", featureTemplatesRouter);
 app.use("/admin/signup-plans", signupPlansRouter);
-app.use("/admin/invites", invitesRouter);
+app.use("/admin/registration-requests", registrationRequestsRouter);
 app.use("/admin/neo", neoRouter);
 
 // Endpoints do "eu logado" (Home Briefing, DNA, jornada inicial)

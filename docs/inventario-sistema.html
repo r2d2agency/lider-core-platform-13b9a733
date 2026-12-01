@@ -1,0 +1,264 @@
+<title>Inventário Detalhado — LiderCore</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root { --bg:#f5f7fa; --surface:#fff; --ink:#1a2332; --muted:#5b6b7f; --accent:#2d6a4f; --accent2:#40916c; --line:#dde3ea; --warn:#b7791f; --crit:#c0392b; --font-d:"Fraunces",Georgia,serif; --font-b:"Inter",system-ui,sans-serif; --font-m:"JetBrains Mono",ui-monospace,monospace; }
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e141b;--surface:#161e27;--ink:#e6edf3;--muted:#9fb0c3;--accent:#52b788;--accent2:#74c69d;--line:#263241;color-scheme:dark;}}
+:root[data-theme="dark"]{--bg:#0e141b;--surface:#161e27;--ink:#e6edf3;--muted:#9fb0c3;--accent:#52b788;--accent2:#74c69d;--line:#263241;color-scheme:dark;}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-b);font-size:15px;line-height:1.6;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px;}
+.wrap{max-width:1180px;margin:0 auto;}
+h1{font-family:var(--font-d);font-size:2.2rem;margin:0 0 8px;text-wrap:balance;}
+h2{font-family:var(--font-d);font-size:1.6rem;margin:36px 0 12px;color:var(--accent);border-bottom:1px solid var(--line);padding-bottom:6px;}
+h3{font-size:1.15rem;margin:20px 0 6px;color:var(--accent2);}
+.lead{color:var(--muted);margin-bottom:20px;}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-bottom:16px;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em;}
+code{font-family:var(--font-m);font-size:12px;background:var(--line);padding:1px 5px;border-radius:4px;}
+ul{margin:6px 0;padding-left:20px;} li{margin:2px 0;}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px;}
+.toc a{text-decoration:none;color:var(--accent);border:1px solid var(--line);padding:4px 10px;border-radius:8px;font-size:13px;}
+.toc a:hover{background:var(--accent);color:#fff;}
+.badge{display:inline-block;background:var(--accent);color:#fff;padding:2px 10px;border-radius:999px;font-size:12px;margin-right:6px;}
+.sub{color:var(--muted);font-size:13px;margin-bottom:8px;}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
+<div class="wrap">
+<h1>Inventário Detalhado — LiderCore Platform</h1>
+<p class="lead">Detalhamento por módulo: features, rotas do app, endpoints da API, modelos de dados e fluxos. Fontes: feature-catalog, rotas, schema Prisma.</p>
+
+<nav class="toc">
+  <a href="#consciencia">Consciência</a>
+  <a href="#organizacao">Organização</a>
+  <a href="#resultado">Resultado</a>
+  <a href="#evolucao">Evolução</a>
+  <a href="#iacoach">IA Coach</a>
+  <a href="#dashboard">Dashboard Exec.</a>
+  <a href="#analytics">Analytics</a>
+  <a href="#benchmark">Benchmark</a>
+  <a href="#feedback">Feedback 360</a>
+  <a href="#pdi">PDI</a>
+  <a href="#nr1">NR-1</a>
+  <a href="#metas">Metas Corp.</a>
+  <a href="#notificacoes">Notificações</a>
+  <a href="#admin">Admin/Plataforma</a>
+</nav>
+
+<h2 id="consciencia">Módulo: Consciência (core)</h2>
+<p class="sub">Autoconhecimento do líder: perfil, DISC/MBTI, sabotadores, riscos, PDI.</p>
+<div class="card">
+<h3>Features</h3>
+<ul>
+<li><b>consciencia.profile</b> — Perfil do líder: papel declarado, DISC/MBTI, estilo de comunicação, notas.</li>
+<li><b>consciencia.hsh</b> — Lente Hard · Soft · Heart (autoavaliação 3 dimensões).</li>
+<li><b>consciencia.sabotages</b> — Sabotadores (padrões internos).</li>
+<li><b>consciencia.risks</b> — Riscos comportamentais declarados.</li>
+<li><b>consciencia.assessment_wizard</b> — Assessment guiado (5 passos).</li>
+<li><b>consciencia.commitments</b> — Compromissos de mentoria (frases-âncora).</li>
+<li><b>consciencia.cross_signals</b> — Alertas cruzados (motor que cruza perfil com rituais/delegações).</li>
+<li><b>consciencia.coverage</b> — Cobertura organizacional agregada (somente contagem).</li>
+<li><b>consciencia.activity</b> — Descrição de atividades do líder (texto/upload → alimenta PDI).</li>
+<li><b>consciencia.pdi_auto</b> — PDI auto-gerado (radar HSH + sabotadores + descrição).</li>
+<li><b>consciencia.coach_track</b> — Trilha do coach C.O.R.E. (periódica, travada na metodologia).</li>
+<li><b>consciencia.voice_agenda</b> — Assistente de voz → ação na agenda.</li>
+<li><b>consciencia.subordinate_send</b> — Envio de assessment ao liderado (DISC/Sabotadores/Cerebral via WhatsApp).</li>
+<li><b>consciencia.subordinate_map</b> — Mapa comportamental da equipe.</li>
+</ul>
+<h3>Rotas app</h3>
+<p><code>app.consciencia.*</code> (index, assessment, coach, disc, pdi, liderados, activity, agenda) · <code>app.profile</code></p>
+<h3>Endpoints API</h3>
+<p><code>consciencia.routes</code> (montado em /organization) · assessments, coach, subordinate-track.</p>
+<h3>Modelos</h3>
+<p>LeaderProfile, SubordinateAssessment, MentorshipCommitment, CrossSignal, LeadershipScoreSnapshot, LeaderDNA, LeaderDNAEvent.</p>
+</div>
+
+<h2 id="organizacao">Módulo: Organização (core)</h2>
+<p class="sub">Estrutura organizacional: áreas, equipes, papéis, rituais, delegações, decisões, documentos.</p>
+<div class="card">
+<h3>Rotas app</h3>
+<p><code>app.organization.*</code>: index, agenda, agreements, areas, cycles, decisions, delegations, documents, map, rituals, roles.</p>
+<h3>Endpoints API</h3>
+<p><code>organization.routes</code>, <code>organizations.routes</code>, <code>team.routes</code>, <code>company.routes</code>.</p>
+<h3>Modelos</h3>
+<p>Organization, Membership, Branch, Area, Team, OrgRole, RoleAssignment, Ritual, RitualParticipant, RitualOccurrence, Delegation, DelegationComment, Decision, OrgDocument, TeamAgreement, TeamMemberProfile, HealthScoreSnapshot.</p>
+</div>
+
+<h2 id="resultado">Módulo: Resultado (core)</h2>
+<p class="sub">Indicadores, resultados, metas de ciclo.</p>
+<div class="card">
+<h3>Rotas app</h3>
+<p><code>app.results</code>, <code>app.indicators</code>, <code>app.goals.*</code> (alignment, analysis, corporate), <code>app.cycle-closure</code>, <code>app.ninebox</code>.</p>
+<h3>Endpoints API</h3>
+<p><code>indicators.routes</code>, <code>cycles.routes</code>, <code>goal-analyses.routes</code>, <code>goal-alignment.routes</code>, <code>corporate-briefings.routes</code>, <code>evolution.routes</code>.</p>
+<h3>Modelos</h3>
+<p>Indicator, IndicatorReading, Cycle, CycleGoal, CycleGoalActionItem, CycleGoalBreakdown, CycleGoalTeamReadiness, CycleGoalCultureCheck, CycleGoalReflection, CycleOkr, CycleOkrKeyResult, CycleClosure, NineBoxEntry, RootCause, CorporateGoalBriefing, CorporateGoal, LeaderGoalAnalysis, LeaderGoalAnalysisItem.</p>
+</div>
+
+<h2 id="evolucao">Módulo: Evolução (core)</h2>
+<p class="sub">Acompanhamento de evolução do líder e equipe.</p>
+<div class="card">
+<h3>Rotas app</h3>
+<p><code>app.evolution</code>, <code>app.journey</code>, <code>app.journey-progress</code>.</p>
+<h3>Endpoints API</h3>
+<p><code>evolution.routes</code>, <code>jornada.routes</code>.</p>
+<h3>Modelos</h3>
+<p>CareerEvent, PdiSnapshot, Journey, JourneyStep, Recommendation.</p>
+</div>
+
+<h2 id="iacoach">Módulo: IA Coach (ia)</h2>
+<p class="sub">Coach assistido por IA, análise de metas, análise NR-1.</p>
+<div class="card">
+<h3>Rotas app</h3>
+<p><code>app.ai</code>, <code>app.coach</code>, <code>admin.ai</code>, <code>admin.neo.*</code>.</p>
+<h3>Endpoints API</h3>
+<p><code>ai.routes</code>, <code>coach.routes</code>, <code>neo.routes</code>.</p>
+<h3>Modelos</h3>
+<p>AISettings, AIUsage, Assessment*, Template*, KnowledgeItem*, MethodologyItem*.</p>
+</div>
+
+<h2 id="dashboard">Módulo: Dashboard Executivo (analytics)</h2>
+<p class="sub">Painel executivo com métricas agregadas.</p>
+<div class="card">
+<h3>Rotas app</h3>
+<p><code>app.index</code> (home), <code>admin.index</code>.</p>
+<h3>Endpoints API</h3>
+<p><code>dashboard.routes</code>, <code>me.routes</code> (home/attention).</p>
+</div>
+
+<h2 id="analytics">Módulo: Analytics (analytics)</h2>
+<p class="sub">Análises e relatórios.</p>
+<div class="card">
+<h3>Rotas app</h3>
+<p><code>admin.data</code>.</p>
+<h3>Endpoints API</h3>
+<p><code>data.routes</code>.</p>
+</div>
+
+<h2 id="benchmark">Módulo: Benchmark (analytics)</h2>
+<p class="sub">Comparação com mercado/benchmark.</p>
+<div class="card">
+<h3>Endpoints API</h3>
+<p>Integrado em indicators/analytics.</p>
+</div>
+
+<h2 id="feedback">Módulo: Feedback 360º (people)</h2>
+<p class="sub">Rodadas de feedback 360 e respostas.</p>
+<div class="card">
+<h3>Rotas app</h3>
+<p><code>app.360</code>, <code>app.feedbacks</code>.</p>
+<h3>Endpoints API</h3>
+<p><code>three-sixty.routes</code>, <code>feedbacks.routes</code>.</p>
+<h3>Modelos</h3>
+<p>ThreeSixtyRound, ThreeSixtyResponse, FeedbackRecord.</p>
+</div>
+
+<h2 id="pdi">Módulo: PDI (people)</h2>
+<p class="sub">Plano de desenvolvimento individual e metas.</p>
+<div class="card">
+<h3>Rotas app</h3>
+<p><code>app.pdis</code>.</p>
+<h3>Endpoints API</h3>
+<p><code>pdis.routes</code>.</p>
+<h3>Modelos</h3>
+<p>Pdi, PdiGoal.</p>
+</div>
+
+<h2 id="nr1">Módulo: NR-1 (people)</h2>
+<p class="sub">Diagnóstico de riscos psicossociais, ações, denúncias.</p>
+<div class="card">
+<h3>Features</h3>
+<ul>
+<li><b>nr1.surveys</b> — Rodadas de diagnóstico anônimas.</li>
+<li><b>nr1.results</b> — Resultado e análise do líder.</li>
+<li><b>nr1.ai_analysis</b> — Análise assistida por IA.</li>
+<li><b>nr1.actions</b> — Riscos e ações (CRUD, responsáveis, prazos, evidências).</li>
+<li><b>nr1.entry_modes</b> — Modos de entrada (inventário, plano existente, conversa guiada).</li>
+<li><b>nr1.complaints</b> — Canal seguro de denúncias.</li>
+<li><b>nr1.export</b> — Exportação CSV.</li>
+</ul>
+<h3>Rotas app</h3>
+<p><code>app.nr1</code> · público: <code>nr1.$token</code>, <code>nr1-denuncia.$token</code>.</p>
+<h3>Endpoints API</h3>
+<p><code>nr1.routes</code>.</p>
+<h3>Modelos</h3>
+<p>NR1Survey, NR1Response, NR1FactorAnalysis, NR1Action, NR1ComplaintChannel, NR1Complaint.</p>
+<h3>Extras</h3>
+<p>Bloco NR-1 no painel Hoje (atrasadas/verificações próximas 7 dias). Escopo de autorização por equipe.</p>
+</div>
+
+<h2 id="metas">Metas da Corporação</h2>
+<p class="sub">Fluxo de alinhamento entre metas da empresa e metas do líder.</p>
+<div class="card">
+<h3>Fluxo</h3>
+<p>Briefing do dono → publicado → líderes enviam Análise de Metas → superior aprova/devolve → ratificado. Notificações in-app.</p>
+<h3>Rotas app</h3>
+<p><code>app.goals.corporate</code>, <code>app.goals.analysis</code>, <code>app.goals.alignment</code>.</p>
+<h3>Endpoints API</h3>
+<p><code>corporate-briefings.routes</code>, <code>goal-analyses.routes</code>, <code>goal-alignment.routes</code>.</p>
+<h3>Modelos</h3>
+<p>CorporateGoalBriefing, CorporateGoal, LeaderGoalAnalysis, LeaderGoalAnalysisItem.</p>
+</div>
+
+<h2 id="notificacoes">Notificações</h2>
+<p class="sub">Caixa de entrada in-app, sino com badge.</p>
+<div class="card">
+<h3>Rotas app</h3>
+<p><code>app.notifications</code>, <code>admin.notifications</code>.</p>
+<h3>Endpoints API</h3>
+<p><code>notifications.routes</code>.</p>
+<h3>Modelos</h3>
+<p>NotificationTemplate, NotificationLog.</p>
+<h3>Detalhes</h3>
+<p>Polling 30s + unread-count. Helper notifyInApp. WhatsApp/e-mail via sendNotification (PlatformSetting). linkUrl profundo.</p>
+</div>
+
+<h2 id="admin">Admin / Plataforma</h2>
+<p class="sub">Gestão da plataforma, planos, licenças, usuários, organização, billing.</p>
+<div class="card">
+<h3>Rotas app admin</h3>
+<p>ai, apps, billing, branding, data, feature-templates, franchises, help, hierarchy, index, invites, invoices, licenses, logs, methodology, modules, neo.* (assessments, audit, journeys, knowledge, methodology, templates), notifications, onboarding, organizations, permissions, plans, roadmap, settings, signup-plans, subscriptions, users.</p>
+<h3>Rotas app company/franchise</h3>
+<p>company: billing, index, leaders, leadership, members. franchise: billing, companies, index, members.</p>
+<h3>Endpoints API admin/platform</h3>
+<p>admin, platform, billing, franchises, invites, auth, base, calendar, pulses, one-on-ones, kudos, pdis, team, me, data, webhooks.</p>
+<h3>Modelos plataforma</h3>
+<p>User, PasswordResetCode, Profile, LeaderInvite, UserRole, Plan, Subscription, Invoice, License, LicenseAssignment, SignupPlan, Franchise, FranchiseMember, Branding, MethodologyCompetency, MethodologyDoc, AppRelease, ChangelogEntry, PlatformDocument, AuditLog, PlatformSetting, FeatureTemplate, FeatureTemplateItem, OnboardingItem, ProductModule, PlanModule, RolePermission, AISettings, AIUsage, PulseTemplate, PulseSend, PulseAnswer, OneOnOne, OneOnOneItem, Kudos, BaseNote, AuditEntry, OrgDocument, HealthScoreSnapshot, Indicator, IndicatorReading, Pdi, PdiGoal, CycleRetrospective, MethodologyItem, MethodologyItemVersion, KnowledgeItem, KnowledgeItemVersion, Template, TemplateVersion, Assessment, AssessmentVersion, AssessmentBlock, AssessmentQuestion, AssessmentOption, AssessmentShareLink, AssessmentPublicResponse.</p>
+</div>
+
+<h2>Rotas da API (lista completa)</h2>
+<div class="card">
+<h2 id="funcoes">Inventário de Funções Exportadas</h2>
+<p class="sub">Todas as funções, hooks, componentes, utilitários e constantes exportados do projeto (src + api/src).</p>
+
+<div class="card">
+<h3>Backend — Funções (api/src)</h3>
+<ul>
+<li><b>api</b> — cliente HTTP base.</li>
+<li><b>assertOrgAccess / resolveOrgContext / isSuperUser</b> — controle de acesso por organização.</li>
+<li><b>requireAuth / requireRoles / requirePermission / requirePlan / requireModule</b> — guards de rota.</li>
+<li><b>notifyInApp / sendNotification / sendEmail</b> — notificações (in-app, WhatsApp/e-mail).</li>
+<li><b>loadAIConfig / loadAsaasConfig / loadNotificationsConfig</b> — carregamento de configuração.</li>
+<li><b>completeChat / buildNeoContext / neoContextMessage / transcribeAudio / extractDocumentText</b> — IA/Neo.</li>
+<li><b>computeCrossSignals / computeIndicatorSignals / computeConcentration / computeScoreForUser</b> — cálculos de liderança.</li>
+<li><b>createSubscription / createOneTimeCharge / cancelSubscription / ensureSeatAvailable / ensureAsaasCustomer / getAsaasClient / getPixQr / handleAsaasEvent / runDunning / getBillingSetting</b> — billing/Asaas.</li>
+<li><b>bootstrapCoreAssessments / bootstrapFeatureTemplates / bootstrapSignupPlans</b> — bootstrap de dados.</li>
+<li><b>recordAudit</b> — auditoria.</li>
+<li><b>uploadFile / metaPing / metaSendTemplate / metaSendText / uazapiPing / uazapiSendText</b> — integrações externas.</li>
+</ul>
+<h3>Routers (endpoints da API)</h3>
+<p>admin, ai, assessments-public, auth, base, billing, calendar, coach, company, consciencia, corporate-briefings, cycles, dashboard, data, evolution, feature-templates, feedbacks, franchise, goal-alignment, goal-analyses, indicators, invites, jornada, kudos, me, neo, notifications, nr1, one-on-ones, organization, organizations, pdis, platform, pulses, signup-plans, team, three-sixty, webhooks (+ públicos).</p>
+<h3>Frontend — Hooks</h3>
+<p>useAppUpdate, useAppearance, useAuth, useBillingMe, useCan, useCurrentOrg, useFeature, useFeatures, useIsMobile, usePermissions, usePlan.</p>
+<h3>Componentes UI</h3>
+<p>AdminPageHeader, AdminShell, AiGenerateDialog, AppearanceProvider, AuthProvider, Can, ColorPicker, CompositionBars, CountUp, ExplainButton, FadeIn, Feature, GlobalSearch, HoverLift, ImageUploader, ImportDialog, InstallButton, KpiCard, KudosWall, LeaderOnboarding, LeadershipDrawer, Logo, MetricCard, NeoCrudPage, NeoHelp, NotificationBell, Nr1IndicatorsCard, PageTransition, PdiSnapshotPanel, RankBars, ScoreGauge, SectionHeader, Sparkline, StaggerItem, StaggerList, TeamHealthPill, TenantPageHeader, TenantShell, TodayList, TrendArea, UpdateBanner, VoiceCapture.</p>
+<h3>Utilitários / Helpers</h3>
+<p>api, applyUpdate, brokeredPreviewStorage, cn, consumeLastCapturedError, downloadCsv, exportCsv, findFeature, getToken, heuristicTrack, invalidateNeoContext, isAutogestaoAssessment, isDiscAssessment, isHerrmannAssessment, isPositivityAssessment, isRadarHshAssessment, normalizePhone, normalizeSabotagemAnswer, nr1FactorHistory, nr1FactorResult, nr1FactorResults, nr1IndicatorName, nr1IndicatorSnapshot, nr1Message, nr1QuestionTabulation, nr1QuestionsForFactor, parseCsv, pickNr1ComparisonSurveys, renderErrorPage, reportLovableError, resolveIsDark, sabotagemBand, sabotagemPattern, scoreAutogestao, scoreDisc, scoreHerrmann, scorePositivity, scoreRadarHsh, scoreSabotagem, setToken, shallowDiff, signToken, toCsv, verifyToken.</p>
+<h3>Constantes / Dados</h3>
+<p>ACTIVATION_BY_QUADRANT, ACTIVATION_MODES, AUTOGESTAO_*, Constants, DEFAULT_LIMIT_FIELDS, DISC_*, FEATURES_BY_CATEGORY, FEATURE_CATALOG, FEATURE_CATEGORIES, FONT_SCALE_LABELS, HERRMANN_*, HSH_AXES, NR1_*, PLAN_FEATURES, POSITIVITY_*, QUESTIONS, RADAR_HSH_*, Route, SABOTAGEM_*, TEMPLATE_DEFAULTS, THEME_LABEL_MAP, THREE_SIXTY_QUESTIONS.</p>
+<h3>Scoring / Assessment</h3>
+<p>scoreAutogestao, scoreDisc, scoreHerrmann, scorePositivity, scoreRadarHsh, scoreSabotagem, normalizeSabotagemAnswer, sabotagemPattern, sabotagemBand, autogestaoBand, classifyNr1Percent, nr1FactorResult(s), nr1QuestionTabulation, nr1QuestionsForFactor, nr1IndicatorName, nr1IndicatorSnapshot, nr1FactorHistory, nr1Message, pickNr1ComparisonSurveys.</p>
+</div>
+</div>
+

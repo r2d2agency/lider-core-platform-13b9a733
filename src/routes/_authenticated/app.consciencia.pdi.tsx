@@ -1,8 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, Flag, Loader2, Sparkles, Target } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Flag, Loader2, Sparkles, Target } from "lucide-react";
 import { api } from "@/lib/api";
 import { useCurrentOrg } from "@/lib/use-current-org";
 import { Button } from "@/components/ui/button";
@@ -80,6 +80,21 @@ type CurrentPdiResponse = {
   current: CurrentPdi | null;
   summary: CurrentPdiSummary;
 };
+type RetestStatus = {
+  instrument: string;
+  label: string;
+  takenAt: string | null;
+  dueAt: string | null;
+  overdueDays: number;
+  blocking: boolean;
+  route: string;
+  status: "current" | "warning" | "overdue" | "never";
+};
+type MeResponse = {
+  retests: RetestStatus[];
+  goalsValidated: boolean;
+  goalsValidationMessage: string | null;
+};
 
 function PdiAutoPage() {
   const { orgId } = useCurrentOrg();
@@ -93,6 +108,14 @@ function PdiAutoPage() {
     enabled: !!orgId,
     queryFn: () => api<CurrentPdiResponse>(`/organization/${orgId}/consciencia/pdi/current`),
   });
+  const meQ = useQuery<MeResponse>({
+    queryKey: ["consciencia", "me", orgId],
+    enabled: !!orgId,
+    queryFn: () => api<MeResponse>(`/organization/${orgId}/consciencia/me`),
+  });
+  const retests = meQ.data?.retests ?? [];
+  const goalsValidated = meQ.data?.goalsValidated ?? false;
+  const validationMessage = meQ.data?.goalsValidationMessage ?? "Refaça o Radar HSH para validar suas metas.";
 
   const gen = useMutation({
     mutationFn: () =>
@@ -218,6 +241,67 @@ function PdiAutoPage() {
         </p>
       </header>
 
+      {!meQ.isLoading && retests.length > 0 && (
+        <section className="rounded-2xl border border-border bg-card p-5">
+          <div className="flex items-center gap-2">
+            {goalsValidated ? (
+              <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+            ) : (
+              <AlertTriangle className="h-5 w-5 text-amber-500" />
+            )}
+            <h2 className="font-display text-lg">
+              {goalsValidated ? "Testes atualizados para este ciclo" : "Reteste necessário antes de gerar metas"}
+            </h2>
+          </div>
+          {!goalsValidated && (
+            <p className="mt-2 text-sm text-muted-foreground">{validationMessage}</p>
+          )}
+          <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+            {retests.map((r) => (
+              <li
+                key={r.instrument}
+                className={`flex flex-col gap-1 rounded-xl border px-3 py-2 text-sm ${
+                  r.status === "overdue" || r.status === "never"
+                    ? "border-amber-500/40 bg-amber-500/5"
+                    : "border-border"
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium">{r.label}</span>
+                  <span
+                    className={`text-xs ${
+                      r.status === "overdue" || r.status === "never"
+                        ? "text-amber-600"
+                        : r.status === "warning"
+                          ? "text-amber-500"
+                          : "text-emerald-600"
+                    }`}
+                  >
+                    {r.status === "never"
+                      ? "Nunca feito"
+                      : r.status === "overdue"
+                        ? `Vencido há ${r.overdueDays} dia(s)`
+                        : r.status === "warning"
+                          ? "Vence em breve"
+                          : "Em dia"}
+                  </span>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  {r.dueAt
+                    ? `Próximo reteste até ${new Date(r.dueAt).toLocaleDateString("pt-BR")}`
+                    : "Refaça para definir o prazo"}
+                </span>
+                {(r.status === "overdue" || r.status === "never" || r.status === "warning") && (
+                  <Link to={r.route} className="mt-1 text-xs font-semibold text-primary hover:underline">
+                    Refazer teste →
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="rounded-2xl border border-border bg-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -233,12 +317,12 @@ function PdiAutoPage() {
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => gen.mutate()} disabled={gen.isPending || !canGenerate} className="gap-2">
+            <Button onClick={() => gen.mutate()} disabled={gen.isPending || !canGenerate || !goalsValidated} className="gap-2">
               {gen.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
               {current ? "Gerar próximo PDI" : "Gerar PDI agora"}
             </Button>
             {hasDraft && (
-              <Button variant="outline" onClick={() => save.mutate()} disabled={save.isPending || !cycleDeadline} className="gap-2">
+              <Button variant="outline" onClick={() => save.mutate()} disabled={save.isPending || !cycleDeadline || !goalsValidated} className="gap-2">
                 {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Target className="h-4 w-4" />}
                 Salvar como meu ciclo
               </Button>
