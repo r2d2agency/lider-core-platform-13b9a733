@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useCurrentOrg } from "@/lib/use-current-org";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -127,6 +128,7 @@ const LOCAL_SKIP_KEY = "lc_onboarding_skipped";
 
 export function LeaderOnboarding() {
   const { user, refresh } = useAuth();
+  const { isPersonal } = useCurrentOrg();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [idx, setIdx] = useState(0);
@@ -137,6 +139,8 @@ export function LeaderOnboarding() {
 
   useEffect(() => {
     if (!user) return;
+    // O wizard é do líder solo. Corporação já entra no dashboard da empresa.
+    if (!isPersonal) return;
     if (user.onboardingCompletedAt) return;
     const skipped = typeof window !== "undefined" && window.sessionStorage.getItem(LOCAL_SKIP_KEY);
     if (skipped) return;

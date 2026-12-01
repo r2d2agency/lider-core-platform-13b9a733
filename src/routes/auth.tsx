@@ -39,7 +39,14 @@ function AuthPage() {
 
   useEffect(() => {
     if (user) {
-      const dest = user.roles?.includes("super_admin") ? "/admin" : "/app";
+      // Empresas entram direto no dashboard corporativo; o wizard de líder
+      // pertence ao espaço pessoal, não à corporação.
+      const corporate = user.memberships?.some((m) => m.organization.kind === "corporate");
+      const dest = user.roles?.includes("super_admin")
+        ? "/admin"
+        : corporate
+          ? "/company"
+          : "/app";
       navigate({ to: dest, replace: true });
     }
   }, [user, navigate]);
