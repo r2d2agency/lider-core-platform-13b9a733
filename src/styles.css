@@ -408,16 +408,21 @@
 
 :root,
 .neo-admin {
-  --neo-ink: oklch(0.15 0.01 260);
-  --neo-paper: oklch(0.995 0.002 90);
-  --neo-cream: oklch(0.975 0.01 85);
-  --neo-line: oklch(0.88 0.008 90);
-  --neo-muted: oklch(0.45 0.01 260);
-  --neo-accent: oklch(0.55 0.14 45);
+  --neo-ink: oklch(0.22 0.02 260);
+  --neo-paper: oklch(0.985 0.003 250);
+  --neo-cream: oklch(0.965 0.006 250);
+  --neo-line: oklch(0.91 0.008 255);
+  --neo-muted: oklch(0.52 0.015 255);
+  --neo-accent: oklch(0.56 0.16 255);
+  --neo-accent-soft: oklch(0.95 0.025 255);
+  --neo-surface: oklch(1 0 0);
+  --neo-surface-hover: oklch(0.975 0.004 250);
 }
 
 .neo-admin {
-  background: var(--neo-paper);
+  background:
+    radial-gradient(1200px 500px at 20% -10%, oklch(0.96 0.02 255 / 0.55), transparent 60%),
+    linear-gradient(180deg, var(--neo-paper), oklch(0.975 0.004 250));
   color: var(--neo-ink);
   font-family: var(--font-neo);
 }
@@ -426,16 +431,17 @@
 .neo-admin h3,
 .neo-admin .neo-title {
   font-family: var(--font-editorial);
-  font-weight: 400;
-  letter-spacing: -0.02em;
+  font-weight: 500;
+  letter-spacing: -0.025em;
 }
 .neo-admin .neo-hairline {
   border-color: var(--neo-line);
 }
 .neo-admin .neo-eyebrow {
   font-family: var(--font-neo);
-  font-size: 10px;
-  letter-spacing: 0.22em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--neo-muted);
 }

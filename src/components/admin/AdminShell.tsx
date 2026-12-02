@@ -144,25 +144,33 @@ export function AdminShell() {
       <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
       <div className="flex min-h-screen">
         <aside
-          className="hidden w-72 shrink-0 flex-col border-r neo-hairline md:flex"
-          style={{ background: "var(--neo-cream)" }}
+          className="hidden w-[270px] shrink-0 flex-col border-r neo-hairline md:flex"
+          style={{ background: "oklch(1 0 0 / 0.72)", backdropFilter: "blur(12px)" }}
         >
-          <div className="flex items-center gap-3 border-b neo-hairline px-6 py-5">
-            <Logo className="h-6 w-auto max-w-[130px]" />
-            <span className="neo-eyebrow">Neo · Admin</span>
+          <div className="px-5 pt-6 pb-5">
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[color:var(--neo-accent-soft)] text-[color:var(--neo-accent)] ring-1 ring-[color:var(--neo-accent)]/10">
+                <Logo className="h-5 w-auto" />
+              </div>
+              <div>
+                <div className="text-sm font-semibold tracking-tight text-[color:var(--neo-ink)]">Lider C.O.R.E.</div>
+                <div className="text-[11px] text-[color:var(--neo-muted)]">Painel administrativo</div>
+              </div>
+            </div>
+            <button
+              onClick={() => setSearchOpen(true)}
+              className="mt-5 flex w-full items-center gap-2 rounded-xl border neo-hairline bg-white px-3 py-2.5 text-xs text-[color:var(--neo-muted)] shadow-sm transition hover:border-[color:var(--neo-accent)]/30 hover:bg-[color:var(--neo-surface-hover)]"
+            >
+              <Search className="h-4 w-4" strokeWidth={1.7} />
+              <span className="flex-1 text-left">Buscar em tudo</span>
+              <kbd className="rounded-md border neo-hairline bg-[color:var(--neo-cream)] px-1.5 py-0.5 text-[10px]">⌘K</kbd>
+            </button>
           </div>
-          <button
-            onClick={() => setSearchOpen(true)}
-            className="mx-4 mt-4 flex items-center gap-2 rounded-full border neo-hairline bg-white/60 px-4 py-2 text-xs text-[color:var(--neo-muted)] transition-colors hover:bg-white"
-          >
-            <Search className="h-3.5 w-3.5" strokeWidth={1.4} />
-            <span className="flex-1 text-left">Buscar em tudo</span>
-            <kbd className="rounded border neo-hairline bg-white px-1.5 py-0.5 text-[10px]">⌘K</kbd>
-          </button>
-          <nav className="flex-1 space-y-5 overflow-y-auto px-4 py-5">
+
+          <nav className="flex-1 space-y-6 overflow-y-auto px-3 pb-4">
             {navSections.map((section) => (
-              <div key={section.title} className="space-y-1">
-                <div className="neo-eyebrow px-2 pb-2">{section.title}</div>
+              <div key={section.title} className="space-y-0.5">
+                <div className="neo-eyebrow px-3 pb-2">{section.title}</div>
                 {section.items.map((item) => {
                   const active =
                     item.to === "/admin"
@@ -172,15 +180,16 @@ export function AdminShell() {
                     <Link
                       key={item.to}
                       to={item.to}
-                      className={`group flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] transition-colors ${
+                      className={`group relative flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium transition-all ${
                         active
-                          ? "bg-white text-[color:var(--neo-ink)] shadow-[0_1px_0_rgba(0,0,0,0.02)]"
-                          : "text-[color:var(--neo-muted)] hover:bg-white/60 hover:text-[color:var(--neo-ink)]"
+                          ? "bg-[color:var(--neo-accent-soft)] text-[color:var(--neo-accent)] shadow-sm"
+                          : "text-[color:var(--neo-muted)] hover:bg-white hover:text-[color:var(--neo-ink)] hover:shadow-sm"
                       }`}
                     >
+                      {active && <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-[color:var(--neo-accent)]" />}
                       <item.icon
-                        className={`h-4 w-4 ${active ? "text-[color:var(--neo-accent)]" : ""}`}
-                        strokeWidth={1.4}
+                        className="h-4 w-4 shrink-0"
+                        strokeWidth={active ? 2 : 1.8}
                       />
                       <span className="truncate">{item.label}</span>
                     </Link>
@@ -189,40 +198,43 @@ export function AdminShell() {
               </div>
             ))}
           </nav>
-          <div className="border-t neo-hairline p-4">
-            <div className="mb-2 truncate px-2 text-xs text-[color:var(--neo-muted)]">
-              {user?.email}
-            </div>
-            <div className="grid gap-1">
-              <Link
-                to="/app"
-                className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-[color:var(--neo-muted)] hover:bg-white hover:text-[color:var(--neo-ink)]"
-              >
-                <ArrowLeftRight className="h-3.5 w-3.5" />
-                Ver como líder
-              </Link>
-              <button
-                onClick={handleSignOut}
-                className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-[color:var(--neo-muted)] hover:bg-white hover:text-[color:var(--neo-ink)]"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                Sair
-              </button>
+
+          <div className="border-t neo-hairline p-3">
+            <div className="rounded-xl bg-[color:var(--neo-cream)] p-3">
+              <div className="mb-2 truncate px-1 text-xs font-medium text-[color:var(--neo-ink)]">
+                {user?.email}
+              </div>
+              <div className="grid gap-1">
+                <Link
+                  to="/app"
+                  className="flex items-center gap-2 rounded-lg px-2 py-2 text-xs text-[color:var(--neo-muted)] transition hover:bg-white hover:text-[color:var(--neo-ink)]"
+                >
+                  <ArrowLeftRight className="h-3.5 w-3.5" />
+                  Ver como líder
+                </Link>
+                <button
+                  onClick={handleSignOut}
+                  className="flex items-center gap-2 rounded-lg px-2 py-2 text-xs text-[color:var(--neo-muted)] transition hover:bg-white hover:text-[color:var(--neo-ink)]"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sair
+                </button>
+              </div>
             </div>
           </div>
         </aside>
 
         <main className="flex-1 overflow-x-hidden">
-          <header className="flex items-center justify-between border-b neo-hairline bg-white/70 px-6 py-3 backdrop-blur md:hidden">
+          <header className="sticky top-0 z-20 flex items-center justify-between border-b neo-hairline bg-white/75 px-5 py-3 backdrop-blur md:hidden">
             <Logo className="h-6 w-auto max-w-[120px]" />
             <button
               onClick={handleSignOut}
-              className="inline-flex items-center gap-2 rounded-full border neo-hairline px-3 py-1.5 text-xs text-[color:var(--neo-muted)]"
+              className="inline-flex items-center gap-2 rounded-lg border neo-hairline bg-white px-3 py-1.5 text-xs text-[color:var(--neo-muted)] shadow-sm"
             >
               <LogOut className="h-3.5 w-3.5" /> Sair
             </button>
           </header>
-          <div className="mx-auto max-w-6xl px-6 py-10 md:px-12 md:py-14">
+          <div className="mx-auto max-w-[1400px] px-5 py-8 md:px-8 lg:px-10">
             <Outlet />
           </div>
         </main>
@@ -243,17 +255,17 @@ export function AdminPageHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="mb-10 flex flex-wrap items-end justify-between gap-4 border-b neo-hairline pb-6">
+    <div className="mb-8 flex flex-wrap items-start justify-between gap-4 rounded-2xl border neo-hairline bg-white/80 p-6 shadow-sm backdrop-blur">
       <div>
-        <div className="neo-eyebrow">{eyebrow ?? "Painel Neo"}</div>
-        <h1 className="mt-2 text-4xl md:text-5xl">{title}</h1>
+        <div className="neo-eyebrow">{eyebrow ?? "Administração"}</div>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[color:var(--neo-ink)] md:text-4xl">{title}</h1>
         {description && (
-          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-[color:var(--neo-muted)]">
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[color:var(--neo-muted)]">
             {description}
           </p>
         )}
       </div>
-      {action}
+      {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
     </div>
   );
 }
