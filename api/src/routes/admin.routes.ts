@@ -284,6 +284,8 @@ adminRouter.get("/organizations", async (req, res) => {
               OR: [
                 { name: { contains: q, mode: "insensitive" } },
                 { slug: { contains: q, mode: "insensitive" } },
+                { email: { contains: q, mode: "insensitive" } },
+                { cnpj: { contains: q, mode: "insensitive" } },
               ],
             }
           : {},
@@ -291,12 +293,41 @@ adminRouter.get("/organizations", async (req, res) => {
       ],
     },
     include: {
-      franchise: true,
-      _count: { select: { memberships: true } },
+      franchise: { select: { id: true, name: true, slug: true } },
+      memberships: {
+        where: { status: "active", role: { in: ["franchise_owner", "hr_admin", "leader"] } },
+        include: { user: { select: { id: true, email: true, profile: { select: { fullName: true } } } } },
+        orderBy: { createdAt: "asc" },
+        take: 5,
+      },
+      _count: { select: { memberships: { where: { status: "active" } } } },
     },
     orderBy: { createdAt: "desc" },
   });
-  res.json(orgs);
+
+  const orgIds = orgs.map((o) => o.id);
+  const [subscriptions, nr1Activations] = await Promise.all([
+    prisma.subscription.findMany({
+      where: { ownerType: "organization", ownerId: { in: orgIds }, status: { in: ["trial", "active", "past_due"] } },
+      include: { plan: { select: { id: true, name: true, slug: true, limits: true, features: true } } },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.nR1Activation.findMany({
+      where: { organizationId: { in: orgIds }, active: true },
+      select: { organizationId: true },
+    }),
+  ]);
+  const subByOrg = new Map<string, (typeof subscriptions)[number]>();
+  for (const s of subscriptions) if (!subByOrg.has(s.ownerId)) subByOrg.set(s.ownerId, s);
+  const nr1Set = new Set(nr1Activations.map((n) => n.organizationId));
+
+  res.json(
+    orgs.map((o) => ({
+      ...o,
+      subscription: subByOrg.get(o.id) ?? null,
+      nr1Active: nr1Set.has(o.id),
+    })),
+  );
 });
 
 const orgCreateSchema = z.object({

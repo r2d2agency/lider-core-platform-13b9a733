@@ -50,7 +50,10 @@ type Org = {
   plan: string;
   status: string;
   franchiseId: string | null;
-  franchise: { name: string; slug: string } | null;
+  franchise: { id: string; name: string; slug: string } | null;
+  memberships: Array<{ user: { id: string; email: string; profile: { fullName: string | null } | null }; role: string }>;
+  subscription: { id: string; status: string; plan: { id: string; name: string; slug: string; limits: Record<string, number | null> | null; features: string[] } } | null;
+  nr1Active: boolean;
   _count: { memberships: number };
 };
 type Franchise = { id: string; name: string };
@@ -178,7 +181,7 @@ function OrgsPage() {
     <>
       <AdminPageHeader
         title="Empresas"
-        description="Cadastro completo de empresas — vinculadas a franquias ou diretas — com dados fiscais, endereço, contato e capacidade."
+        description="Central de organizações: quem é o dono, qual plano está ativo, limites, NR-1 e status de cada ambiente."
         action={
           <Button onClick={openCreate}>
             <Plus className="mr-1 h-4 w-4" /> Nova empresa
@@ -208,40 +211,55 @@ function OrgsPage() {
             Nenhuma empresa encontrada.
           </div>
         )}
-        {filtered.map((o) => (
-          <button
-            key={o.id}
-            onClick={() => openEdit(o)}
-            className="group flex flex-col rounded-2xl border border-border bg-card p-4 text-left transition-all hover:border-accent/40 hover:shadow-sm"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
-                {o.logoUrl ? (
-                  <img src={o.logoUrl} alt="" className="h-10 w-10 rounded-lg border border-border object-contain bg-white" />
-                ) : (
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary">
-                    <Building2 className="h-5 w-5 text-muted-foreground" />
+        {filtered.map((o) => {
+          const owner = o.memberships.find((m) => ["franchise_owner", "hr_admin", "leader"].includes(m.role)) ?? o.memberships[0];
+          const planName = o.subscription?.plan.name ?? o.plan;
+          return (
+            <button
+              key={o.id}
+              onClick={() => openEdit(o)}
+              className="group flex flex-col rounded-2xl border border-border bg-card p-4 text-left transition-all hover:border-accent/40 hover:shadow-sm"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  {o.logoUrl ? (
+                    <img src={o.logoUrl} alt="" className="h-10 w-10 shrink-0 rounded-lg border border-border object-contain bg-white" />
+                  ) : (
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary">
+                      <Building2 className="h-5 w-5 text-muted-foreground" />
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="font-medium leading-tight truncate">{o.name}</div>
+                    <div className="text-xs text-muted-foreground truncate">{o.slug}</div>
                   </div>
-                )}
-                <div>
-                  <div className="font-medium leading-tight">{o.name}</div>
-                  <div className="text-xs text-muted-foreground">{o.slug}</div>
+                </div>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wider ${statusColor(o.status)}`}>{o.status}</span>
+              </div>
+
+              <div className="mt-3 space-y-1 text-xs text-muted-foreground">
+                <div className="truncate">
+                  <span className="font-medium text-foreground/80">Responsável:</span>{" "}
+                  {owner ? `${owner.user.profile?.fullName ?? owner.user.email} · ${owner.user.email}` : "Sem responsável"}
+                </div>
+                <div className="flex flex-wrap gap-x-3 gap-y-1">
+                  <span className="flex items-center gap-1"><CreditCard className="h-3 w-3" />{planName}</span>
+                  <span className="flex items-center gap-1"><Users2 className="h-3 w-3" />{o._count.memberships} membros</span>
+                  <span>{o.nr1Active ? "NR-1 ativo" : "NR-1 inativo"}</span>
                 </div>
               </div>
-              <span className={`rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wider ${statusColor(o.status)}`}>{o.status}</span>
-            </div>
-            <div className="mt-3 grid grid-cols-3 gap-2 text-xs text-muted-foreground">
-              <div className="flex items-center gap-1"><Users2 className="h-3 w-3" />{o._count.memberships}</div>
-              <div className="flex items-center gap-1"><CreditCard className="h-3 w-3" />{o.plan}</div>
-              <div className="truncate">{o.franchise?.name ?? "direta"}</div>
-            </div>
-            {(o.city || o.segment) && (
-              <div className="mt-2 truncate text-xs text-muted-foreground">
-                {[o.segment, o.city && o.state ? `${o.city}/${o.state}` : o.city].filter(Boolean).join(" · ")}
+
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] text-muted-foreground">
+                  {o.subscription?.status ? `assinatura ${o.subscription.status}` : "sem assinatura"}
+                </span>
+                {o.franchise?.name && (
+                  <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] text-muted-foreground">{o.franchise.name}</span>
+                )}
               </div>
-            )}
-          </button>
-        ))}
+            </button>
+          );
+        })}
       </div>
 
       <Sheet open={drawerOpen} onOpenChange={(v) => { setDrawerOpen(v); if (!v) setEditing(null); }}>

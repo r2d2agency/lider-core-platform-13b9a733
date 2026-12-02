@@ -44,8 +44,38 @@ type NavSection = { title: string; items: NavItem[] };
 
 const navSections: NavSection[] = [
   {
-    title: "Visão",
-    items: [{ to: "/admin", label: "Briefing", icon: LayoutDashboard }, { to: "/admin/registration-requests", label: "Solicitações de cadastro", icon: Inbox }],
+    title: "Visão geral",
+    items: [
+      { to: "/admin", label: "Briefing", icon: LayoutDashboard },
+      { to: "/admin/registration-requests", label: "Solicitações de cadastro", icon: Inbox },
+    ],
+  },
+  {
+    title: "Planos & acesso",
+    items: [
+      { to: "/admin/plans", label: "Planos (base)", icon: Package },
+      { to: "/admin/feature-templates", label: "Templates de módulos", icon: Boxes },
+      { to: "/admin/licenses", label: "Licenças", icon: KeyRound },
+      { to: "/admin/subscriptions", label: "Assinaturas", icon: CreditCard },
+    ],
+  },
+  {
+    title: "Empresas & estrutura",
+    items: [
+      { to: "/admin/organizations", label: "Empresas", icon: Building2 },
+      { to: "/admin/users", label: "Usuários", icon: Users },
+      { to: "/admin/hierarchy", label: "Filiais / Áreas / Equipes", icon: Network },
+      { to: "/admin/permissions", label: "Permissões (RBAC)", icon: ShieldCheck },
+      { to: "/admin/franchises", label: "Franquias", icon: Store },
+    ],
+  },
+  {
+    title: "Comercial",
+    items: [
+      { to: "/admin/billing", label: "Cobrança (Asaas)", icon: CreditCard },
+      { to: "/admin/invoices", label: "Faturas", icon: Receipt },
+      { to: "/admin/signup-plans", label: "Planos de cadastro público", icon: ToggleRight },
+    ],
   },
   {
     title: "Neo — Inteligência",
@@ -58,28 +88,11 @@ const navSections: NavSection[] = [
     ],
   },
   {
-    title: "Clientes",
-    items: [
-      { to: "/admin/franchises", label: "Franquias", icon: Store },
-      { to: "/admin/organizations", label: "Empresas", icon: Building2 },
-      { to: "/admin/hierarchy", label: "Filiais / Áreas / Equipes", icon: Network },
-      { to: "/admin/users", label: "Usuários", icon: Users },
-      { to: "/admin/permissions", label: "Permissões (RBAC)", icon: ShieldCheck },
-      { to: "/admin/plans", label: "Planos", icon: Package },
-      { to: "/admin/licenses", label: "Licenças", icon: KeyRound },
-      { to: "/admin/subscriptions", label: "Assinaturas", icon: CreditCard },
-      { to: "/admin/invoices", label: "Faturas", icon: Receipt },
-      { to: "/admin/billing", label: "Cobrança (Asaas)", icon: CreditCard },
-    ],
-  },
-  {
     title: "Sistema",
     items: [
       { to: "/admin/ai", label: "Provedor IA", icon: Brain },
       { to: "/admin/branding", label: "Branding", icon: Palette },
       { to: "/admin/modules", label: "Módulos do produto", icon: Boxes },
-      { to: "/admin/feature-templates", label: "Templates de módulos", icon: ToggleRight },
-      { to: "/admin/signup-plans", label: "Planos de cadastro", icon: ToggleRight },
       { to: "/admin/invites", label: "Convites de líder", icon: KeyRound },
       { to: "/admin/apps", label: "Apps & Versões", icon: Package },
       { to: "/admin/notifications", label: "Notificações", icon: Bell },
