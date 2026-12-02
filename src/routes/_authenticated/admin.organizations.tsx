@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/sheet";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Plus, Search, Trash2, Building2, Users2, CreditCard } from "lucide-react";
+import { Plus, Search, Trash2, Building2, Users2, CreditCard, Link2 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/organizations")({
   component: OrgsPage,
@@ -54,6 +54,7 @@ type Org = {
   _count: { memberships: number };
 };
 type Franchise = { id: string; name: string };
+type Plan = { id: string; name: string; slug: string; target: string; active: boolean; features: string[] };
 
 const EMPTY: Partial<Org> = {
   name: "",
@@ -98,6 +99,8 @@ function OrgsPage() {
     queryKey: ["admin", "franchises", "brief"],
     queryFn: () => api<Franchise[]>("/admin/franchises"),
   });
+  const plans = useQuery({ queryKey: ["admin", "plans"], queryFn: () => api<Plan[]>("/admin/plans") });
+  const [linkPlan, setLinkPlan] = useState<{ planId: string; includeNr1: boolean }>({ planId: "", includeNr1: false });
 
   const filtered = useMemo(() => {
     const src = list.data ?? [];
@@ -154,8 +157,19 @@ function OrgsPage() {
   };
   const openEdit = (o: Org) => {
     setEditing({ ...o });
+    setLinkPlan({ planId: "", includeNr1: false });
     setDrawerOpen(true);
   };
+
+  const linkPlanMut = useMutation({
+    mutationFn: (orgId: string) =>
+      api(`/admin/organizations/${orgId}/plan`, { method: "POST", body: { planId: linkPlan.planId, includeNr1: linkPlan.includeNr1 } }),
+    onSuccess: () => {
+      toast.success("Plano vinculado e acessos liberados.");
+      qc.invalidateQueries({ queryKey: ["admin", "orgs"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   const statusColor = (s: string) =>
     s === "active" ? "bg-emerald-500/15 text-emerald-500" : s === "trial" ? "bg-amber-500/15 text-amber-500" : s === "suspended" ? "bg-orange-500/15 text-orange-500" : "bg-muted text-muted-foreground";
@@ -342,8 +356,41 @@ function OrgsPage() {
                     <Input type="number" min={0} value={editing.licenseCount ?? ""} onChange={(e) => setEditing({ ...editing, licenseCount: e.target.value ? Number(e.target.value) : null })} />
                   </Field>
                 </div>
+
+                {editing.id && (
+                  <div className="rounded-xl border border-accent/30 bg-accent/5 p-4 space-y-3">
+                    <div className="flex items-center gap-2 text-sm font-medium">
+                      <Link2 className="h-4 w-4 text-accent" /> Plano e acessos
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Vincule um plano para ativar a empresa e aplicar limites (líderes, colaboradores, RH Admin, supervisores, NR-1).
+                    </p>
+                    <select
+                      value={linkPlan.planId}
+                      onChange={(e) => setLinkPlan((s) => ({ ...s, planId: e.target.value }))}
+                      className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    >
+                      <option value="">Selecione o plano...</option>
+                      {plans.data?.filter((p) => p.active).map((p) => (
+                        <option key={p.id} value={p.id}>{p.name} ({p.target === "individual" ? "solo" : "empresa"})</option>
+                      ))}
+                    </select>
+                    <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <input type="checkbox" checked={linkPlan.includeNr1} onChange={(e) => setLinkPlan((s) => ({ ...s, includeNr1: e.target.checked }))} />
+                      Incluir NR-1 (add-on)
+                    </label>
+                    <Button
+                      size="sm"
+                      disabled={!linkPlan.planId || linkPlanMut.isPending}
+                      onClick={() => linkPlanMut.mutate(editing.id!)}
+                    >
+                      {linkPlanMut.isPending ? "Vinculando..." : "Vincular plano e liberar acessos"}
+                    </Button>
+                  </div>
+                )}
+
                 <div className="rounded-lg border border-border bg-secondary/40 p-3 text-xs text-muted-foreground">
-                  Configure licenças reais na aba <strong>Licenças</strong>. Estes campos são apenas metadados comerciais.
+                  Os limites efetivos (máx. líderes, colaboradores, RH Admin, supervisores) vêm do plano vinculado. Configure-os em <strong>Planos</strong>.
                 </div>
               </TabsContent>
             </Tabs>

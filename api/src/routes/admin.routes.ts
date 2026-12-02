@@ -353,6 +353,53 @@ adminRouter.delete("/organizations/:id", async (req, res) => {
   res.status(204).end();
 });
 
+// Vincula plano à empresa e libera acessos/limites (cria/atualiza assinatura).
+adminRouter.post("/organizations/:id/plan", async (req, res) => {
+  const parsed = z.object({
+    planId: z.string().uuid(),
+    includeNr1: z.boolean().default(false),
+  }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  const plan = await prisma.plan.findUnique({ where: { id: parsed.data.planId } });
+  if (!plan || !plan.active) return res.status(400).json({ error: "Plano inválido ou inativo." });
+  const org = await prisma.organization.findUnique({ where: { id: req.params.id } });
+  if (!org) return res.status(404).json({ error: "Empresa não encontrada" });
+
+  const tier = (["essencial", "profissional", "enterprise"] as const).includes(plan.slug as any)
+    ? (plan.slug as "essencial" | "profissional" | "enterprise")
+    : org.plan;
+  await prisma.organization.update({
+    where: { id: org.id },
+    data: { status: "active", plan: tier },
+  });
+
+  const existingSub = await prisma.subscription.findFirst({
+    where: { ownerType: "organization", ownerId: org.id, status: { in: ["trial", "active", "past_due"] } },
+    orderBy: { createdAt: "desc" },
+  });
+  if (existingSub) {
+    await prisma.subscription.update({
+      where: { id: existingSub.id },
+      data: { planId: plan.id, status: "active", currentPeriodStart: new Date(), provider: existingSub.provider ?? "manual" },
+    });
+  } else {
+    await prisma.subscription.create({
+      data: { ownerType: "organization", ownerId: org.id, planId: plan.id, status: "active", currentPeriodStart: new Date(), provider: "manual" },
+    });
+  }
+
+  const nr1Enabled = parsed.data.includeNr1 || plan.features.some((f) => f.startsWith("nr1."));
+  if (nr1Enabled) {
+    await prisma.nR1Activation.upsert({
+      where: { organizationId: org.id },
+      create: { organizationId: org.id, active: true, activatedBy: req.userId!, source: "plan" },
+      update: { active: true },
+    });
+  }
+
+  res.json({ ok: true, planId: plan.id, organizationId: org.id });
+});
+
 // ============================================================
 // Plans
 // ============================================================
