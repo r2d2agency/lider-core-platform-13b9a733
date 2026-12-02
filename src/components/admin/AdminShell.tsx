@@ -44,71 +44,31 @@ type NavSection = { title: string; items: NavItem[] };
 
 const navSections: NavSection[] = [
   {
-    title: "Visão geral",
+    title: "Início",
     items: [
-      { to: "/admin", label: "Briefing", icon: LayoutDashboard },
-      { to: "/admin/registration-requests", label: "Solicitações de cadastro", icon: Inbox },
+      { to: "/admin", label: "Visão geral", icon: LayoutDashboard },
+      { to: "/admin/registration-requests", label: "Solicitações", icon: Inbox },
     ],
   },
   {
-    title: "Planos & acesso",
+    title: "Planos",
     items: [
-      { to: "/admin/plans", label: "Planos (base)", icon: Package },
-      { to: "/admin/feature-templates", label: "Templates de módulos", icon: Boxes },
-      { to: "/admin/licenses", label: "Licenças", icon: KeyRound },
-      { to: "/admin/subscriptions", label: "Assinaturas", icon: CreditCard },
+      { to: "/admin/plans", label: "Planos e módulos", icon: Package },
     ],
   },
   {
-    title: "Empresas & estrutura",
+    title: "Empresas",
     items: [
       { to: "/admin/organizations", label: "Empresas", icon: Building2 },
       { to: "/admin/users", label: "Usuários", icon: Users },
-      { to: "/admin/hierarchy", label: "Filiais / Áreas / Equipes", icon: Network },
-      { to: "/admin/permissions", label: "Permissões (RBAC)", icon: ShieldCheck },
-      { to: "/admin/franchises", label: "Franquias", icon: Store },
     ],
   },
   {
-    title: "Comercial",
+    title: "Configurações",
     items: [
-      { to: "/admin/billing", label: "Cobrança (Asaas)", icon: CreditCard },
-      { to: "/admin/invoices", label: "Faturas", icon: Receipt },
-      { to: "/admin/signup-plans", label: "Planos de cadastro público", icon: ToggleRight },
-    ],
-  },
-  {
-    title: "Neo — Inteligência",
-    items: [
-      { to: "/admin/neo/methodology", label: "Metodologia", icon: BookOpen },
-      { to: "/admin/neo/knowledge", label: "Base de Conhecimento", icon: Library },
-      { to: "/admin/neo/assessments", label: "Assessments", icon: ClipboardCheck },
-      { to: "/admin/neo/journeys", label: "Jornadas", icon: RouteIcon },
-      { to: "/admin/neo/templates", label: "Templates", icon: FileText },
-    ],
-  },
-  {
-    title: "Sistema",
-    items: [
-      { to: "/admin/ai", label: "Provedor IA", icon: Brain },
+      { to: "/admin/billing", label: "Cobrança", icon: CreditCard },
       { to: "/admin/branding", label: "Branding", icon: Palette },
-      { to: "/admin/modules", label: "Módulos do produto", icon: Boxes },
-      { to: "/admin/invites", label: "Convites de líder", icon: KeyRound },
-      { to: "/admin/apps", label: "Apps & Versões", icon: Package },
-      { to: "/admin/notifications", label: "Notificações", icon: Bell },
-      { to: "/admin/data", label: "Dados (Import/Export)", icon: Database },
-      { to: "/admin/onboarding", label: "Onboarding", icon: ClipboardCheck },
       { to: "/admin/settings", label: "Configurações", icon: Settings2 },
-    ],
-  },
-  {
-    title: "Auditoria",
-    items: [
-      { to: "/admin/neo/audit", label: "Trilha de mudanças", icon: History },
-      { to: "/admin/logs", label: "Logs do sistema", icon: FileText },
-      { to: "/admin/methodology", label: "Metodologia (legado)", icon: GitBranch },
-      { to: "/admin/help", label: "Documentação", icon: HelpCircle },
-      { to: "/admin/roadmap", label: "Changelog & Roadmap", icon: Rocket },
     ],
   },
 ];

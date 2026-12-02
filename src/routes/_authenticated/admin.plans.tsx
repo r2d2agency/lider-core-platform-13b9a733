@@ -174,82 +174,66 @@ function PlansPage() {
   return (
     <>
       <AdminPageHeader
-        title="Planos & Preços"
-        description="Defina os planos, preços, limites e quais funcionalidades cada plano libera."
+        title="Planos"
+        description="Crie planos, defina módulos, capacidades e preço. Esses planos aparecem no cadastro e na aprovação de empresas."
         action={
-          <Button onClick={openNew}>
+          <Button onClick={openNew} className="rounded-xl">
             <Plus className="mr-1 h-4 w-4" /> Novo plano
           </Button>
         }
       />
 
-      <div className="grid gap-4 md:grid-cols-3">
-        {list.data?.map((p) => (
-          <div key={p.id} className="rounded-2xl border border-border bg-card p-5">
-            <div className="flex items-start justify-between">
-              <div>
-                <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground">
-                  {p.slug}
-                  {!p.active && (
-                    <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                      inativo
-                    </span>
-                  )}
-                </div>
-                <div className="font-display text-xl">{p.name}</div>
-              </div>
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={() => openEdit(p)}
-                  className="rounded p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
-                  aria-label="Editar plano"
-                >
-                  <Pencil className="h-4 w-4" />
-                </button>
-                <button
-                  onClick={() => {
-                    if (confirm(`Remover plano "${p.name}"?`)) remove.mutate(p.id);
-                  }}
-                  className="rounded p-1 text-muted-foreground hover:bg-secondary hover:text-destructive"
-                  aria-label="Remover plano"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-            <div className="mt-3 font-display text-3xl">{formatMoney(p.priceMonthly, p.currency)}</div>
-            <div className="text-xs text-muted-foreground">
-              anual: {formatMoney(p.priceYearly, p.currency)}
-            </div>
-            {p.description && <p className="mt-3 text-sm text-muted-foreground">{p.description}</p>}
-            <ul className="mt-4 space-y-1 text-sm">
-              {(p.features ?? []).slice(0, 8).map((key) => {
-                const def = findFeature(key);
-                return (
-                  <li key={key} className="flex items-start gap-2 text-muted-foreground">
-                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
-                    <span>{def?.label ?? key}</span>
-                  </li>
-                );
-              })}
-              {(p.features?.length ?? 0) > 8 && (
-                <li className="text-xs text-muted-foreground">
-                  + {(p.features?.length ?? 0) - 8} outras funcionalidades
-                </li>
-              )}
-            </ul>
-            {p.limits && Object.keys(p.limits).length > 0 && (
-              <div className="mt-4 space-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
-                {Object.entries(p.limits).map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-2">
-                    <span>{k}</span>
-                    <span className="font-mono">{v === null ? "∞" : String(v)}</span>
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {list.data?.map((p) => {
+          const enabledFeatures = (p.features ?? []).map((k) => findFeature(k)?.label ?? k);
+          const limits = p.limits ?? {};
+          return (
+            <div key={p.id} className="group rounded-2xl border border-border/70 bg-white p-5 shadow-sm transition hover:border-primary/30 hover:shadow-md">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-lg font-semibold">{p.name}</h3>
+                    {!p.active && <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] uppercase text-muted-foreground">inativo</span>}
+                    {p.target === "individual" && <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] uppercase text-muted-foreground">solo</span>}
                   </div>
-                ))}
+                  <p className="mt-1 text-sm text-muted-foreground">{p.description || "Sem descrição"}</p>
+                </div>
+                <div className="flex gap-1 opacity-70 group-hover:opacity-100">
+                  <button onClick={() => openEdit(p)} className="rounded-lg p-2 hover:bg-secondary" aria-label="Editar"><Pencil className="h-4 w-4" /></button>
+                  <button onClick={() => { if (confirm(`Remover plano "${p.name}"?`)) remove.mutate(p.id); }} className="rounded-lg p-2 hover:bg-destructive/10 hover:text-destructive" aria-label="Remover"><Trash2 className="h-4 w-4" /></button>
+                </div>
               </div>
-            )}
-          </div>
-        ))}
+
+              <div className="mt-4 flex items-baseline gap-2">
+                <span className="text-3xl font-bold">{formatMoney(p.priceMonthly, p.currency)}</span>
+                <span className="text-sm text-muted-foreground">/mês</span>
+              </div>
+
+              <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
+                {DEFAULT_LIMIT_FIELDS.slice(0, 4).map((f) => {
+                  const v = limits[f.key];
+                  return (
+                    <div key={f.key} className="rounded-lg bg-secondary/60 px-3 py-2">
+                      <div className="text-muted-foreground">{f.label}</div>
+                      <div className="font-semibold text-foreground">{v == null || v === "" ? "Ilimitado" : String(v)}</div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="mt-4">
+                <div className="text-xs font-medium text-muted-foreground">Módulos incluídos</div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {enabledFeatures.length === 0 && <span className="text-xs text-muted-foreground">Nenhum módulo selecionado</span>}
+                  {enabledFeatures.slice(0, 6).map((label) => (
+                    <span key={label} className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] text-primary">{label}</span>
+                  ))}
+                  {enabledFeatures.length > 6 && <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] text-muted-foreground">+{enabledFeatures.length - 6}</span>}
+                </div>
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       <Dialog
