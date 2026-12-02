@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,22 +33,35 @@ export const Route = createFileRoute("/")({
 
 function Landing() {
   const [type, setType] = useState<"corporate" | "solo">("corporate");
-  const [form, setForm] = useState({ name: "", email: "", phone: "", whatsapp: "", cnpj: "", password: "" });
+  const [form, setForm] = useState({ name: "", email: "", phone: "", whatsapp: "", cnpj: "", password: "", planId: "" });
   const [submitting, setSubmitting] = useState(false);
+  const [plans, setPlans] = useState<Array<{ id: string; name: string; description: string | null; priceMonthly: number; currency: string; features: string[]; target: string; limits: Record<string, number | null> | null }>>([]);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const list = await api<Array<any>>("/api/public/plans", { auth: false }).catch(() => []);
+        setPlans(Array.isArray(list) ? list : []);
+      } catch { /* ignore */ }
+    })();
+  }, []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     try {
-      await api("/api/public/registration-requests", { method: "POST", body: { type, ...form } });
+      await api("/api/public/registration-requests", { method: "POST", body: { type, ...form, planId: form.planId || undefined } });
       toast.success("Solicitação enviada! Aguarde aprovação do administrador.");
-      setForm({ name: "", email: "", phone: "", whatsapp: "", cnpj: "", password: "" });
+      setForm({ name: "", email: "", phone: "", whatsapp: "", cnpj: "", password: "", planId: "" });
     } catch (err: any) {
       toast.error(err?.message ?? "Erro ao enviar solicitação");
     } finally {
       setSubmitting(false);
     }
   };
+
+  const visiblePlans = plans.filter((p) => type === "corporate" ? p.target !== "individual" : p.target === "individual" || p.target === "organization");
+  const selectedPlan = plans.find((p) => p.id === form.planId);
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -118,14 +131,44 @@ function Landing() {
                   <Input value={form.cnpj} onChange={(e) => setForm({ ...form, cnpj: e.target.value })} />
                 </div>
               )}
-              <div>
-                <Label>Telefone</Label>
-                <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label>Telefone</Label>
+                  <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+                </div>
+                <div>
+                  <Label>WhatsApp</Label>
+                  <Input value={form.whatsapp} onChange={(e) => setForm({ ...form, whatsapp: e.target.value })} />
+                </div>
               </div>
-              <div>
-                <Label>WhatsApp</Label>
-                <Input value={form.whatsapp} onChange={(e) => setForm({ ...form, whatsapp: e.target.value })} />
+
+              <div className="space-y-2">
+                <Label>Plano desejado</Label>
+                <div className="grid gap-2">
+                  {visiblePlans.length === 0 && (
+                    <p className="text-xs text-muted-foreground">Nenhum plano público disponível no momento. O admin definirá na aprovação.</p>
+                  )}
+                  {visiblePlans.map((p) => {
+                    const selected = form.planId === p.id;
+                    const price = p.priceMonthly > 0 ? new Intl.NumberFormat("pt-BR", { style: "currency", currency: p.currency || "BRL" }).format(p.priceMonthly / 100) : "Sob consulta";
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => setForm({ ...form, planId: selected ? "" : p.id })}
+                        className={`rounded-xl border px-4 py-3 text-left transition ${selected ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border hover:border-primary/40"}`}
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="font-medium">{p.name}</span>
+                          <span className="text-xs text-muted-foreground">{price}/mês</span>
+                        </div>
+                        {p.description && <p className="mt-1 text-xs text-muted-foreground">{p.description}</p>}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
+
               <div>
                 <Label>Senha de acesso</Label>
                 <Input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={6} />

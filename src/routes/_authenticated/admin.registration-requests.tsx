@@ -9,17 +9,16 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/admin/registration-requests")({ component: Page });
 
 type Plan = { id: string; name: string; slug: string; target: string; active: boolean; features: string[] };
-type Req = { id: string; type: string; status: string; name: string; email: string; phone?: string; whatsapp?: string; cnpj?: string; createdAt: string };
+type Req = { id: string; type: string; status: string; name: string; email: string; phone?: string; whatsapp?: string; cnpj?: string; planId?: string | null; plan?: { id: string; name: string; target: string } | null; createdAt: string };
 
 function Page() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["reg-reqs"], queryFn: () => api<Req[]>("/admin/registration-requests") });
   const plans = useQuery({ queryKey: ["admin", "plans"], queryFn: () => api<Plan[]>("/admin/plans") });
   const [selectedPlan, setSelectedPlan] = useState<Record<string, string>>({});
-  const [includeNr1, setIncludeNr1] = useState<Record<string, boolean>>({});
   const approve = useMutation({
-    mutationFn: ({ id, planId, nr1 }: { id: string; planId: string; nr1: boolean }) =>
-      api(`/admin/registration-requests/${id}/approve`, { method: "POST", body: { planId, includeNr1: nr1 } }),
+    mutationFn: ({ id, planId }: { id: string; planId?: string }) =>
+      api(`/admin/registration-requests/${id}/approve`, { method: "POST", body: { planId: planId || undefined } }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["reg-reqs"] }); toast.success("Aprovado e ambiente liberado"); },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -53,30 +52,28 @@ function Page() {
             </div>
             {r.status === "pending" && (
               <div className="flex flex-col gap-2 sm:w-80">
-                <select
-                  value={selectedPlan[r.id] ?? ""}
-                  onChange={(e) => setSelectedPlan((s) => ({ ...s, [r.id]: e.target.value }))}
-                  className="h-9 rounded-md border border-input bg-background px-2 text-sm"
-                  aria-label="Plano da organização"
-                >
-                  <option value="">Selecione o plano...</option>
-                  {plans.data?.filter((p) => p.active).map((p) => (
-                    <option key={p.id} value={p.id}>{p.name} ({p.target === "individual" ? "solo" : "empresa"})</option>
-                  ))}
-                </select>
-                <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <input
-                    type="checkbox"
-                    checked={includeNr1[r.id] ?? false}
-                    onChange={(e) => setIncludeNr1((s) => ({ ...s, [r.id]: e.target.checked }))}
-                  />
-                  Incluir NR-1 (add-on)
-                </label>
+                {r.plan ? (
+                  <div className="rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm">
+                    Plano solicitado: <span className="font-medium">{r.plan.name}</span>
+                  </div>
+                ) : (
+                  <select
+                    value={selectedPlan[r.id] ?? ""}
+                    onChange={(e) => setSelectedPlan((s) => ({ ...s, [r.id]: e.target.value }))}
+                    className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                    aria-label="Plano da organização"
+                  >
+                    <option value="">Selecione o plano...</option>
+                    {plans.data?.filter((p) => p.active).map((p) => (
+                      <option key={p.id} value={p.id}>{p.name} ({p.target === "individual" ? "solo" : "empresa"})</option>
+                    ))}
+                  </select>
+                )}
                 <div className="flex gap-2">
                   <Button
                     size="sm"
-                    disabled={approve.isPending || !selectedPlan[r.id]}
-                    onClick={() => approve.mutate({ id: r.id, planId: selectedPlan[r.id], nr1: includeNr1[r.id] ?? false })}
+                    disabled={approve.isPending || (!r.planId && !selectedPlan[r.id])}
+                    onClick={() => approve.mutate({ id: r.id, planId: selectedPlan[r.id] || r.planId || undefined })}
                   >
                     Aprovar
                   </Button>

@@ -574,10 +574,11 @@ model Plan {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
-  franchises    Franchise[]
-  subscriptions Subscription[]
-  planModules   PlanModule[]
-  licenses      License[]
+  franchises           Franchise[]
+  subscriptions        Subscription[]
+  planModules          PlanModule[]
+  licenses             License[]
+  registrationRequests RegistrationRequest[]
 
   @@map("plans")
 }
@@ -2113,12 +2114,15 @@ model RegistrationRequest {
   cnpj            String?
   notes           String?
   password        String?
+  planId          String?                   @map("plan_id") @db.Uuid
   reviewedBy      String?                   @map("reviewed_by") @db.Uuid
   reviewedAt      DateTime?                 @map("reviewed_at")
   organizationId  String?                   @map("organization_id") @db.Uuid
   userId          String?                   @map("user_id") @db.Uuid
   createdAt       DateTime                  @default(now()) @map("created_at")
   updatedAt       DateTime                  @updatedAt @map("updated_at")
+
+  plan Plan? @relation(fields: [planId], references: [id], onDelete: SetNull)
 
   @@index([status, type])
   @@map("registration_requests")

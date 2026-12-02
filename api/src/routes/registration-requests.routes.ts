@@ -7,6 +7,15 @@ import bcrypt from "bcryptjs";
 export const registrationRequestsRouter = Router();
 export const publicRegistrationRequestsRouter = Router();
 
+publicRegistrationRequestsRouter.get("/plans", async (_req, res) => {
+  const plans = await prisma.plan.findMany({
+    where: { active: true },
+    orderBy: [{ target: "asc" }, { priceMonthly: "asc" }],
+    select: { id: true, name: true, slug: true, description: true, priceMonthly: true, priceYearly: true, currency: true, features: true, limits: true, target: true },
+  });
+  res.json(plans);
+});
+
 const createSchema = z.object({
   type: z.enum(["corporate", "solo"]),
   name: z.string().min(1),
@@ -16,6 +25,7 @@ const createSchema = z.object({
   cnpj: z.string().optional(),
   notes: z.string().optional(),
   password: z.string().min(6),
+  planId: z.string().uuid().optional(),
 });
 
 publicRegistrationRequestsRouter.post("/registration-requests", async (req, res) => {
@@ -25,6 +35,10 @@ publicRegistrationRequestsRouter.post("/registration-requests", async (req, res)
   const exists = await prisma.registrationRequest.findFirst({ where: { email: data.email, status: "pending" } });
   if (exists) return res.status(409).json({ error: "Já existe uma solicitação pendente para este e-mail." });
   const hashed = await bcrypt.hash(data.password, 10);
+  if (data.planId) {
+    const plan = await prisma.plan.findUnique({ where: { id: data.planId } });
+    if (!plan || !plan.active) return res.status(400).json({ error: "Plano inválido ou inativo." });
+  }
   const req_ = await prisma.registrationRequest.create({
     data: { ...data, password: hashed },
   });
@@ -37,12 +51,15 @@ registrationRequestsRouter.use(requireAuth);
 registrationRequestsRouter.get("/", async (req, res) => {
   const isSuper = await prisma.userRole.findFirst({ where: { userId: req.userId!, role: "super_admin" } });
   if (!isSuper) return res.status(403).json({ error: "Apenas super admin" });
-  const items = await prisma.registrationRequest.findMany({ orderBy: { createdAt: "desc" } });
+  const items = await prisma.registrationRequest.findMany({
+    orderBy: { createdAt: "desc" },
+    include: { plan: { select: { id: true, name: true, target: true } } },
+  });
   res.json(items.map((r) => ({ ...r, password: undefined })));
 });
 
 const approveSchema = z.object({
-  planId: z.string().uuid("Selecione o plano a ser vinculado à organização."),
+  planId: z.string().uuid().optional(),
   includeNr1: z.boolean().default(false),
 });
 
@@ -51,9 +68,12 @@ registrationRequestsRouter.post("/:id/approve", async (req, res) => {
   if (!isSuper) return res.status(403).json({ error: "Apenas super admin" });
   const parsed = approveSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
-  const plan = await prisma.plan.findUnique({ where: { id: parsed.data.planId } });
-  if (!plan || !plan.active) return res.status(400).json({ error: "Plano inválido ou inativo." });
   const r = await prisma.registrationRequest.findUnique({ where: { id: req.params.id } });
+  if (!r || r.status !== "pending") return res.status(404).json({ error: "Solicitação não encontrada ou já processada" });
+  const planId = parsed.data.planId || r.planId;
+  if (!planId) return res.status(400).json({ error: "Selecione um plano para aprovar." });
+  const plan = await prisma.plan.findUnique({ where: { id: planId } });
+  if (!plan || !plan.active) return res.status(400).json({ error: "Plano inválido ou inativo." });
   if (!r || r.status !== "pending") return res.status(404).json({ error: "Solicitação não encontrada ou já processada" });
 
   // create user
@@ -125,8 +145,8 @@ registrationRequestsRouter.post("/:id/approve", async (req, res) => {
 registrationRequestsRouter.post("/:id/reject", async (req, res) => {
   const isSuper = await prisma.userRole.findFirst({ where: { userId: req.userId!, role: "super_admin" } });
   if (!isSuper) return res.status(403).json({ error: "Apenas super admin" });
-  const r = await prisma.registrationRequest.findUnique({ where: { id: req.params.id } });
-  if (!r || r.status !== "pending") return res.status(404).json({ error: "Solicitação não encontrada ou já processada" });
-  await prisma.registrationRequest.update({ where: { id: r.id }, data: { status: "rejected", reviewedBy: req.userId!, reviewedAt: new Date() } });
+  const rej = await prisma.registrationRequest.findUnique({ where: { id: req.params.id } });
+  if (!rej || rej.status !== "pending") return res.status(404).json({ error: "Solicitação não encontrada ou já processada" });
+  await prisma.registrationRequest.update({ where: { id: rej.id }, data: { status: "rejected", reviewedBy: req.userId!, reviewedAt: new Date() } });
   res.json({ ok: true });
 });
