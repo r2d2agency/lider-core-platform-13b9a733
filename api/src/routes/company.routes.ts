@@ -6,6 +6,7 @@ import { requireAuth } from "../auth.js";
 import { recordAudit } from "../lib/audit.js";
 import { registerCompanyImport } from "./company-import.js";
 import { registerSuccession } from "./company-succession.js";
+import { registerCompanyDashboard } from "./company-dashboard.js";
 
 export const companyRouter = Router();
 companyRouter.use(requireAuth);
@@ -851,3 +852,4 @@ registerCompanyImport(companyRouter, assertCompanyManageAccess);
 
 // Sucessão de liderança: desligar líder, cadeira vaga e passagem de bastão.
 registerSuccession(companyRouter, assertCompanyManageAccess, assertCompanyManageAccess);
+registerCompanyDashboard(companyRouter, assertCompanyManageAccess);
