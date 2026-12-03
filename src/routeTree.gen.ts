@@ -75,10 +75,13 @@ import { Route as AuthenticatedAppTrajectoryRouteImport } from './routes/_authen
 import { Route as AuthenticatedCompanyIndexRouteImport } from './routes/_authenticated/company.index'
 import { Route as AuthenticatedCompanyAdminRouteImport } from './routes/_authenticated/company.admin'
 import { Route as AuthenticatedCompanyBillingRouteImport } from './routes/_authenticated/company.billing'
+import { Route as AuthenticatedCompanyGoalsRouteImport } from './routes/_authenticated/company.goals'
 import { Route as AuthenticatedCompanyLeadersRouteImport } from './routes/_authenticated/company.leaders'
 import { Route as AuthenticatedCompanyLeadershipRouteImport } from './routes/_authenticated/company.leadership'
 import { Route as AuthenticatedCompanyMembersRouteImport } from './routes/_authenticated/company.members'
 import { Route as AuthenticatedCompanyNr1RouteImport } from './routes/_authenticated/company.nr1'
+import { Route as AuthenticatedCompanyOrgChartRouteImport } from './routes/_authenticated/company.org-chart'
+import { Route as AuthenticatedCompanyRitualsRouteImport } from './routes/_authenticated/company.rituals'
 import { Route as AuthenticatedFranchiseIndexRouteImport } from './routes/_authenticated/franchise.index'
 import { Route as AuthenticatedFranchiseBillingRouteImport } from './routes/_authenticated/franchise.billing'
 import { Route as AuthenticatedFranchiseCompaniesRouteImport } from './routes/_authenticated/franchise.companies'
@@ -481,6 +484,12 @@ const AuthenticatedCompanyBillingRoute =
     path: '/billing',
     getParentRoute: () => AuthenticatedCompanyRoute,
   } as any)
+const AuthenticatedCompanyGoalsRoute =
+  AuthenticatedCompanyGoalsRouteImport.update({
+    id: '/goals',
+    path: '/goals',
+    getParentRoute: () => AuthenticatedCompanyRoute,
+  } as any)
 const AuthenticatedCompanyLeadersRoute =
   AuthenticatedCompanyLeadersRouteImport.update({
     id: '/leaders',
@@ -504,6 +513,18 @@ const AuthenticatedCompanyNr1Route = AuthenticatedCompanyNr1RouteImport.update({
   path: '/nr1',
   getParentRoute: () => AuthenticatedCompanyRoute,
 } as any)
+const AuthenticatedCompanyOrgChartRoute =
+  AuthenticatedCompanyOrgChartRouteImport.update({
+    id: '/org-chart',
+    path: '/org-chart',
+    getParentRoute: () => AuthenticatedCompanyRoute,
+  } as any)
+const AuthenticatedCompanyRitualsRoute =
+  AuthenticatedCompanyRitualsRouteImport.update({
+    id: '/rituals',
+    path: '/rituals',
+    getParentRoute: () => AuthenticatedCompanyRoute,
+  } as any)
 const AuthenticatedFranchiseIndexRoute =
   AuthenticatedFranchiseIndexRouteImport.update({
     id: '/',
@@ -802,10 +823,13 @@ export interface FileRoutesByFullPath {
   '/app/trajectory': typeof AuthenticatedAppTrajectoryRoute
   '/company/admin': typeof AuthenticatedCompanyAdminRoute
   '/company/billing': typeof AuthenticatedCompanyBillingRoute
+  '/company/goals': typeof AuthenticatedCompanyGoalsRoute
   '/company/leaders': typeof AuthenticatedCompanyLeadersRoute
   '/company/leadership': typeof AuthenticatedCompanyLeadershipRoute
   '/company/members': typeof AuthenticatedCompanyMembersRoute
   '/company/nr1': typeof AuthenticatedCompanyNr1Route
+  '/company/org-chart': typeof AuthenticatedCompanyOrgChartRoute
+  '/company/rituals': typeof AuthenticatedCompanyRitualsRoute
   '/franchise/billing': typeof AuthenticatedFranchiseBillingRoute
   '/franchise/companies': typeof AuthenticatedFranchiseCompaniesRoute
   '/franchise/members': typeof AuthenticatedFranchiseMembersRoute
@@ -905,10 +929,13 @@ export interface FileRoutesByTo {
   '/app/trajectory': typeof AuthenticatedAppTrajectoryRoute
   '/company/admin': typeof AuthenticatedCompanyAdminRoute
   '/company/billing': typeof AuthenticatedCompanyBillingRoute
+  '/company/goals': typeof AuthenticatedCompanyGoalsRoute
   '/company/leaders': typeof AuthenticatedCompanyLeadersRoute
   '/company/leadership': typeof AuthenticatedCompanyLeadershipRoute
   '/company/members': typeof AuthenticatedCompanyMembersRoute
   '/company/nr1': typeof AuthenticatedCompanyNr1Route
+  '/company/org-chart': typeof AuthenticatedCompanyOrgChartRoute
+  '/company/rituals': typeof AuthenticatedCompanyRitualsRoute
   '/franchise/billing': typeof AuthenticatedFranchiseBillingRoute
   '/franchise/companies': typeof AuthenticatedFranchiseCompaniesRoute
   '/franchise/members': typeof AuthenticatedFranchiseMembersRoute
@@ -1015,10 +1042,13 @@ export interface FileRoutesById {
   '/_authenticated/app/trajectory': typeof AuthenticatedAppTrajectoryRoute
   '/_authenticated/company/admin': typeof AuthenticatedCompanyAdminRoute
   '/_authenticated/company/billing': typeof AuthenticatedCompanyBillingRoute
+  '/_authenticated/company/goals': typeof AuthenticatedCompanyGoalsRoute
   '/_authenticated/company/leaders': typeof AuthenticatedCompanyLeadersRoute
   '/_authenticated/company/leadership': typeof AuthenticatedCompanyLeadershipRoute
   '/_authenticated/company/members': typeof AuthenticatedCompanyMembersRoute
   '/_authenticated/company/nr1': typeof AuthenticatedCompanyNr1Route
+  '/_authenticated/company/org-chart': typeof AuthenticatedCompanyOrgChartRoute
+  '/_authenticated/company/rituals': typeof AuthenticatedCompanyRitualsRoute
   '/_authenticated/franchise/billing': typeof AuthenticatedFranchiseBillingRoute
   '/_authenticated/franchise/companies': typeof AuthenticatedFranchiseCompaniesRoute
   '/_authenticated/franchise/members': typeof AuthenticatedFranchiseMembersRoute
@@ -1127,10 +1157,13 @@ export interface FileRouteTypes {
     | '/app/trajectory'
     | '/company/admin'
     | '/company/billing'
+    | '/company/goals'
     | '/company/leaders'
     | '/company/leadership'
     | '/company/members'
     | '/company/nr1'
+    | '/company/org-chart'
+    | '/company/rituals'
     | '/franchise/billing'
     | '/franchise/companies'
     | '/franchise/members'
@@ -1230,10 +1263,13 @@ export interface FileRouteTypes {
     | '/app/trajectory'
     | '/company/admin'
     | '/company/billing'
+    | '/company/goals'
     | '/company/leaders'
     | '/company/leadership'
     | '/company/members'
     | '/company/nr1'
+    | '/company/org-chart'
+    | '/company/rituals'
     | '/franchise/billing'
     | '/franchise/companies'
     | '/franchise/members'
@@ -1339,10 +1375,13 @@ export interface FileRouteTypes {
     | '/_authenticated/app/trajectory'
     | '/_authenticated/company/admin'
     | '/_authenticated/company/billing'
+    | '/_authenticated/company/goals'
     | '/_authenticated/company/leaders'
     | '/_authenticated/company/leadership'
     | '/_authenticated/company/members'
     | '/_authenticated/company/nr1'
+    | '/_authenticated/company/org-chart'
+    | '/_authenticated/company/rituals'
     | '/_authenticated/franchise/billing'
     | '/_authenticated/franchise/companies'
     | '/_authenticated/franchise/members'
@@ -1861,6 +1900,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCompanyBillingRouteImport
       parentRoute: typeof AuthenticatedCompanyRoute
     }
+    '/_authenticated/company/goals': {
+      id: '/_authenticated/company/goals'
+      path: '/goals'
+      fullPath: '/company/goals'
+      preLoaderRoute: typeof AuthenticatedCompanyGoalsRouteImport
+      parentRoute: typeof AuthenticatedCompanyRoute
+    }
     '/_authenticated/company/leaders': {
       id: '/_authenticated/company/leaders'
       path: '/leaders'
@@ -1887,6 +1933,20 @@ declare module '@tanstack/react-router' {
       path: '/nr1'
       fullPath: '/company/nr1'
       preLoaderRoute: typeof AuthenticatedCompanyNr1RouteImport
+      parentRoute: typeof AuthenticatedCompanyRoute
+    }
+    '/_authenticated/company/org-chart': {
+      id: '/_authenticated/company/org-chart'
+      path: '/org-chart'
+      fullPath: '/company/org-chart'
+      preLoaderRoute: typeof AuthenticatedCompanyOrgChartRouteImport
+      parentRoute: typeof AuthenticatedCompanyRoute
+    }
+    '/_authenticated/company/rituals': {
+      id: '/_authenticated/company/rituals'
+      path: '/rituals'
+      fullPath: '/company/rituals'
+      preLoaderRoute: typeof AuthenticatedCompanyRitualsRouteImport
       parentRoute: typeof AuthenticatedCompanyRoute
     }
     '/_authenticated/franchise/': {
@@ -2455,20 +2515,26 @@ const AuthenticatedAppRouteWithChildren =
 interface AuthenticatedCompanyRouteChildren {
   AuthenticatedCompanyAdminRoute: typeof AuthenticatedCompanyAdminRoute
   AuthenticatedCompanyBillingRoute: typeof AuthenticatedCompanyBillingRoute
+  AuthenticatedCompanyGoalsRoute: typeof AuthenticatedCompanyGoalsRoute
   AuthenticatedCompanyLeadersRoute: typeof AuthenticatedCompanyLeadersRoute
   AuthenticatedCompanyLeadershipRoute: typeof AuthenticatedCompanyLeadershipRoute
   AuthenticatedCompanyMembersRoute: typeof AuthenticatedCompanyMembersRoute
   AuthenticatedCompanyNr1Route: typeof AuthenticatedCompanyNr1Route
+  AuthenticatedCompanyOrgChartRoute: typeof AuthenticatedCompanyOrgChartRoute
+  AuthenticatedCompanyRitualsRoute: typeof AuthenticatedCompanyRitualsRoute
   AuthenticatedCompanyIndexRoute: typeof AuthenticatedCompanyIndexRoute
 }
 
 const AuthenticatedCompanyRouteChildren: AuthenticatedCompanyRouteChildren = {
   AuthenticatedCompanyAdminRoute: AuthenticatedCompanyAdminRoute,
   AuthenticatedCompanyBillingRoute: AuthenticatedCompanyBillingRoute,
+  AuthenticatedCompanyGoalsRoute: AuthenticatedCompanyGoalsRoute,
   AuthenticatedCompanyLeadersRoute: AuthenticatedCompanyLeadersRoute,
   AuthenticatedCompanyLeadershipRoute: AuthenticatedCompanyLeadershipRoute,
   AuthenticatedCompanyMembersRoute: AuthenticatedCompanyMembersRoute,
   AuthenticatedCompanyNr1Route: AuthenticatedCompanyNr1Route,
+  AuthenticatedCompanyOrgChartRoute: AuthenticatedCompanyOrgChartRoute,
+  AuthenticatedCompanyRitualsRoute: AuthenticatedCompanyRitualsRoute,
   AuthenticatedCompanyIndexRoute: AuthenticatedCompanyIndexRoute,
 }
 

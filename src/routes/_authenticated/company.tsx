@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useCurrentOrg } from "@/lib/use-current-org";
 import { TenantShell } from "@/components/tenant/TenantShell";
-import { LayoutDashboard, Users, UserCheck, Settings2, CreditCard, Gauge, ShieldAlert, Target, Calendar } from "lucide-react";
+import { LayoutDashboard, Users, UserCheck, Settings2, CreditCard, Gauge, ShieldAlert, Target, Calendar, Network } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/company")({ component: CompanyLayout });
 
@@ -43,10 +43,11 @@ function CompanyLayout() {
         { to: "/company/members", label: "Colaboradores", icon: Users },
         { to: "/company/leaders", label: "Líderes", icon: UserCheck },
         { to: "/company/admin", label: "Estrutura", icon: Settings2 },
-        { to: "/company/billing", label: "Plano e cobrança", icon: CreditCard },
-        { to: "/app/goals/corporate", label: "Metas", icon: Target },
-        { to: "/app/one-on-ones", label: "Ritmos (1:1)", icon: Calendar },
+        { to: "/company/org-chart", label: "Organograma", icon: Network },
         { to: "/admin/branding", label: "Configurações", icon: Settings2 },
+        { to: "/company/goals", label: "Metas", icon: Target },
+        { to: "/company/rituals", label: "Ritmos", icon: Calendar },
+        { to: "/company/billing", label: "Plano e cobrança", icon: CreditCard },
       ]}
     />
   );
