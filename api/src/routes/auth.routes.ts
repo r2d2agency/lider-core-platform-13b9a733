@@ -165,6 +165,11 @@ authRouter.post("/login", async (req, res) => {
       return null;
     });
 
+    const now = new Date();
+    await prisma.profile
+      .updateMany({ where: { id: user.id }, data: { lastLoginAt: now, lastSeenAt: now } })
+      .catch(() => null);
+
     const token = signToken({ sub: user.id, email: user.email });
     return res.json({
       token,

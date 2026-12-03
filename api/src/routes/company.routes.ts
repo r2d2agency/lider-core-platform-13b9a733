@@ -351,6 +351,212 @@ companyRouter.get("/:id/kpis", async (req, res) => {
   });
 });
 
+// ============================================================
+// Perfil da empresa (dados cadastrais + cultura) — Portal da Empresa
+// ============================================================
+const PROFILE_SELECT = {
+  id: true, name: true, slug: true, kind: true, plan: true, status: true,
+  cnpj: true, legalName: true, tradeName: true, segment: true,
+  address: true, city: true, state: true, zipCode: true,
+  phone: true, whatsapp: true, email: true, website: true,
+  logoUrl: true, primaryColor: true, employeeCount: true,
+  mission: true, vision: true, purpose: true, cultureValues: true, cultureCode: true,
+} as const;
+
+const cultureValueSchema = z.object({
+  name: z.string().min(1).max(80),
+  description: z.string().max(500).optional().nullable(),
+});
+const optText = z.string().optional().nullable();
+const profileSchema = z.object({
+  name: z.string().min(1).optional(),
+  cnpj: optText,
+  legalName: optText,
+  tradeName: optText,
+  segment: optText,
+  address: optText,
+  city: optText,
+  state: optText,
+  zipCode: optText,
+  phone: optText,
+  whatsapp: optText,
+  email: optText,
+  website: optText,
+  logoUrl: optText,
+  primaryColor: optText,
+  employeeCount: z.number().int().nonnegative().optional().nullable(),
+  mission: z.string().max(2000).optional().nullable(),
+  vision: z.string().max(2000).optional().nullable(),
+  purpose: z.string().max(2000).optional().nullable(),
+  cultureValues: z.array(cultureValueSchema).max(20).optional(),
+  cultureCode: z.string().max(10000).optional().nullable(),
+});
+
+function serializeProfile<T extends { cultureValues: unknown }>(org: T) {
+  return { ...org, cultureValues: Array.isArray(org.cultureValues) ? org.cultureValues : [] };
+}
+
+companyRouter.get("/:id/profile", async (req, res) => {
+  if (!(await assertCompanyAccess(req.userId!, req.params.id))) {
+    return res.status(403).json({ error: "Forbidden" });
+  }
+  const org = await prisma.organization.findUnique({ where: { id: req.params.id }, select: PROFILE_SELECT });
+  if (!org) return res.status(404).json({ error: "Não encontrada" });
+  res.json(serializeProfile(org));
+});
+
+companyRouter.patch("/:id/profile", async (req, res) => {
+  if (!(await assertCompanyManageAccess(req.userId!, req.params.id))) {
+    return res.status(403).json({ error: "Apenas o dono/RH da empresa edita estes dados" });
+  }
+  const p = profileSchema.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: p.error.flatten() });
+  const org = await prisma.organization.update({
+    where: { id: req.params.id },
+    data: p.data,
+    select: PROFILE_SELECT,
+  });
+  await recordAudit({
+    entity: "organization_profile",
+    entityId: req.params.id,
+    action: "update",
+    actorId: req.userId,
+    diff: { fields: Object.keys(p.data) },
+  });
+  res.json(serializeProfile(org));
+});
+
+// ============================================================
+// Uso do app — Portal da Empresa
+// Quem acessou, há quanto tempo não acessa e o volume de rituais de
+// liderança (apenas contagens — nunca o conteúdo de 1:1s/feedbacks/PDIs).
+// ============================================================
+companyRouter.get("/:id/usage", async (req, res) => {
+  if (!(await assertCompanyAccess(req.userId!, req.params.id))) {
+    return res.status(403).json({ error: "Forbidden" });
+  }
+  const orgId = req.params.id;
+  const now = Date.now();
+  const DAY = 24 * 60 * 60 * 1000;
+  const since30 = new Date(now - 30 * DAY);
+
+  const [members, oneOnOnes, feedbacks, pdis, licenses] = await Promise.all([
+    prisma.membership.findMany({
+      where: { organizationId: orgId, status: "active" },
+      select: {
+        id: true,
+        role: true,
+        createdAt: true,
+        user: {
+          select: {
+            id: true,
+            email: true,
+            profile: { select: { fullName: true, jobTitle: true, lastLoginAt: true, lastSeenAt: true } },
+          },
+        },
+        branch: { select: { name: true } },
+        area: { select: { id: true, name: true } },
+        team: { select: { name: true } },
+      },
+    }),
+    prisma.oneOnOne.groupBy({
+      by: ["leaderId"],
+      where: { organizationId: orgId, createdAt: { gte: since30 } },
+      _count: { _all: true },
+    }),
+    prisma.feedbackRecord.groupBy({
+      by: ["authorId"],
+      where: { organizationId: orgId, createdAt: { gte: since30 } },
+      _count: { _all: true },
+    }),
+    prisma.pdi.groupBy({
+      by: ["authorId"],
+      where: { organizationId: orgId, createdAt: { gte: since30 } },
+      _count: { _all: true },
+    }),
+    prisma.license.count({ where: { organizationId: orgId, status: "active" } }),
+  ]);
+
+  const countBy = (rows: Array<{ _count: { _all: number } } & Record<string, unknown>>, key: string) =>
+    new Map(rows.map((r) => [r[key] as string, r._count._all]));
+  const oneOnOneBy = countBy(oneOnOnes, "leaderId");
+  const feedbackBy = countBy(feedbacks, "authorId");
+  const pdiBy = countBy(pdis, "authorId");
+
+  const people = members.map((m) => {
+    const seen = m.user.profile?.lastSeenAt ?? m.user.profile?.lastLoginAt ?? null;
+    const daysInactive = seen ? Math.floor((now - seen.getTime()) / DAY) : null;
+    return {
+      membershipId: m.id,
+      userId: m.user.id,
+      email: m.user.email,
+      fullName: m.user.profile?.fullName ?? null,
+      jobTitle: m.user.profile?.jobTitle ?? null,
+      role: m.role,
+      branch: m.branch?.name ?? null,
+      area: m.area?.name ?? null,
+      areaId: m.area?.id ?? null,
+      team: m.team?.name ?? null,
+      memberSince: m.createdAt,
+      lastLoginAt: m.user.profile?.lastLoginAt ?? null,
+      lastSeenAt: seen,
+      daysInactive,
+      onlineNow: !!seen && now - seen.getTime() < 15 * 60 * 1000,
+      activity30d: {
+        oneOnOnes: oneOnOneBy.get(m.user.id) ?? 0,
+        feedbacks: feedbackBy.get(m.user.id) ?? 0,
+        pdis: pdiBy.get(m.user.id) ?? 0,
+      },
+    };
+  });
+
+  const within = (days: number) => people.filter((p) => p.daysInactive != null && p.lastSeenAt && now - p.lastSeenAt.getTime() < days * DAY).length;
+  const leaders = people.filter((p) => p.role === "leader");
+  const sum = (k: keyof (typeof people)[number]["activity30d"]) => leaders.reduce((acc, p) => acc + p.activity30d[k], 0);
+
+  // Adoção por área: % de pessoas da área que usaram o app nos últimos 7 dias.
+  const areaMap = new Map<string, { area: string; total: number; active7d: number }>();
+  for (const p of people) {
+    const key = p.area ?? "Sem área";
+    const cur = areaMap.get(key) ?? { area: key, total: 0, active7d: 0 };
+    cur.total += 1;
+    if (p.lastSeenAt && now - p.lastSeenAt.getTime() < 7 * DAY) cur.active7d += 1;
+    areaMap.set(key, cur);
+  }
+
+  res.json({
+    generatedAt: new Date(now).toISOString(),
+    summary: {
+      total: people.length,
+      leaders: leaders.length,
+      onlineNow: people.filter((p) => p.onlineNow).length,
+      activeToday: within(1),
+      active7d: within(7),
+      active30d: within(30),
+      inactive7to30: people.filter((p) => p.daysInactive != null && p.daysInactive >= 7 && p.daysInactive < 30).length,
+      inactive30plus: people.filter((p) => p.daysInactive != null && p.daysInactive >= 30).length,
+      neverAccessed: people.filter((p) => p.lastSeenAt == null).length,
+      leadersActive7d: leaders.filter((p) => p.lastSeenAt && now - p.lastSeenAt.getTime() < 7 * DAY).length,
+      activeLicenses: licenses,
+    },
+    leadership30d: {
+      oneOnOnes: sum("oneOnOnes"),
+      feedbacks: sum("feedbacks"),
+      pdis: sum("pdis"),
+      leadersWithoutRituals: leaders.filter(
+        (p) => p.activity30d.oneOnOnes + p.activity30d.feedbacks + p.activity30d.pdis === 0,
+      ).length,
+    },
+    byArea: [...areaMap.values()].sort((a, b) => b.total - a.total),
+    people: people.sort((a, b) => {
+      // Quem está há mais tempo sem acessar aparece primeiro (nunca acessou no topo).
+      const da = a.daysInactive ?? Number.MAX_SAFE_INTEGER;
+      const db = b.daysInactive ?? Number.MAX_SAFE_INTEGER;
+      return db - da;
+    }),
+  });
+});
+
 // Líderes da empresa (útil para o painel Company)
 companyRouter.get("/:id/leaders", async (req, res) => {
   if (!(await assertCompanyAccess(req.userId!, req.params.id))) {

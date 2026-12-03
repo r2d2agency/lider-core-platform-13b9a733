@@ -24,6 +24,25 @@ declare global {
   }
 }
 
+const LAST_SEEN_THROTTLE_MS = 5 * 60 * 1000;
+
+/**
+ * Registra o último acesso do usuário sem bloquear a requisição. Grava no
+ * máximo uma vez a cada 5 min por usuário (o filtro fica no próprio UPDATE).
+ */
+function touchLastSeen(userId: string) {
+  const now = new Date();
+  prisma.profile
+    .updateMany({
+      where: {
+        id: userId,
+        OR: [{ lastSeenAt: null }, { lastSeenAt: { lt: new Date(now.getTime() - LAST_SEEN_THROTTLE_MS) } }],
+      },
+      data: { lastSeenAt: now },
+    })
+    .catch(() => null);
+}
+
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
   const header = req.headers.authorization;
   if (!header?.startsWith("Bearer ")) {
@@ -35,6 +54,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     if (!user) return res.status(401).json({ error: "Invalid token" });
     req.userId = user.id;
     req.userEmail = user.email;
+    touchLastSeen(user.id);
     next();
   } catch {
     return res.status(401).json({ error: "Invalid token" });

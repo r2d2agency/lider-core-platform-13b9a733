@@ -1,54 +1,109 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import { useCurrentOrg } from "@/lib/use-current-org";
-import { TenantShell } from "@/components/tenant/TenantShell";
-import { LayoutDashboard, Users, UserCheck, Settings2, CreditCard, Gauge, ShieldAlert, Target, Calendar, Network } from "lucide-react";
+import { TenantShell, type TenantNavItem } from "@/components/tenant/TenantShell";
+import { Logo } from "@/components/brand/Logo";
+import { Button } from "@/components/ui/button";
+import {
+  LayoutDashboard,
+  Users,
+  UserCheck,
+  Settings2,
+  CreditCard,
+  Gauge,
+  ShieldAlert,
+  Target,
+  Calendar,
+  Network,
+  Building2,
+  Heart,
+  Activity,
+} from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/company")({ component: CompanyLayout });
+
+/**
+ * Portal da Empresa.
+ *
+ * É um ambiente independente do app dos líderes: aqui a empresa define
+ * cultura, estrutura, organograma e metas, e libera o acesso ao app para os
+ * líderes de cada setor. Nenhuma tela do portal deve abrir rotas de /app.
+ */
+const PORTAL_NAV: TenantNavItem[] = [
+  { to: "/company", label: "Painel", icon: LayoutDashboard },
+  { to: "/company/culture", label: "Cultura", icon: Heart, group: "Organização" },
+  { to: "/company/admin", label: "Estrutura", icon: Building2, group: "Organização" },
+  { to: "/company/org-chart", label: "Organograma", icon: Network, group: "Organização" },
+  { to: "/company/goals", label: "Metas", icon: Target, group: "Organização" },
+  { to: "/company/rituals", label: "Ritmos", icon: Calendar, group: "Organização" },
+  { to: "/company/leaders", label: "Líderes e acessos", icon: UserCheck, group: "Pessoas" },
+  { to: "/company/access", label: "Uso do app", icon: Activity, group: "Pessoas" },
+  { to: "/company/members", label: "Colaboradores", icon: Users, group: "Pessoas" },
+  { to: "/company/leadership", label: "Indicadores de liderança", icon: Gauge, group: "Pessoas" },
+  { to: "/company/nr1", label: "NR-1", icon: ShieldAlert, group: "Pessoas" },
+  { to: "/company/settings", label: "Dados da empresa", icon: Settings2, group: "Conta" },
+  { to: "/company/billing", label: "Plano e cobrança", icon: CreditCard, group: "Conta" },
+];
 
 function CompanyLayout() {
   const { user } = useAuth();
   const { current, orgs, setOrgId } = useCurrentOrg();
-  const navigate = useNavigate();
   const isSuper = user?.roles?.includes("super_admin");
-  // Qualquer membro de um workspace corporativo pode ver o dashboard da
-  // empresa (inclusive o líder criado pela solicitação aprovada). Não usamos
+  // Qualquer membro de um workspace corporativo pode ver o portal da empresa
+  // (inclusive o responsável criado pela solicitação aprovada). Não usamos
   // `current` aqui porque o switcher prioriza o espaço pessoal quando o
   // usuário tem os dois ambientes.
   const isCorporateMember = user?.memberships?.some((m) => m.organization.kind === "corporate") ?? false;
+  const allowed = !!user && (isSuper || isCorporateMember);
 
   useEffect(() => {
-    if (!user) return;
-    if (!isSuper && !isCorporateMember) {
-      navigate({ to: "/app", replace: true });
-      return;
-    }
-    // Ao entrar na área da empresa, garante que o workspace corporativo
-    // seja o ativo — mesmo que o switcher tenha priorizado o pessoal.
+    if (!allowed) return;
+    // Dentro do portal o workspace ativo é sempre o corporativo.
     const corporate = orgs.find((o) => o.kind === "corporate");
     if (corporate && current?.id !== corporate.id) setOrgId(corporate.id);
-  }, [user, isSuper, isCorporateMember, orgs, current, setOrgId, navigate]);
+  }, [allowed, orgs, current, setOrgId]);
 
-  const scopeName = current?.name ?? "Empresa";
+  if (!user) return null;
+  if (!allowed) return <NoPortalAccess />;
 
   return (
     <TenantShell
-      scopeLabel="Empresa"
-      scopeName={scopeName}
-      nav={[
-        { to: "/company", label: "Dashboard", icon: LayoutDashboard },
-        { to: "/company/nr1", label: "NR-1", icon: ShieldAlert },
-        { to: "/company/leadership", label: "Liderança", icon: Gauge },
-        { to: "/company/members", label: "Colaboradores", icon: Users },
-        { to: "/company/leaders", label: "Líderes", icon: UserCheck },
-        { to: "/company/admin", label: "Estrutura", icon: Settings2 },
-        { to: "/company/org-chart", label: "Organograma", icon: Network },
-        { to: "/admin/branding", label: "Configurações", icon: Settings2 },
-        { to: "/company/goals", label: "Metas", icon: Target },
-        { to: "/company/rituals", label: "Ritmos", icon: Calendar },
-        { to: "/company/billing", label: "Plano e cobrança", icon: CreditCard },
-      ]}
+      scopeLabel="Portal da Empresa"
+      scopeName={current?.name ?? "Empresa"}
+      nav={PORTAL_NAV}
+      standalone
     />
+  );
+}
+
+function NoPortalAccess() {
+  const { signOut } = useAuth();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-6">
+      <div className="max-w-md rounded-2xl border border-border bg-card p-8 text-center">
+        <Logo className="mx-auto h-7 w-auto" />
+        <h1 className="mt-6 font-display text-2xl">Sem acesso ao Portal da Empresa</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Sua conta não está vinculada a nenhuma empresa. Peça ao responsável da empresa para
+          liberar seu acesso ou entre com a conta corporativa.
+        </p>
+        <Button
+          className="mt-6"
+          variant="outline"
+          onClick={async () => {
+            await qc.cancelQueries();
+            qc.clear();
+            signOut();
+            navigate({ to: "/auth", search: {}, replace: true } as any);
+          }}
+        >
+          Entrar com outra conta
+        </Button>
+      </div>
+    </div>
   );
 }

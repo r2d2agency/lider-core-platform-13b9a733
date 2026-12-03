@@ -177,6 +177,8 @@ model Profile {
   whatsapp              String?
   mfaEnabled            Boolean   @default(false) @map("mfa_enabled")
   lastLoginAt           DateTime? @map("last_login_at")
+  /// Última requisição autenticada (gravada no máx. a cada 5 min) — usada no Portal da Empresa.
+  lastSeenAt            DateTime? @map("last_seen_at")
   status                String    @default("active")
   onboardingCompletedAt DateTime? @map("onboarding_completed_at")
   onboardingSteps       Json?     @map("onboarding_steps")
@@ -252,6 +254,12 @@ model Organization {
   leaderCount       Int?      @map("leader_count")
   licenseCount      Int?      @map("license_count")
   notes             String?
+  /// Cultura da empresa — definida no Portal da Empresa e herdada pelo app dos líderes.
+  mission           String?
+  vision            String?
+  purpose           String?
+  cultureValues     Json?     @map("culture_values")
+  cultureCode       String?   @map("culture_code")
   /// Separa o espaço pessoal do líder solo das organizações corporativas.
   kind              OrgKind   @default(corporate)
   plan              PlanTier  @default(essencial)
