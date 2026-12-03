@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Plus } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/company/admin")({
   component: CorporateAdminPage,
@@ -47,6 +48,31 @@ function CorporateAdminPage() {
   const [fromUserId, setFromUserId] = useState("");
   const [toUserId, setToUserId] = useState("");
   const [open, setOpen] = useState(false);
+  const [form, setForm] = useState<{ kind: "branch" | "area" | "team" | "role" | "assign"; name: string; parentId: string; userId: string; leaderId: string }>({
+    kind: "branch", name: "", parentId: "", userId: "", leaderId: "",
+  });
+  const [formOpen, setFormOpen] = useState(false);
+
+  const createStructure = useMutation({
+    mutationFn: () => {
+      const base = `/companies/${org!.id}`;
+      if (form.kind === "branch") return api(`${base}/branches`, { method: "POST", body: { name: form.name } });
+      if (form.kind === "area") return api(`${base}/areas`, { method: "POST", body: { name: form.name, branchId: form.parentId || null } });
+      if (form.kind === "team") return api(`${base}/teams`, { method: "POST", body: { name: form.name, areaId: form.parentId || null, responsibleUserId: form.leaderId || null } });
+      if (form.kind === "role") return api(`${base}/roles`, { method: "POST", body: { title: form.name } });
+      return api(`${base}/members/${form.userId}/assignment`, {
+        method: "POST",
+        body: { teamId: form.parentId || null, directLeaderId: form.leaderId || null, roleIds: [] },
+      });
+    },
+    onSuccess: () => {
+      toast.success("Alterações salvas.");
+      qc.invalidateQueries({ queryKey: ["company", "admin", org?.id] });
+      setFormOpen(false);
+      setForm({ kind: "branch", name: "", parentId: "", userId: "", leaderId: "" });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   const transfer = useMutation({
     mutationFn: () =>
@@ -73,7 +99,76 @@ function CorporateAdminPage() {
         title="Estrutura da empresa"
         description="Filiais, áreas, equipes e cargos da organização."
         action={
-          <Sheet open={open} onOpenChange={setOpen}>
+          <div className="flex gap-2">
+            <Sheet open={formOpen} onOpenChange={setFormOpen}>
+              <SheetTrigger asChild><Button size="sm" variant="outline"><Plus className="mr-1 h-4 w-4" /> Novo</Button></SheetTrigger>
+              <SheetContent className="w-full sm:max-w-md">
+                <SheetHeader><SheetTitle>Novo item da estrutura</SheetTitle></SheetHeader>
+                <div className="mt-6 space-y-3">
+                  <div>
+                    <Label>Tipo</Label>
+                    <Select value={form.kind} onValueChange={(v) => setForm({ ...form, kind: v as typeof form.kind, parentId: "" })}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="branch">Filial</SelectItem>
+                        <SelectItem value="area">Área / Setor</SelectItem>
+                        <SelectItem value="team">Equipe</SelectItem>
+                        <SelectItem value="role">Cargo</SelectItem>
+                        <SelectItem value="assign">Vincular membro</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  {form.kind !== "assign" && (
+                    <div><Label>Nome</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
+                  )}
+                  {form.kind === "assign" && (
+                    <div>
+                      <Label>Membro</Label>
+                      <Select value={form.userId} onValueChange={(v) => setForm({ ...form, userId: v })}>
+                        <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+                        <SelectContent>
+                          {data?.members.map((m) => (
+                            <SelectItem key={m.userId} value={m.userId}>{m.user.profile?.fullName ?? m.user.email}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                  {(form.kind === "area" || form.kind === "team" || form.kind === "assign") && (
+                    <div>
+                      <Label>{form.kind === "area" ? "Filial" : form.kind === "team" ? "Área" : "Equipe"}</Label>
+                      <Select value={form.parentId} onValueChange={(v) => setForm({ ...form, parentId: v })}>
+                        <SelectTrigger><SelectValue placeholder="Opcional" /></SelectTrigger>
+                        <SelectContent>
+                          {form.kind === "area" && data?.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+                          {form.kind === "team" && data?.areas.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}
+                          {form.kind === "assign" && data?.teams.map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                  {(form.kind === "team" || form.kind === "assign") && (
+                    <div>
+                      <Label>Líder responsável</Label>
+                      <Select value={form.leaderId} onValueChange={(v) => setForm({ ...form, leaderId: v })}>
+                        <SelectTrigger><SelectValue placeholder="Opcional" /></SelectTrigger>
+                        <SelectContent>
+                          {leaders.map((m) => <SelectItem key={m.userId} value={m.userId}>{m.user.profile?.fullName ?? m.user.email}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                  <Button
+                    className="w-full"
+                    disabled={createStructure.isPending || (form.kind !== "assign" ? !form.name : !form.userId)}
+                    onClick={() => createStructure.mutate()}
+                  >
+                    {createStructure.isPending ? "Salvando…" : "Salvar"}
+                  </Button>
+                </div>
+              </SheetContent>
+            </Sheet>
+            <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button size="sm">Transferir líder</Button>
             </SheetTrigger>
@@ -131,7 +226,8 @@ function CorporateAdminPage() {
                 </Button>
               </div>
             </SheetContent>
-          </Sheet>
+            </Sheet>
+          </div>
         }
       />
 
