@@ -9,6 +9,10 @@ export type CurrentOrg = {
   slug: string;
   plan: string;
   kind?: "personal" | "corporate";
+  status?: string;
+  employeeCount?: number | null;
+  leaderCount?: number | null;
+  licenseCount?: number | null;
 };
 
 /**
