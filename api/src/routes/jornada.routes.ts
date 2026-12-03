@@ -335,7 +335,7 @@ jornadaRouter.get("/:orgId/jornada/closure/:cycleId", async (req, res) => {
       prisma.cycleClosure.findUnique({ where: { cycleId } }),
       prisma.rootCause.findMany({ where: { cycleId }, orderBy: { createdAt: "asc" } }),
       prisma.cycleOkr.findMany({ where: { cycleId }, include: { keyResults: true } }),
-      prisma.nineBoxEntry.findMany({ where: { cycleId } }),
+      nineBoxSnapshot(orgId, cycle.endAt),
       computeAgendaAdherence(orgId, cycle.startAt, cycle.endAt),
     ]);
 
@@ -678,9 +678,10 @@ jornadaRouter.get("/:orgId/jornada/progress", async (req, res) => {
       prisma.teamAgreement.findMany({ where: { organizationId: orgId } }),
       prisma.delegation.count({ where: { organizationId: orgId } }),
       prisma.feedbackRecord.count({ where: { organizationId: orgId } }),
-      cycle
-        ? prisma.nineBoxEntry.findMany({ where: { organizationId: orgId, cycleId: cycle.id } })
-        : Promise.resolve([]),
+      prisma.nineBoxAssessment.findMany({
+        where: { organizationId: orgId, quadrant: { not: null } },
+        select: { membershipId: true, createdAt: true },
+      }),
       cycle
         ? prisma.cycleClosure.findUnique({ where: { cycleId: cycle.id } })
         : Promise.resolve(null),
@@ -712,8 +713,11 @@ jornadaRouter.get("/:orgId/jornada/progress", async (req, res) => {
       profile?.softSelfScore != null &&
       profile?.heartSelfScore != null;
     const goalsWithIndicator = (cycle?.goals ?? []).filter((g) => !!g.indicatorId).length;
-    const potentialEntries = nineBox.filter((e) => e.potential != null).length;
-    const performanceEntries = nineBox.filter((e) => e.performance != null).length;
+    // Nine Box: pessoas já avaliadas e pessoas (re)avaliadas dentro do ciclo atual.
+    const potentialEntries = new Set(nineBox.map((e) => e.membershipId)).size;
+    const performanceEntries = cycle
+      ? new Set(nineBox.filter((e) => e.createdAt >= cycle.startAt).map((e) => e.membershipId)).size
+      : 0;
     const behaviourAgreements = agreements.filter((a) => a.kind === "comportamento").length;
     const deliveryAgreements = agreements.filter((a) => a.kind === "entrega").length;
 
@@ -749,7 +753,7 @@ jornadaRouter.get("/:orgId/jornada/progress", async (req, res) => {
       { key: "meta", label: "Meta do período com indicador", status: mark(goalsWithIndicator > 0, (cycle?.goals.length ?? 0) > 0), detail: goalsWithIndicator > 0 ? `${goalsWithIndicator} meta(s) vinculada(s) a indicador` : cycle ? "Ciclo criado, mas sem meta ligada a indicador" : "Nenhum ciclo criado", to: "/app/organization/cycles" },
       { key: "mapa", label: "Mapa do time (liderados e papéis)", status: mark(memberships > 1 && memberProfiles > 0, memberships > 1), detail: memberships > 1 ? `${memberships} pessoas · ${memberProfiles} com papel definido` : "Cadastre os liderados da sua equipe", to: "/app/team" },
       { key: "rituais", label: "Agenda de rituais combinada", status: mark(rituals >= 3, rituals > 0), detail: rituals > 0 ? `${rituals} ritual(is) ativos` : "Combine 1:1, gestão à vista e reunião de indicadores", to: "/app/organization/rituals" },
-      { key: "ninebox-o", label: "9-Box baseline (potencial)", status: mark(potentialEntries > 0), detail: potentialEntries > 0 ? `${potentialEntries} liderado(s) avaliados em potencial` : "Faça a primeira leitura de potencial do time", to: "/app/ninebox" },
+      { key: "ninebox-o", label: "Nine Box: primeira avaliação do time", status: mark(potentialEntries > 0), detail: potentialEntries > 0 ? `${potentialEntries} liderado(s) avaliados na Nine Box` : "Avalie competências e potencial de cada liderado", to: "/app/ninebox" },
       { key: "acordos", label: "Acordos de comportamento e entrega", status: mark(behaviourAgreements > 0 && deliveryAgreements > 0, agreements.length > 0), detail: agreements.length > 0 ? `${behaviourAgreements} de comportamento · ${deliveryAgreements} de entrega` : "Registre o que o time não abre mão", to: "/app/organization/agreements" },
     ];
 
@@ -757,7 +761,7 @@ jornadaRouter.get("/:orgId/jornada/progress", async (req, res) => {
       { key: "time", label: "Time confirmado em execução", status: mark(memberships > 1), detail: memberships > 1 ? `${memberships - 1} liderado(s) confirmados` : "Confirme o time herdado de Organização", to: "/app/team" },
       { key: "delegacoes", label: "Meta desmembrada em delegações", status: mark(delegations > 0), detail: delegations > 0 ? `${delegations} delegação(ões) registradas` : "Desmembre a meta por pessoa, com prazo", to: "/app/organization/delegations" },
       { key: "feedbacks", label: "Feedbacks estruturados", status: mark(feedbacks > 0), detail: feedbacks > 0 ? `${feedbacks} feedback(s) no histórico` : "Registre os primeiros feedbacks do ciclo", to: "/app/feedbacks" },
-      { key: "ninebox-r", label: "9-Box com desempenho real", status: mark(performanceEntries > 0), detail: performanceEntries > 0 ? `${performanceEntries} liderado(s) com desempenho lançado` : "O segundo eixo do 9-box nasce aqui", to: "/app/ninebox" },
+      { key: "ninebox-r", label: "Nine Box reavaliada no ciclo", status: mark(performanceEntries > 0), detail: performanceEntries > 0 ? `${performanceEntries} liderado(s) avaliados neste ciclo` : "Reavalie o time com o que aconteceu no ciclo", to: "/app/ninebox" },
       { key: "rituais-log", label: "Rituais realmente executados", status: mark(occurrences > 0), detail: occurrences > 0 ? `${occurrences} ocorrência(s) concluídas no ciclo` : "Sem execução registrada — a adesão de agenda ficará em 0%", to: "/app/organization/agenda" },
     ];
 
@@ -800,3 +804,28 @@ jornadaRouter.get("/:orgId/jornada/progress", async (req, res) => {
     res.status(500).json({ error: "Não foi possível calcular o progresso da jornada." });
   }
 });
+
+/** Última avaliação completa da Nine Box de cada pessoa até a data (o histórico nunca é sobrescrito). */
+async function nineBoxSnapshot(orgId: string, until: Date) {
+  const rows = await prisma.nineBoxAssessment.findMany({
+    where: { organizationId: orgId, quadrant: { not: null }, createdAt: { lte: until } },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, membershipId: true, quadrant: true, createdAt: true },
+  });
+  const latest = new Map<string, (typeof rows)[number]>();
+  for (const r of rows) if (!latest.has(r.membershipId)) latest.set(r.membershipId, r);
+  const members = latest.size
+    ? await prisma.membership.findMany({
+        where: { id: { in: Array.from(latest.keys()) } },
+        select: { id: true, user: { select: { email: true, profile: { select: { fullName: true } } } } },
+      })
+    : [];
+  const nameOf = new Map(members.map((m) => [m.id, m.user.profile?.fullName ?? m.user.email]));
+  return Array.from(latest.values()).map((r) => ({
+    id: r.id,
+    membershipId: r.membershipId,
+    name: nameOf.get(r.membershipId) ?? "Liderado",
+    quadrant: r.quadrant!,
+    createdAt: r.createdAt,
+  }));
+}

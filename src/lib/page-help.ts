@@ -117,9 +117,16 @@ const HELP: Record<string, PageHelpEntry> = {
     steps: ["Escolha quem será avaliado.", "Convide de 3 a 6 pessoas para responder.", "Leia o resultado consolidado e transforme em ações do PDI."],
   },
   "/app/ninebox": {
-    title: "9-Box do time",
-    what: "Matriz de potencial × desempenho de cada liderado, por ciclo.",
-    steps: ["Avalie o potencial de cada pessoa.", "O desempenho entra com os resultados do ciclo.", "Use o quadro para decidir desenvolvimento, sucessão e riscos."],
+    title: "Nine Box do time",
+    what: "Matriz de competências e aderência ao cargo × potencial de cada liderado, com orientação do que fazer, plano de desenvolvimento e histórico.",
+    steps: [
+      "Clique numa pessoa (ou em “Avaliar agora”) e dê nota de 1 a 5 em cada critério — ou marque que não há evidências.",
+      "O sistema calcula as médias e posiciona a pessoa no quadrante sozinho.",
+      "Toque no quadrante para ver o que significa e o que o líder deve fazer.",
+      "Inclua as sugestões no plano, com prazo e responsável, e acompanhe até concluir.",
+      "Reavalie a cada ciclo: o histórico mostra se a pessoa avançou, estagnou ou recuou.",
+    ],
+    tips: ["A Nine Box apoia a decisão — não é promoção, sucessão ou desligamento automático."],
   },
   "/app/evolution": {
     title: "Evolução",

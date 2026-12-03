@@ -110,7 +110,7 @@ const nav = [
   },
   {
     to: "/app/ninebox",
-    label: "9-Box do time",
+    label: "Nine Box do time",
     icon: Grid3X3,
     section: "Consciência",
     module: "consciencia",

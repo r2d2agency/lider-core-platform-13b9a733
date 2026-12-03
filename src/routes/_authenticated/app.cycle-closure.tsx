@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { QUADRANTS, TONE_CLS, quadrantCode } from "@/lib/ninebox";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -73,7 +74,7 @@ type Priority90 = {
   successIndicator: string;
 };
 type Adherence = { ritualId: string; title: string; planned: number; done: number; percent: number };
-type NineBoxEntry = { id: string; potential: string; performance: string; stage: string; subjectLabel?: string };
+type NineBoxEntry = { id: string; membershipId: string; name: string; quadrant: string; createdAt: string };
 type Payload = {
   cycle: Cycle;
   closure: Closure;
@@ -399,55 +400,38 @@ function CycleClosurePage() {
           </section>
 
           <section className="space-y-4 rounded-2xl border border-border bg-card p-6">
-            <h2 className="font-display text-xl">Snapshot 9-Box (E)</h2>
+            <h2 className="font-display text-xl">Nine Box no fechamento do ciclo</h2>
             <p className="text-xs text-muted-foreground">
-              A matriz consolidada deste ciclo. Os dados de Potencial (O) e Desempenho (R) são travados como registro histórico.
+              Posição de cada liderado pela última avaliação completa até o fim do ciclo. As avaliações anteriores ficam guardadas no histórico de cada pessoa.
             </p>
-            <div className="grid gap-2 md:grid-cols-3">
-              {(["alto", "medio", "baixo"] as const).map((pot: string) =>
-                (["baixo", "medio", "alto"] as const).map((perf: string) => {
-                  const entries = data.data?.nineBox ?? [];
-                  const cellEntries = entries.filter(
-                    (e) =>
-                      e.stage === "evolucao" && e.potential === pot && e.performance === perf,
-                  );
-                  const risk = pot === "alto" && perf === "baixo";
+            <div className="grid grid-cols-3 gap-2">
+              {[3, 2, 1].map((comp) =>
+                [1, 2, 3].map((pot) => {
+                  const code = quadrantCode(comp, pot)!;
+                  const qd = QUADRANTS[code];
+                  const cellEntries = (data.data?.nineBox ?? []).filter((e) => e.quadrant === code);
                   return (
-                    <div
-                      key={`${pot}-${perf}`}
-                      className="min-h-[80px] rounded-xl border border-border bg-card p-3"
-                      style={
-                        risk && cellEntries.length > 0
-                          ? {
-                              borderColor: "var(--pilar-r)",
-                              backgroundColor: "color-mix(in oklab, var(--pilar-r) 8%, transparent)",
-                            }
-                          : undefined
-                      }
-                    >
-                      <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-                        {pot[0].toUpperCase()}
-                        {perf[0].toUpperCase()}
-                      </div>
-                      <div className="mt-1 space-y-0.5">
+                    <div key={code} className={"min-h-[80px] rounded-xl border p-3 " + TONE_CLS[qd.tone]}>
+                      <div className="text-[10px] font-semibold uppercase tracking-widest">{code}</div>
+                      <div className="text-[10px] leading-tight text-foreground/70">{qd.profile}</div>
+                      <div className="mt-1.5 space-y-0.5">
                         {cellEntries.map((e) => (
-                          <div key={e.id} className="text-[11px] font-medium leading-tight">
-                            {e.subjectLabel || "Liderado"}
+                          <div key={e.id} className="text-[11px] font-medium leading-tight text-foreground">
+                            {e.name}
                           </div>
                         ))}
-                        {cellEntries.length === 0 && (
-                          <span className="text-[10px] text-muted-foreground opacity-50">—</span>
-                        )}
+                        {cellEntries.length === 0 && <span className="text-[10px] text-muted-foreground opacity-50">—</span>}
                       </div>
                     </div>
                   );
                 }),
               )}
             </div>
-            <div className="flex justify-end">
-              <Link to="/app/ninebox" search={{ cycleId: activeCycleId }}>
-                <Button variant="ghost" size="sm" className="text-xs gap-2">
-                  <Grid3X3 className="h-3.5 w-3.5" /> Ajustar 9-Box no estágio Evolução
+            <div className="flex items-center justify-between text-[10px] uppercase tracking-widest text-muted-foreground">
+              <span>Vertical: competências · Horizontal: potencial (C → A)</span>
+              <Link to="/app/ninebox">
+                <Button variant="ghost" size="sm" className="gap-2 text-xs normal-case tracking-normal">
+                  <Grid3X3 className="h-3.5 w-3.5" /> Avaliar na Nine Box
                 </Button>
               </Link>
             </div>
