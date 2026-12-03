@@ -475,6 +475,114 @@ companyRouter.get("/:id/roi", async (req, res) => {
   });
 });
 
+// ============================================================
+// ESTRUTURA CORPORATIVA — CRUD de filiais, áreas, equipes e cargos,
+// além de vínculos de membros.
+// ============================================================
+const branchSchema = z.object({
+  name: z.string().min(1),
+  code: z.string().optional().nullable(),
+  active: z.boolean().default(true),
+});
+const areaSchema = z.object({
+  name: z.string().min(1),
+  branchId: z.string().uuid().optional().nullable(),
+  mission: z.string().optional().nullable(),
+  objective: z.string().optional().nullable(),
+  active: z.boolean().default(true),
+});
+const teamSchema = z.object({
+  name: z.string().min(1),
+  areaId: z.string().uuid().optional().nullable(),
+  mission: z.string().optional().nullable(),
+  objectives: z.string().optional().nullable(),
+  responsibleUserId: z.string().uuid().optional().nullable(),
+  active: z.boolean().default(true),
+});
+const roleSchema = z.object({
+  title: z.string().min(1),
+  mission: z.string().optional().nullable(),
+  isLeader: z.boolean().default(false),
+});
+
+companyRouter.post("/:id/branches", async (req, res) => {
+  if (!(await assertCompanyAccess(req.userId!, req.params.id, ["franchise_owner", "hr_admin"]))) return res.status(403).json({ error: "Forbidden" });
+  const p = branchSchema.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: p.error.flatten() });
+  const b = await prisma.branch.create({ data: { ...p.data, organizationId: req.params.id } });
+  res.status(201).json(b);
+});
+companyRouter.patch("/:id/branches/:branchId", async (req, res) => {
+  if (!(await assertCompanyAccess(req.userId!, req.params.id, ["franchise_owner", "hr_admin"]))) return res.status(403).json({ error: "Forbidden" });
+  const p = branchSchema.partial().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: p.error.flatten() });
+  const b = await prisma.branch.updateMany({ where: { id: req.params.branchId, organizationId: req.params.id }, data: p.data });
+  res.json({ ok: b.count > 0 });
+});
+
+companyRouter.post("/:id/areas", async (req, res) => {
+  if (!(await assertCompanyAccess(req.userId!, req.params.id, ["franchise_owner", "hr_admin"]))) return res.status(403).json({ error: "Forbidden" });
+  const p = areaSchema.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: p.error.flatten() });
+  const a = await prisma.area.create({ data: { ...p.data, organizationId: req.params.id } });
+  res.status(201).json(a);
+});
+companyRouter.patch("/:id/areas/:areaId", async (req, res) => {
+  if (!(await assertCompanyAccess(req.userId!, req.params.id, ["franchise_owner", "hr_admin"]))) return res.status(403).json({ error: "Forbidden" });
+  const p = areaSchema.partial().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: p.error.flatten() });
+  const a = await prisma.area.updateMany({ where: { id: req.params.areaId, organizationId: req.params.id }, data: p.data });
+  res.json({ ok: a.count > 0 });
+});
+
+companyRouter.post("/:id/teams", async (req, res) => {
+  if (!(await assertCompanyAccess(req.userId!, req.params.id, ["franchise_owner", "hr_admin"]))) return res.status(403).json({ error: "Forbidden" });
+  const p = teamSchema.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: p.error.flatten() });
+  const team = await prisma.team.create({ data: { ...p.data, organizationId: req.params.id } });
+  res.status(201).json(team);
+});
+companyRouter.patch("/:id/teams/:teamId", async (req, res) => {
+  if (!(await assertCompanyAccess(req.userId!, req.params.id, ["franchise_owner", "hr_admin"]))) return res.status(403).json({ error: "Forbidden" });
+  const p = teamSchema.partial().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: p.error.flatten() });
+  const t = await prisma.team.updateMany({ where: { id: req.params.teamId, organizationId: req.params.id }, data: p.data });
+  res.json({ ok: t.count > 0 });
+});
+
+companyRouter.post("/:id/roles", async (req, res) => {
+  if (!(await assertCompanyAccess(req.userId!, req.params.id, ["franchise_owner", "hr_admin"]))) return res.status(403).json({ error: "Forbidden" });
+  const p = roleSchema.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: p.error.flatten() });
+  const role = await prisma.orgRole.create({ data: { ...p.data, organizationId: req.params.id, createdBy: req.userId! } });
+  res.status(201).json(role);
+});
+
+const assignSchema = z.object({
+  userId: z.string().uuid(),
+  teamId: z.string().uuid().optional().nullable(),
+  areaId: z.string().uuid().optional().nullable(),
+  branchId: z.string().uuid().optional().nullable(),
+  directLeaderId: z.string().uuid().optional().nullable(),
+  roleIds: z.array(z.string().uuid()).default([]),
+});
+companyRouter.post("/:id/members/:userId/assignment", async (req, res) => {
+  if (!(await assertCompanyAccess(req.userId!, req.params.id, ["franchise_owner", "hr_admin"]))) return res.status(403).json({ error: "Forbidden" });
+  const p = assignSchema.safeParse({ ...req.body, userId: req.params.userId });
+  if (!p.success) return res.status(400).json({ error: p.error.flatten() });
+  const m = await prisma.membership.findFirst({ where: { organizationId: req.params.id, userId: req.params.userId, status: "active" } });
+  if (!m) return res.status(404).json({ error: "Membro não encontrado" });
+  await prisma.$transaction([
+    prisma.membership.update({
+      where: { id: m.id },
+      data: { teamId: p.data.teamId ?? null, areaId: p.data.areaId ?? null, branchId: p.data.branchId ?? null, directLeaderId: p.data.directLeaderId ?? null },
+    }),
+    prisma.roleAssignment.deleteMany({ where: { membershipId: m.id } }),
+    ...p.data.roleIds.map((roleId) => prisma.roleAssignment.create({ data: { membershipId: m.id, roleId } })),
+  ]);
+  res.json({ ok: true });
+});
+
 // Auditoria de foro íntimo — endpoint declarativo que documenta e testa
 // quais tabelas a Empresa PODE ver (agregados) e quais NÃO PODE (conteúdo bruto).
 companyRouter.get("/:id/privacy-audit", async (req, res) => {
