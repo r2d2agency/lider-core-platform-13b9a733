@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, Search, Download } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/company/members")({ component: MembersPage });
 
@@ -32,6 +32,18 @@ function MembersPage() {
   });
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ email: "", fullName: "", password: "", role: "collaborator" });
+  const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState<string>("all");
+
+  const filtered = (q.data?.memberships ?? []).filter((m) => {
+    if (roleFilter !== "all" && m.role !== roleFilter) return false;
+    if (!search) return true;
+    const needle = search.toLowerCase();
+    return (
+      (m.user.profile?.fullName ?? "").toLowerCase().includes(needle) ||
+      m.user.email.toLowerCase().includes(needle)
+    );
+  });
   const create = useMutation({
     mutationFn: () =>
       api(`/companies/${org!.id}/members`, {
@@ -108,7 +120,7 @@ function MembersPage() {
             </tr>
           </thead>
           <tbody>
-            {q.data?.memberships.map((m) => (
+            {filtered.map((m) => (
               <tr key={m.id} className="border-b border-border last:border-0">
                 <td className="px-4 py-3">{m.user.profile?.fullName ?? "—"}</td>
                 <td className="px-4 py-3 text-muted-foreground">{m.user.email}</td>
@@ -118,7 +130,7 @@ function MembersPage() {
                 </td>
               </tr>
             ))}
-            {q.data?.memberships.length === 0 && <tr><td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">Nenhum colaborador.</td></tr>}
+            {filtered.length === 0 && <tr><td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">Nenhum colaborador encontrado.</td></tr>}
           </tbody>
         </table>
       </div>
