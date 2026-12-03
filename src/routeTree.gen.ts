@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as Nr1AcompanharRouteImport } from './routes/nr1-acompanhar'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedColaboradorRouteImport } from './routes/_authenticated/colaborador'
@@ -52,6 +53,7 @@ import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedApp360RouteImport } from './routes/_authenticated/app.360'
 import { Route as AuthenticatedAppAiRouteImport } from './routes/_authenticated/app.ai'
 import { Route as AuthenticatedAppCoachRouteImport } from './routes/_authenticated/app.coach'
+import { Route as AuthenticatedAppComiteNr1RouteImport } from './routes/_authenticated/app.comite-nr1'
 import { Route as AuthenticatedAppConscienciaRouteImport } from './routes/_authenticated/app.consciencia'
 import { Route as AuthenticatedAppCycleClosureRouteImport } from './routes/_authenticated/app.cycle-closure'
 import { Route as AuthenticatedAppEvolutionRouteImport } from './routes/_authenticated/app.evolution'
@@ -139,6 +141,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const Nr1AcompanharRoute = Nr1AcompanharRouteImport.update({
+  id: '/nr1-acompanhar',
+  path: '/nr1-acompanhar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
@@ -361,6 +368,12 @@ const AuthenticatedAppCoachRoute = AuthenticatedAppCoachRouteImport.update({
   path: '/coach',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAppComiteNr1Route =
+  AuthenticatedAppComiteNr1RouteImport.update({
+    id: '/comite-nr1',
+    path: '/comite-nr1',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppConscienciaRoute =
   AuthenticatedAppConscienciaRouteImport.update({
     id: '/consciencia',
@@ -798,6 +811,7 @@ const AuthenticatedAppGoalsAnalysisIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/nr1-acompanhar': typeof Nr1AcompanharRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/app': typeof AuthenticatedAppRouteWithChildren
   '/colaborador': typeof AuthenticatedColaboradorRoute
@@ -836,6 +850,7 @@ export interface FileRoutesByFullPath {
   '/app/360': typeof AuthenticatedApp360Route
   '/app/ai': typeof AuthenticatedAppAiRoute
   '/app/coach': typeof AuthenticatedAppCoachRoute
+  '/app/comite-nr1': typeof AuthenticatedAppComiteNr1Route
   '/app/consciencia': typeof AuthenticatedAppConscienciaRouteWithChildren
   '/app/cycle-closure': typeof AuthenticatedAppCycleClosureRoute
   '/app/evolution': typeof AuthenticatedAppEvolutionRoute
@@ -916,6 +931,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/nr1-acompanhar': typeof Nr1AcompanharRoute
   '/colaborador': typeof AuthenticatedColaboradorRoute
   '/nr1-denuncia/$token': typeof Nr1DenunciaTokenRoute
   '/nr1/$token': typeof Nr1TokenRoute
@@ -950,6 +966,7 @@ export interface FileRoutesByTo {
   '/app/360': typeof AuthenticatedApp360Route
   '/app/ai': typeof AuthenticatedAppAiRoute
   '/app/coach': typeof AuthenticatedAppCoachRoute
+  '/app/comite-nr1': typeof AuthenticatedAppComiteNr1Route
   '/app/cycle-closure': typeof AuthenticatedAppCycleClosureRoute
   '/app/evolution': typeof AuthenticatedAppEvolutionRoute
   '/app/feedbacks': typeof AuthenticatedAppFeedbacksRoute
@@ -1027,6 +1044,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/nr1-acompanhar': typeof Nr1AcompanharRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/colaborador': typeof AuthenticatedColaboradorRoute
@@ -1065,6 +1083,7 @@ export interface FileRoutesById {
   '/_authenticated/app/360': typeof AuthenticatedApp360Route
   '/_authenticated/app/ai': typeof AuthenticatedAppAiRoute
   '/_authenticated/app/coach': typeof AuthenticatedAppCoachRoute
+  '/_authenticated/app/comite-nr1': typeof AuthenticatedAppComiteNr1Route
   '/_authenticated/app/consciencia': typeof AuthenticatedAppConscienciaRouteWithChildren
   '/_authenticated/app/cycle-closure': typeof AuthenticatedAppCycleClosureRoute
   '/_authenticated/app/evolution': typeof AuthenticatedAppEvolutionRoute
@@ -1147,6 +1166,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/nr1-acompanhar'
     | '/admin'
     | '/app'
     | '/colaborador'
@@ -1185,6 +1205,7 @@ export interface FileRouteTypes {
     | '/app/360'
     | '/app/ai'
     | '/app/coach'
+    | '/app/comite-nr1'
     | '/app/consciencia'
     | '/app/cycle-closure'
     | '/app/evolution'
@@ -1265,6 +1286,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/nr1-acompanhar'
     | '/colaborador'
     | '/nr1-denuncia/$token'
     | '/nr1/$token'
@@ -1299,6 +1321,7 @@ export interface FileRouteTypes {
     | '/app/360'
     | '/app/ai'
     | '/app/coach'
+    | '/app/comite-nr1'
     | '/app/cycle-closure'
     | '/app/evolution'
     | '/app/feedbacks'
@@ -1375,6 +1398,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/nr1-acompanhar'
     | '/_authenticated/admin'
     | '/_authenticated/app'
     | '/_authenticated/colaborador'
@@ -1413,6 +1437,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/360'
     | '/_authenticated/app/ai'
     | '/_authenticated/app/coach'
+    | '/_authenticated/app/comite-nr1'
     | '/_authenticated/app/consciencia'
     | '/_authenticated/app/cycle-closure'
     | '/_authenticated/app/evolution'
@@ -1495,6 +1520,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  Nr1AcompanharRoute: typeof Nr1AcompanharRoute
   Nr1DenunciaTokenRoute: typeof Nr1DenunciaTokenRoute
   Nr1TokenRoute: typeof Nr1TokenRoute
   PTokenRoute: typeof PTokenRoute
@@ -1522,6 +1548,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/nr1-acompanhar': {
+      id: '/nr1-acompanhar'
+      path: '/nr1-acompanhar'
+      fullPath: '/nr1-acompanhar'
+      preLoaderRoute: typeof Nr1AcompanharRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -1802,6 +1835,13 @@ declare module '@tanstack/react-router' {
       path: '/coach'
       fullPath: '/app/coach'
       preLoaderRoute: typeof AuthenticatedAppCoachRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/comite-nr1': {
+      id: '/_authenticated/app/comite-nr1'
+      path: '/comite-nr1'
+      fullPath: '/app/comite-nr1'
+      preLoaderRoute: typeof AuthenticatedAppComiteNr1RouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/consciencia': {
@@ -2548,6 +2588,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedApp360Route: typeof AuthenticatedApp360Route
   AuthenticatedAppAiRoute: typeof AuthenticatedAppAiRoute
   AuthenticatedAppCoachRoute: typeof AuthenticatedAppCoachRoute
+  AuthenticatedAppComiteNr1Route: typeof AuthenticatedAppComiteNr1Route
   AuthenticatedAppConscienciaRoute: typeof AuthenticatedAppConscienciaRouteWithChildren
   AuthenticatedAppCycleClosureRoute: typeof AuthenticatedAppCycleClosureRoute
   AuthenticatedAppEvolutionRoute: typeof AuthenticatedAppEvolutionRoute
@@ -2579,6 +2620,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedApp360Route: AuthenticatedApp360Route,
   AuthenticatedAppAiRoute: AuthenticatedAppAiRoute,
   AuthenticatedAppCoachRoute: AuthenticatedAppCoachRoute,
+  AuthenticatedAppComiteNr1Route: AuthenticatedAppComiteNr1Route,
   AuthenticatedAppConscienciaRoute:
     AuthenticatedAppConscienciaRouteWithChildren,
   AuthenticatedAppCycleClosureRoute: AuthenticatedAppCycleClosureRoute,
@@ -2692,6 +2734,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  Nr1AcompanharRoute: Nr1AcompanharRoute,
   Nr1DenunciaTokenRoute: Nr1DenunciaTokenRoute,
   Nr1TokenRoute: Nr1TokenRoute,
   PTokenRoute: PTokenRoute,

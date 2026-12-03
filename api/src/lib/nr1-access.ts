@@ -1,6 +1,7 @@
 import { prisma } from "../prisma.js";
 import { isSuperUser, getActiveMembership, EXEC_ROLES } from "./org-access.js";
 import { resolveUserFeatures } from "../routes/feature-templates.routes.js";
+import { committeeAccess } from "./nr1-committee.js";
 
 /**
  * Add-on NR-1 é por workspace: líder solo e corporação ativam
@@ -38,22 +39,16 @@ export async function hasNr1Feature(
   return !!features[key]?.[action];
 }
 
-/** Membros do grupo de triagem + RH/dono/super podem gerenciar denúncias. */
+/** Coordenadores e apuradores do comitê veem números das denúncias. */
 export async function canManageComplaints(userId: string, orgId: string): Promise<boolean> {
-  if (!(await canUseNr1(userId, orgId))) return false;
-  if (await isSuperUser(userId)) return true;
-  const membership = await getActiveMembership(userId, orgId);
-  if (!membership) return false;
-  if ((EXEC_ROLES as readonly string[]).includes(membership.role)) return true;
-  const triageMember = await prisma.nR1TriageMember.findFirst({
-    where: { userId, group: { organizationId: orgId } },
-    select: { id: true },
-  });
-  return !!triageMember;
+  if (!(await isNr1Active(orgId))) return false;
+  const access = await committeeAccess(userId, orgId);
+  return !!access && access.role !== "observer";
 }
 
 export async function canManageChannel(userId: string, orgId: string): Promise<boolean> {
-  if (!(await canUseNr1(userId, orgId))) return false;
+  // Dono/RH gerem o canal mesmo sem o módulo no template do papel.
+  if (!(await isNr1Active(orgId))) return false;
   if (await isSuperUser(userId)) return true;
   const membership = await getActiveMembership(userId, orgId);
   return !!membership && (EXEC_ROLES as readonly string[]).includes(membership.role);

@@ -8,7 +8,6 @@ import { randomBytes } from "node:crypto";
 import { prisma } from "../prisma.js";
 import type { Prisma } from "@prisma/client";
 import { requireAuth } from "../auth.js";
-import { notifyInApp } from "../lib/notifications.js";
 import { completeChat } from "../lib/ai-gateway.js";
 import {
   NR1_FACTORS,
@@ -30,6 +29,7 @@ import {
   nr1IndicatorSnapshot,
 } from "../lib/nr1-indicators.js";
 import { resolveUserFeatures } from "./feature-templates.routes.js";
+import { isCommitteeMember } from "../lib/nr1-committee.js";
 import {
   canManageChannel,
   canManageComplaints,
@@ -140,6 +140,8 @@ async function isExec(userId: string, orgId: string) {
 }
 
 async function getManagedTeamIds(userId: string, orgId: string) {
+  // Comitê NR-1 enxerga a empresa inteira.
+  if (await isCommitteeMember(userId, orgId)) return null;
   const role = await orgRole(userId, orgId);
   if (role === "hr_admin" || role === "franchise_owner") return null;
   if (await isSuper(userId)) return null;
@@ -180,38 +182,6 @@ async function hasNr1Module(userId: string) {
     (key) => key.startsWith("nr1.") && Object.values(features[key] ?? {}).some(Boolean),
   );
 }
-async function notifyAuthorizedLeaders(orgId: string, title: string, body: string) {
-  const [leaders, triage] = await Promise.all([
-    prisma.membership.findMany({
-      where: { organizationId: orgId, role: { in: ["hr_admin", "franchise_owner"] }, status: "active" },
-      select: { userId: true },
-    }),
-    prisma.nR1TriageMember.findMany({
-      where: { group: { organizationId: orgId } },
-      select: { userId: true },
-    }),
-  ]);
-  // Super/neo admins são executivos da plataforma e também precisam receber
-  // a denúncia — antes ficavam de fora por não terem membership na org.
-  const admins = await prisma.userRole.findMany({
-    where: { role: { in: ["super_admin", "neo_admin"] } },
-    select: { userId: true },
-  });
-  const recipients = Array.from(
-    new Map([...leaders, ...triage, ...admins].map((l) => [l.userId, l])).values(),
-  );
-  await Promise.all(
-    recipients.map((l) =>
-      notifyInApp({
-        userId: l.userId,
-        organizationId: orgId,
-        title,
-        body,
-        linkUrl: "/app/nr1",
-      }).catch(() => null),
-    ),
-  );
-}
 
 // ============================================================
 // Autenticado — gestão de rodadas de diagnóstico e denúncias
@@ -230,6 +200,13 @@ nr1Router.param("orgId", async (req, res, next, orgId) => {
    * ações, nem as denúncias. Sem esta trava, qualquer membro da organização
    * com uma sessão válida veria a lista de denúncias e as ações de risco.
    */
+  // Membros do comitê NR-1 (dono, RH, gerentes e líderes indicados) entram
+  // mesmo sem o módulo no template do papel: a empresa os escolheu.
+  if (await isCommitteeMember(req.userId!, orgId)) {
+    if (!(await isNr1Active(orgId)))
+      return res.status(402).json({ error: "Módulo NR-1 não ativado para este ambiente." });
+    return next();
+  }
   if (!(await canManageNr1(req.userId!, orgId)))
     return res.status(403).json({
       error: "Acesso restrito a RH, responsáveis e líderes de equipe.",
@@ -1509,42 +1486,6 @@ nr1Router.get("/:orgId/nr1/complaint-channel", async (req, res) => {
   }
 });
 
-// Configuração do canal seguro e do grupo de triagem (empresa/solo).
-nr1Router.get("/:orgId/nr1/triage", async (req, res) => {
-  const group = await prisma.nR1TriageGroup.findUnique({
-    where: { organizationId: req.params.orgId },
-    include: { members: { select: { userId: true } } },
-  });
-  res.json(group ?? { organizationId: req.params.orgId, name: "Comitê de ética", members: [] });
-});
-
-nr1Router.put("/:orgId/nr1/triage", async (req, res) => {
-  if (!(await canManageChannel(req.userId!, req.params.orgId)))
-    return res.status(403).json({ error: "Somente RH/dono pode configurar o canal seguro." });
-  const parsed = z
-    .object({ name: z.string().min(1).optional(), userIds: z.array(z.string().uuid()).default([]) })
-    .safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
-  const orgId = req.params.orgId;
-  const group = await prisma.nR1TriageGroup.upsert({
-    where: { organizationId: orgId },
-    create: { organizationId: orgId, name: parsed.data.name ?? "Comitê de ética", createdBy: req.userId! },
-    update: parsed.data.name ? { name: parsed.data.name } : {},
-  });
-  await prisma.nR1TriageMember.deleteMany({ where: { groupId: group.id } });
-  if (parsed.data.userIds.length) {
-    await prisma.nR1TriageMember.createMany({
-      data: parsed.data.userIds.map((userId) => ({ groupId: group.id, userId })),
-      skipDuplicates: true,
-    });
-  }
-  const updated = await prisma.nR1TriageGroup.findUnique({
-    where: { id: group.id },
-    include: { members: { select: { userId: true } } },
-  });
-  res.json(updated);
-});
-
 // Rotaciona o token do canal sem criar um segundo canal (organizationId é unique).
 nr1Router.post("/:orgId/nr1/complaint-channel/rotate", async (req, res) => {
   if (!(await canManageChannel(req.userId!, req.params.orgId)))
@@ -1554,54 +1495,6 @@ nr1Router.post("/:orgId/nr1/complaint-channel/rotate", async (req, res) => {
     data: { token: genToken() },
   });
   res.json(channel);
-});
-
-nr1Router.get("/:orgId/nr1/complaints", async (req, res) => {
-  if (!(await canManageComplaints(req.userId!, req.params.orgId)))
-    return res.status(403).json({ error: "Forbidden" });
-  const complaints = await prisma.nR1Complaint.findMany({
-    where: { organizationId: req.params.orgId },
-    orderBy: { createdAt: "desc" },
-  });
-  res.json(complaints);
-});
-
-const complaintUpdateSchema = z.object({
-  status: z.enum(["open", "in_review", "resolved"]).optional(),
-  assigneeUserId: z.string().uuid().nullable().optional(),
-  dueAt: z.string().datetime().nullable().optional(),
-  note: z.string().max(1000).optional(),
-});
-
-nr1Router.patch("/:orgId/nr1/complaints/:id", async (req, res) => {
-  if (!(await canManageComplaints(req.userId!, req.params.orgId)))
-    return res.status(403).json({ error: "Forbidden" });
-  try {
-    const data = complaintUpdateSchema.parse(req.body);
-    const existing = await prisma.nR1Complaint.findFirst({
-      where: { id: req.params.id, organizationId: req.params.orgId },
-    });
-    if (!existing) return res.status(404).json({ error: "Denúncia não encontrada" });
-    const history = Array.isArray(existing.history) ? existing.history : [];
-    const changes = [
-      data.status && data.status !== existing.status ? `status: ${existing.status} → ${data.status}` : null,
-      data.assigneeUserId !== undefined ? `responsável: ${data.assigneeUserId ?? "none"}` : null,
-      data.dueAt !== undefined ? `prazo: ${data.dueAt ?? "none"}` : null,
-      data.note ?? null,
-    ].filter(Boolean);
-    const complaint = await prisma.nR1Complaint.update({
-      where: { id: existing.id },
-      data: {
-        ...(data.status ? { status: data.status } : {}),
-        ...(data.assigneeUserId !== undefined ? { assigneeUserId: data.assigneeUserId } : {}),
-        ...(data.dueAt !== undefined ? { dueAt: data.dueAt ? new Date(data.dueAt) : null } : {}),
-        history: [...history, { at: new Date().toISOString(), by: req.userId!, changes }] as never,
-      },
-    });
-    res.json(complaint);
-  } catch (err) {
-    badReq(res, err);
-  }
 });
 
 // ============================================================
@@ -1705,66 +1598,6 @@ publicNr1Router.post("/nr1/survey/:token/answer", async (req, res) => {
         respondentIp: req.ip || req.socket.remoteAddress || null,
       },
     });
-    res.status(201).json({ ok: true });
-  } catch (err) {
-    badReq(res, err);
-  }
-});
-
-publicNr1Router.get("/nr1/complaint/:token", async (req, res) => {
-  try {
-    const channel = await prisma.nR1ComplaintChannel.findUnique({
-      where: { token: req.params.token },
-    });
-    if (!channel || !(await isNr1Active(channel.organizationId)))
-      return res.status(404).json({ error: "Canal não encontrado." });
-    res.json({ ok: true });
-  } catch (err) {
-    badReq(res, err);
-  }
-});
-
-const complaintSchema = z.object({
-  message: z.string().min(5).max(4000),
-  category: z.string().max(80).optional().nullable(),
-});
-
-publicNr1Router.post("/nr1/complaint/:token", async (req, res) => {
-  try {
-    const rate = publicRateLimit(
-      `complaint:${req.params.token}:${clientKey(req)}`,
-      5,
-      60 * 60 * 1000,
-    );
-    if (!rate.allowed) {
-      res.setHeader("Retry-After", String(rate.retryAfterSeconds));
-      return res
-        .status(429)
-        .json({ error: "Muitas denúncias enviadas. Aguarde alguns minutos e tente novamente." });
-    }
-    const channel = await prisma.nR1ComplaintChannel.findUnique({
-      where: { token: req.params.token },
-    });
-    if (!channel || !(await isNr1Active(channel.organizationId)))
-      return res.status(404).json({ error: "Canal não encontrado." });
-
-    const data = complaintSchema.parse(req.body);
-    await prisma.nR1Complaint.create({
-      data: {
-        organizationId: channel.organizationId,
-        message: data.message,
-        category: data.category ?? null,
-      },
-    });
-
-    // Notificação não bloqueia a resposta, mas não pode ficar solta: sem
-    // await, uma falha viraria unhandledRejection e ninguém saberia.
-    await notifyAuthorizedLeaders(
-      channel.organizationId,
-      "Nova denúncia anônima (NR-1)",
-      "Uma denúncia anônima foi registrada. Nenhuma informação do denunciante foi coletada.",
-    ).catch((err) => console.error("[nr1] notificação de denúncia falhou", err));
-
     res.status(201).json({ ok: true });
   } catch (err) {
     badReq(res, err);

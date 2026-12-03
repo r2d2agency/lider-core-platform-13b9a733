@@ -28,6 +28,7 @@ import { threeSixtyRouter } from "./routes/three-sixty.routes.js";
 import { pulsesRouter, publicPulsesRouter } from "./routes/pulses.routes.js";
 import { cyclesRouter } from "./routes/cycles.routes.js";
 import { nr1Router, publicNr1Router } from "./routes/nr1.routes.js";
+import { nr1CaseRouter, registerPublicComplaintRoutes } from "./routes/nr1-cases.js";
 import { nr1ActivationRouter } from "./routes/nr1-activation.routes.js";
 import { corporateBriefingsRouter } from "./routes/corporate-briefings.routes.js";
 import { goalAlignmentRouter } from "./routes/goal-alignment.routes.js";
@@ -114,6 +115,9 @@ try {
 } catch (err) {
   console.error("[uploads] cannot create dir", env.UPLOADS_DIR, err);
 }
+// Anexos de denúncias NR-1 nunca são servidos como arquivo estático: só
+// pela rota autenticada do comitê.
+app.use("/uploads/nr1-private", (_req, res) => res.status(404).end());
 app.use(
   "/uploads",
   express.static(env.UPLOADS_DIR, {
@@ -134,6 +138,7 @@ app.get("/health", (_req, res) => res.json({ ok: true, ts: Date.now() }));
 // authenticates itself via the token/secret stored in PlatformSetting.
 app.use("/api/public", webhooksRouter);
 app.use("/api/public", publicPulsesRouter);
+registerPublicComplaintRoutes(publicNr1Router);
 app.use("/api/public", publicNr1Router);
 app.use("/api/public", calendarPublicRouter);
 app.use("/api/public", publicRegistrationRequestsRouter);
@@ -167,6 +172,7 @@ app.use("/organization", cyclesRouter);
 app.use("/organization", corporateBriefingsRouter);
 app.use("/organization", goalAlignmentRouter);
 app.use("/organization", goalAnalysesRouter);
+app.use("/organization", nr1CaseRouter);
 app.use("/organization", nr1Router);
 app.use("/organization", nr1ActivationRouter);
 app.use("/organization", jornadaRouter);

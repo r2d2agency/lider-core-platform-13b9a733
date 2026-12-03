@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -30,6 +30,7 @@ import {
 import { api } from "@/lib/api";
 import { downloadCsv, toCsv } from "@/lib/csv-export";
 import { useCurrentOrg } from "@/lib/use-current-org";
+import { useCommitteeMe } from "@/lib/nr1-cases";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -156,14 +157,6 @@ type NR1Action = {
   surveyId: string | null;
   evidence: NR1ActionEvidence[];
   history: NR1ActionHistory[];
-};
-type ComplaintStatus = "open" | "in_review" | "resolved";
-type Complaint = {
-  id: string;
-  message: string;
-  category: string | null;
-  status: ComplaintStatus;
-  createdAt: string;
 };
 type Channel = { token: string };
 
@@ -386,14 +379,14 @@ export function NR1Page() {
         </TabsContent>
         <TabsContent value="channel" className="space-y-7">
           <ComplaintChannelSection orgId={orgId} />
-          <ComplaintsSection orgId={orgId} />
+          <CommitteeNotice orgId={orgId} />
         </TabsContent>
       </Tabs>
     </div>
   );
 }
 
-function NR1Overview({ orgId }: { orgId: string }) {
+export function NR1Overview({ orgId }: { orgId: string }) {
   const q = useQuery({
     queryKey: ["nr1", "surveys", orgId],
     queryFn: () => api<Survey[]>(`/organization/${orgId}/nr1/surveys`),
@@ -563,7 +556,7 @@ const ASSESSMENTS = [
   },
 ];
 
-function AssessmentCatalog() {
+export function AssessmentCatalog() {
   return (
     <section className="space-y-3">
       <div>
@@ -592,7 +585,7 @@ function AssessmentCatalog() {
   );
 }
 
-function RiskWorkspace({ orgId }: { orgId: string }) {
+export function RiskWorkspace({ orgId }: { orgId: string }) {
   const qc = useQueryClient();
   const [status, setStatus] = useState<"all" | ActionStatus>("all");
   const [creating, setCreating] = useState(false);
@@ -1226,7 +1219,7 @@ function GuidedEntryDialog({
   );
 }
 
-function SurveysSection({ orgId }: { orgId: string }) {
+export function SurveysSection({ orgId }: { orgId: string }) {
   const qc = useQueryClient();
   const [creating, setCreating] = useState(false);
   const [creatingCycle, setCreatingCycle] = useState(false);
@@ -2217,88 +2210,23 @@ function ComplaintChannelSection({ orgId }: { orgId: string }) {
   );
 }
 
-const COMPLAINT_STATUS_META: Record<ComplaintStatus, { label: string; cls: string }> = {
-  open: {
-    label: "Aberta",
-    cls: "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
-  },
-  in_review: {
-    label: "Em análise",
-    cls: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
-  },
-  resolved: {
-    label: "Resolvida",
-    cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
-  },
-};
-
-function ComplaintsSection({ orgId }: { orgId: string }) {
-  const qc = useQueryClient();
-  const q = useQuery({
-    queryKey: ["nr1", "complaints", orgId],
-    queryFn: () => api<Complaint[]>(`/organization/${orgId}/nr1/complaints`),
-    retry: false,
-  });
-
-  const setStatus = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: ComplaintStatus }) =>
-      api(`/organization/${orgId}/nr1/complaints/${id}`, { method: "PATCH", body: { status } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["nr1", "complaints", orgId] }),
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  if (q.isError) {
-    return (
-      <section className="flex items-center gap-2 rounded-2xl border border-border bg-secondary/30 p-5 text-sm text-muted-foreground">
-        <Lock className="h-4 w-4" /> Denúncias visíveis apenas para RH / responsável da organização.
-      </section>
-    );
-  }
-
-  const complaints = q.data ?? [];
-
+/** Denúncias são tratadas só pelo comitê NR-1, numa área própria. */
+function CommitteeNotice({ orgId }: { orgId: string }) {
+  const me = useCommitteeMe(orgId);
+  const inCommittee = !!me.data?.role;
   return (
-    <section className="space-y-3">
-      <h2 className="font-display text-xl">Denúncias recebidas</h2>
-      {q.isLoading ? (
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-      ) : complaints.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-          Nenhuma denúncia registrada.
-        </div>
-      ) : (
-        <ul className="space-y-2">
-          {complaints.map((c) => (
-            <li key={c.id} className="rounded-2xl border border-border bg-card p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="whitespace-pre-wrap text-sm">{c.message}</p>
-                  <div className="mt-1.5 text-[11px] text-muted-foreground">
-                    {c.category && `${c.category} · `}
-                    {new Date(c.createdAt).toLocaleString("pt-BR")}
-                  </div>
-                </div>
-                <Select
-                  value={c.status}
-                  onValueChange={(v) =>
-                    setStatus.mutate({ id: c.id, status: v as ComplaintStatus })
-                  }
-                >
-                  <SelectTrigger
-                    className={`h-7 w-auto shrink-0 rounded-full border-0 px-2.5 text-[11px] font-semibold ${COMPLAINT_STATUS_META[c.status].cls}`}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="open">Aberta</SelectItem>
-                    <SelectItem value="in_review">Em análise</SelectItem>
-                    <SelectItem value="resolved">Resolvida</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </li>
-          ))}
-        </ul>
+    <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-secondary/30 p-5 text-sm">
+      <div className="flex items-start gap-2 text-muted-foreground">
+        <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+        <span>
+          As denúncias são tratadas pelo comitê NR-1 da empresa, com sigilo e impedimento de quem for citado.
+          {inCommittee ? " Você faz parte do comitê." : " Divulgue o link acima para sua equipe."}
+        </span>
+      </div>
+      {inCommittee && (
+        <Button size="sm" asChild>
+          <Link to="/app/comite-nr1">Abrir comitê NR-1</Link>
+        </Button>
       )}
     </section>
   );

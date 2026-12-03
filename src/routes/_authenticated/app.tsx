@@ -2,6 +2,7 @@ import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tan
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
+import { useCommitteeMe } from "@/lib/nr1-cases";
 import { useFeatures } from "@/lib/features";
 import {
   Brain,
@@ -200,6 +201,7 @@ const nav = [
     module: "evolucao",
   },
   { to: "/app/nr1", label: "NR-1", icon: ShieldAlert, section: "NR-1", module: "nr1" },
+  { to: "/app/comite-nr1", label: "Comitê NR-1", icon: ShieldAlert, section: "NR-1", module: "nr1committee" },
   { to: "/app/notes", label: "Notas & reuniões", icon: NotebookPen, section: "Base", module: "*" },
   { to: "/app/ai", label: "Assistente IA", icon: Sparkles, section: "Base", module: "*" },
   { to: "/app/profile", label: "Perfil", icon: UserCircle2, section: "Conta", module: "*" },
@@ -247,6 +249,7 @@ const conscienciaOnlyNav = [
     module: "consciencia",
   },
   { to: "/app/nr1", label: "NR-1", icon: ShieldAlert, section: "NR-1", module: "nr1" },
+  { to: "/app/comite-nr1", label: "Comitê NR-1", icon: ShieldAlert, section: "NR-1", module: "nr1committee" },
   { to: "/app/notes", label: "Notas & reuniões", icon: NotebookPen, section: "Base", module: "*" },
   { to: "/app/ai", label: "Assistente IA", icon: Sparkles, section: "Base", module: "*" },
   { to: "/app/profile", label: "Perfil", icon: UserCircle2, section: "Conta", module: "*" },
@@ -374,8 +377,13 @@ function AppShell() {
     }
     return set;
   })();
+  // Comitê NR-1: aparece só para quem a empresa colocou no comitê.
+  const corporateOrgId = user?.memberships?.find((m) => m.organization.kind === "corporate")?.organization.id;
+  const committeeMe = useCommitteeMe(corporateOrgId);
   const isModuleAllowed = (mod: string) =>
-    mod === "*" || !enabledModules || enabledModules.has(mod);
+    mod === "nr1committee"
+      ? !!committeeMe.data?.role
+      : mod === "*" || !enabledModules || enabledModules.has(mod);
 
   const conscienciaOnly =
     !!enabledModules && enabledModules.size === 1 && enabledModules.has("consciencia");

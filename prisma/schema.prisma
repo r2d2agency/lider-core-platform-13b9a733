@@ -2147,9 +2147,17 @@ enum NR1SurveyStatus {
 }
 
 enum NR1ComplaintStatus {
+  // legados (convertidos para os novos na leitura)
   open
   in_review
   resolved
+  // fluxo do caso
+  received
+  triage
+  investigating
+  waiting_info
+  concluded
+  archived
 }
 
 // Uma rodada de diagnóstico (link/QR único) para um time. Respostas são
@@ -2304,6 +2312,23 @@ model NR1Action {
 
 // Link permanente por organização para denúncia anônima (não atrelado a
 // nenhuma rodada de diagnóstico específica).
+// Conversa do caso. author = reporter | committee. internal = nota só do
+// comitê (nunca aparece para o denunciante).
+model NR1ComplaintMessage {
+  id          String   @id @default(uuid()) @db.Uuid
+  complaintId String   @map("complaint_id") @db.Uuid
+  author      String
+  userId      String?  @map("user_id") @db.Uuid
+  body        String
+  internal    Boolean  @default(false)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  complaint NR1Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+
+  @@index([complaintId, createdAt])
+  @@map("nr1_complaint_messages")
+}
+
 model NR1ComplaintChannel {
   id             String   @id @default(uuid()) @db.Uuid
   organizationId String   @unique @map("organization_id")
@@ -2332,6 +2357,9 @@ model NR1TriageGroup {
   id             String   @id @default(uuid()) @db.Uuid
   organizationId String   @unique @map("organization_id") @db.Uuid
   name           String   @default("Comitê de ética")
+  // Prazos (SLA) em dias: confirmar recebimento e concluir a apuração.
+  ackDays        Int      @default(3) @map("ack_days")
+  concludeDays   Int      @default(30) @map("conclude_days")
   createdBy      String?  @map("created_by") @db.Uuid
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
@@ -2345,6 +2373,8 @@ model NR1TriageMember {
   id        String   @id @default(uuid()) @db.Uuid
   groupId   String   @map("group_id") @db.Uuid
   userId    String   @map("user_id") @db.Uuid
+  // coordinator | investigator | observer
+  role      String   @default("coordinator")
   createdAt DateTime @default(now()) @map("created_at")
 
   group NR1TriageGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
@@ -2366,6 +2396,46 @@ model NR1Complaint {
   respondentIp   String?            @map("respondent_ip")
   createdAt      DateTime           @default(now()) @map("created_at")
   updatedAt      DateTime           @default(now()) @updatedAt @map("updated_at")
+
+  // Protocolo para o denunciante acompanhar sem se identificar. A chave
+  // é mostrada uma única vez e só o hash fica guardado.
+  protocol       String?   @unique
+  accessKeyHash  String?   @map("access_key_hash")
+  // Quando
+  occurredAt     DateTime? @map("occurred_at")
+  occurredPeriod String?   @map("occurred_period")
+  ongoing        Boolean?
+  // Onde
+  branchId       String?   @map("branch_id") @db.Uuid
+  areaId         String?   @map("area_id") @db.Uuid
+  locationType   String?   @map("location_type")
+  locationDetail String?   @map("location_detail")
+  // Quem: [{ name, role, relation, userId? }]
+  accused        Json      @default("[]")
+  affected       String?
+  affectedDetail String?   @map("affected_detail")
+  hasWitnesses   Boolean?  @map("has_witnesses")
+  witnesses      String?
+  reportedBefore Boolean?  @map("reported_before")
+  reportedBeforeDetail String? @map("reported_before_detail")
+  urgent         Boolean   @default(false)
+  // Identificação opcional — o padrão é anônimo.
+  identified     Boolean   @default(false)
+  reporterName   String?   @map("reporter_name")
+  reporterContact String?  @map("reporter_contact")
+  // Gestão do caso
+  severity       String?
+  outcome        String?
+  conclusion     String?
+  receivedAt     DateTime? @map("received_at")
+  concludedAt    DateTime? @map("concluded_at")
+  ackDueAt       DateTime? @map("ack_due_at")
+  // Membros do comitê impedidos de ver o caso (envolvidos/conflito).
+  impededUserIds String[]  @default([]) @map("impeded_user_ids") @db.Uuid
+  attachments    Json      @default("[]")
+  lastReporterActivityAt DateTime? @map("last_reporter_activity_at")
+
+  messages NR1ComplaintMessage[]
 
   @@index([organizationId])
   @@index([organizationId, status])
