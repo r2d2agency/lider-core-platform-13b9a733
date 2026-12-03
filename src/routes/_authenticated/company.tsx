@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import { useCurrentOrg } from "@/lib/use-current-org";
+import { PORTAL_ROLES, homeFor, managesACompany } from "@/lib/portal-access";
 import { TenantShell, type TenantNavItem } from "@/components/tenant/TenantShell";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
@@ -52,22 +53,31 @@ const PORTAL_NAV: TenantNavItem[] = [
 function CompanyLayout() {
   const { user } = useAuth();
   const { current, orgs, setOrgId } = useCurrentOrg();
-  const isSuper = user?.roles?.includes("super_admin");
-  // Qualquer membro de um workspace corporativo pode ver o portal da empresa
-  // (inclusive o responsável criado pela solicitação aprovada). Não usamos
-  // `current` aqui porque o switcher prioriza o espaço pessoal quando o
-  // usuário tem os dois ambientes.
-  const isCorporateMember = user?.memberships?.some((m) => m.organization.kind === "corporate") ?? false;
-  const allowed = !!user && (isSuper || isCorporateMember);
+  const navigate = useNavigate();
+  const isSuper = user?.roles?.includes("super_admin") ?? false;
+  // O portal é só de quem gere a empresa (dono/RH). Líderes e colaboradores
+  // vinculados usam o app. Não usamos `current` porque o switcher prioriza o
+  // espaço pessoal quando o usuário tem os dois ambientes.
+  const allowed = !!user && (isSuper || managesACompany(user));
+  // Líder/colaborador que caiu no portal (link antigo, favorito) vai para o
+  // lugar dele: app do líder ou espaço do colaborador.
+  const belongsToApp = !!user && !allowed && (user.memberships?.length ?? 0) > 0;
+
+  useEffect(() => {
+    if (belongsToApp && user) navigate({ to: homeFor(user), replace: true });
+  }, [belongsToApp, user, navigate]);
 
   useEffect(() => {
     if (!allowed) return;
-    // Dentro do portal o workspace ativo é sempre o corporativo.
-    const corporate = orgs.find((o) => o.kind === "corporate");
-    if (corporate && current?.id !== corporate.id) setOrgId(corporate.id);
-  }, [allowed, orgs, current, setOrgId]);
+    // Dentro do portal o workspace ativo é sempre a empresa que a pessoa gere.
+    const managed =
+      user?.memberships?.find(
+        (m) => m.organization.kind === "corporate" && (PORTAL_ROLES as readonly string[]).includes(m.role),
+      )?.organization.id ?? orgs.find((o) => o.kind === "corporate")?.id;
+    if (managed && current?.id !== managed) setOrgId(managed);
+  }, [allowed, user, orgs, current, setOrgId]);
 
-  if (!user) return null;
+  if (!user || belongsToApp) return null;
   if (!allowed) return <NoPortalAccess />;
 
   return (

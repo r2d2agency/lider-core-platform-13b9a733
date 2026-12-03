@@ -53,6 +53,7 @@ import { TeamHealthPill } from "@/components/team/TeamHealthPill";
 import { useCurrentOrg } from "@/lib/use-current-org";
 import { api } from "@/lib/api";
 import { VoiceCapture, type VoiceIntent } from "@/components/voice/VoiceCapture";
+import { isOnlyCollaborator } from "@/lib/portal-access";
 import {
   Dialog,
   DialogContent,
@@ -338,6 +339,12 @@ function AppShell() {
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+
+  // O app atual é o do líder. Quem é só colaborador vai para o espaço dele.
+  const onlyCollaborator = isOnlyCollaborator(user);
+  useEffect(() => {
+    if (onlyCollaborator) navigate({ to: "/colaborador", replace: true });
+  }, [onlyCollaborator, navigate]);
 
   // Detecta a plataforma: no desktop mostramos a versão completa com sidebar.
   useEffect(() => {

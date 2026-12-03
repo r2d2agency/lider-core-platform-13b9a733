@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Eye, EyeOff } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
+import { homeFor } from "@/lib/portal-access";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -39,15 +40,9 @@ function AuthPage() {
 
   useEffect(() => {
     if (user) {
-      // Empresas entram direto no dashboard corporativo; o wizard de líder
-      // pertence ao espaço pessoal, não à corporação.
-      const corporate = user.memberships?.some((m) => m.organization.kind === "corporate");
-      const dest = user.roles?.includes("super_admin")
-        ? "/admin"
-        : corporate
-          ? "/company"
-          : "/app";
-      navigate({ to: dest, replace: true });
+      // Dono/RH da empresa entram no Portal da Empresa; líderes e
+      // colaboradores vinculados à empresa entram no app.
+      navigate({ to: homeFor(user), replace: true });
     }
   }, [user, navigate]);
 

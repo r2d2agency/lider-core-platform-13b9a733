@@ -433,7 +433,7 @@ companyRouter.patch("/:id/profile", async (req, res) => {
 // liderança (apenas contagens — nunca o conteúdo de 1:1s/feedbacks/PDIs).
 // ============================================================
 companyRouter.get("/:id/usage", async (req, res) => {
-  if (!(await assertCompanyAccess(req.userId!, req.params.id))) {
+  if (!(await assertCompanyManageAccess(req.userId!, req.params.id))) {
     return res.status(403).json({ error: "Forbidden" });
   }
   const orgId = req.params.id;
