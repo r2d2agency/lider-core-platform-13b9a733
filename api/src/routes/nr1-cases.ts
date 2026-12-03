@@ -327,9 +327,17 @@ async function gate(req: Request, res: Response, opts: { allowNone?: boolean } =
 nr1CaseRouter.get("/:orgId/nr1-committee/me", async (req, res) => {
   const orgId = req.params.orgId;
   const active = await isNr1Active(orgId);
-  if (!active) return res.json({ active: false, role: null, exec: false });
-  const access = await committeeAccess(req.userId!, orgId);
-  res.json({ active: true, role: access?.role ?? null, exec: access?.exec ?? false });
+  const [access, ownerMembership] = await Promise.all([
+    committeeAccess(req.userId!, orgId),
+    prisma.membership.findFirst({
+      where: { userId: req.userId!, organizationId: orgId, status: "active", role: "franchise_owner" },
+      select: { id: true },
+    }),
+  ]);
+  // Só o dono (ou admin da plataforma) pode desligar o módulo.
+  const owner = !!ownerMembership || !!access?.platform;
+  if (!active) return res.json({ active: false, role: null, exec: access?.exec ?? false, owner });
+  res.json({ active: true, role: access?.role ?? null, exec: access?.exec ?? false, owner });
 });
 
 nr1CaseRouter.get("/:orgId/nr1-committee", async (req, res) => {

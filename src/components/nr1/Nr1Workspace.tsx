@@ -127,9 +127,48 @@ export function Nr1Workspace({
         </div>
       )}
       {current === "riscos" && <RiskWorkspace orgId={orgId} />}
-      {current === "comite" && <CommitteeManager orgId={orgId} />}
+      {current === "comite" && (
+        <div className="space-y-6">
+          <CommitteeManager orgId={orgId} />
+          {me.data.owner && <DeactivateNr1 orgId={orgId} />}
+        </div>
+      )}
       {current === "canal" && <ChannelPanel orgId={orgId} orgName={orgName} canManage={me.data.exec} />}
       {current === "relatorio" && <Nr1Report orgId={orgId} />}
+    </div>
+  );
+}
+
+/** Só o dono desliga a NR-1: tira o canal do ar e o comitê perde o acesso aos casos. */
+function DeactivateNr1({ orgId }: { orgId: string }) {
+  const qc = useQueryClient();
+  const off = useMutation({
+    mutationFn: () => api(`/organization/${orgId}/nr1-activation`, { method: "PUT", body: { active: false } }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["nr1"] });
+      qc.invalidateQueries({ queryKey: ["company", "nr1", orgId] });
+      toast.success("NR-1 desativada");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  return (
+    <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-5">
+      <div className="font-medium text-destructive">Desativar a NR-1</div>
+      <p className="mt-1 max-w-2xl text-xs text-muted-foreground">
+        Só o dono da empresa pode fazer isso. O canal de denúncia sai do ar, quem tem protocolo deixa de acompanhar o caso e o comitê perde o acesso.
+        Os dados ficam guardados e voltam se a NR-1 for reativada.
+      </p>
+      <Button
+        variant="outline"
+        size="sm"
+        className="mt-3 border-destructive/40 text-destructive hover:bg-destructive/10"
+        disabled={off.isPending}
+        onClick={() => {
+          if (window.confirm("Desativar a NR-1? O canal de denúncia sai do ar e o comitê perde o acesso aos casos.")) off.mutate();
+        }}
+      >
+        {off.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />} Desativar NR-1
+      </Button>
     </div>
   );
 }

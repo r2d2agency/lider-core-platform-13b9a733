@@ -185,7 +185,7 @@ export type Committee = {
   me: { role: CommitteeRole; exec: boolean; platform: boolean };
 };
 
-export type CommitteeMe = { active: boolean; role: CommitteeRole | null; exec: boolean };
+export type CommitteeMe = { active: boolean; role: CommitteeRole | null; exec: boolean; owner: boolean };
 
 export const ORG_ROLE_LABEL: Record<string, string> = {
   franchise_owner: "Dono",

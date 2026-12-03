@@ -24,7 +24,9 @@ nr1ActivationRouter.get("/:orgId/nr1-activation", async (req, res) => {
 
 const activationSchema = z.object({ active: z.boolean() });
 
-// Líder solo ativa no próprio espaço; na empresa só RH/dono administra.
+// Líder solo ativa no próprio espaço. Na empresa, dono ou RH ativam, mas só
+// o dono (ou o admin da plataforma) pode desativar: desligar a NR-1 tira o
+// canal de denúncia do ar e o acesso do comitê aos casos.
 nr1ActivationRouter.put("/:orgId/nr1-activation", async (req, res) => {
   const orgId = req.params.orgId;
   if (!(await assertOrgAccess(req.userId!, orgId)))
@@ -38,8 +40,18 @@ nr1ActivationRouter.put("/:orgId/nr1-activation", async (req, res) => {
   });
   if (!org) return res.status(404).json({ error: "Organização não encontrada" });
   const isSoloOwner = org.kind === "personal";
-  if (!parsed.data.active && !isSoloOwner && !(await isOrgExec(req.userId!, orgId)) && !(await isSuperUser(req.userId!)))
-    return res.status(403).json({ error: "Somente RH/dono pode desativar o NR-1 na empresa." });
+  if (!isSoloOwner && !(await isSuperUser(req.userId!))) {
+    if (parsed.data.active) {
+      if (!(await isOrgExec(req.userId!, orgId)))
+        return res.status(403).json({ error: "Somente o dono ou o RH podem ativar a NR-1 na empresa." });
+    } else {
+      const owner = await prisma.membership.findFirst({
+        where: { userId: req.userId!, organizationId: orgId, status: "active", role: "franchise_owner" },
+        select: { id: true },
+      });
+      if (!owner) return res.status(403).json({ error: "Somente o dono da empresa pode desativar a NR-1." });
+    }
+  }
 
   const activation = await prisma.nR1Activation.upsert({
     where: { organizationId: orgId },
