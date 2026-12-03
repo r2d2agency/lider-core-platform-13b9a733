@@ -8,6 +8,15 @@ import { recordAudit } from "../lib/audit.js";
 export const companyRouter = Router();
 companyRouter.use(requireAuth);
 
+/**
+ * Empresa pode gerir sua própria estrutura. O cadastro aprovado cria o
+ * responsável com role `leader`, então ele precisa ter acesso de gestão
+ * junto com RH/dono/franquia.
+ */
+async function assertCompanyManageAccess(userId: string, orgId: string) {
+  return assertCompanyAccess(userId, orgId, ["franchise_owner", "hr_admin", "leader"]);
+}
+
 async function assertCompanyAccess(userId: string, orgId: string, roles?: string[]) {
   const isSuper = await prisma.userRole.findFirst({
     where: { userId, role: { in: ["super_admin", "neo_admin"] } },
@@ -63,7 +72,7 @@ const memberSchema = z.object({
 });
 
 companyRouter.post("/:id/members", async (req, res) => {
-  if (!(await assertCompanyAccess(req.userId!, req.params.id, ["franchise_owner", "hr_admin"]))) {
+  if (!(await assertCompanyManageAccess(req.userId!, req.params.id))) {
     return res.status(403).json({ error: "Forbidden" });
   }
   const parsed = memberSchema.safeParse(req.body);
@@ -120,7 +129,7 @@ companyRouter.post("/:id/members", async (req, res) => {
 });
 
 companyRouter.delete("/:id/members/:userId", async (req, res) => {
-  if (!(await assertCompanyAccess(req.userId!, req.params.id, ["franchise_owner", "hr_admin"]))) {
+  if (!(await assertCompanyManageAccess(req.userId!, req.params.id))) {
     return res.status(403).json({ error: "Forbidden" });
   }
   // Arquivar em vez de apagar: o histórico do líder (LeaderProfile, PDIs,
@@ -136,7 +145,7 @@ companyRouter.delete("/:id/members/:userId", async (req, res) => {
 // Visão inicial do admin corporativo: estrutura, papéis e líderes ativos.
 companyRouter.get("/:id/admin/overview", async (req, res) => {
   const orgId = req.params.id;
-  if (!(await assertCompanyAccess(req.userId!, orgId, ["franchise_owner", "hr_admin"]))) {
+  if (!(await assertCompanyAccess(req.userId!, orgId))) {
     return res.status(403).json({ error: "Forbidden" });
   }
   const [org, branches, areas, teams, roles, members, briefings] = await Promise.all([
@@ -506,14 +515,14 @@ const roleSchema = z.object({
 });
 
 companyRouter.post("/:id/branches", async (req, res) => {
-  if (!(await assertCompanyAccess(req.userId!, req.params.id, ["franchise_owner", "hr_admin"]))) return res.status(403).json({ error: "Forbidden" });
+  if (!(await assertCompanyManageAccess(req.userId!, req.params.id))) return res.status(403).json({ error: "Forbidden" });
   const p = branchSchema.safeParse(req.body);
   if (!p.success) return res.status(400).json({ error: p.error.flatten() });
   const b = await prisma.branch.create({ data: { ...p.data, organizationId: req.params.id } });
   res.status(201).json(b);
 });
 companyRouter.patch("/:id/branches/:branchId", async (req, res) => {
-  if (!(await assertCompanyAccess(req.userId!, req.params.id, ["franchise_owner", "hr_admin"]))) return res.status(403).json({ error: "Forbidden" });
+  if (!(await assertCompanyManageAccess(req.userId!, req.params.id))) return res.status(403).json({ error: "Forbidden" });
   const p = branchSchema.partial().safeParse(req.body);
   if (!p.success) return res.status(400).json({ error: p.error.flatten() });
   const b = await prisma.branch.updateMany({ where: { id: req.params.branchId, organizationId: req.params.id }, data: p.data });
@@ -521,14 +530,14 @@ companyRouter.patch("/:id/branches/:branchId", async (req, res) => {
 });
 
 companyRouter.post("/:id/areas", async (req, res) => {
-  if (!(await assertCompanyAccess(req.userId!, req.params.id, ["franchise_owner", "hr_admin"]))) return res.status(403).json({ error: "Forbidden" });
+  if (!(await assertCompanyManageAccess(req.userId!, req.params.id))) return res.status(403).json({ error: "Forbidden" });
   const p = areaSchema.safeParse(req.body);
   if (!p.success) return res.status(400).json({ error: p.error.flatten() });
   const a = await prisma.area.create({ data: { ...p.data, organizationId: req.params.id } });
   res.status(201).json(a);
 });
 companyRouter.patch("/:id/areas/:areaId", async (req, res) => {
-  if (!(await assertCompanyAccess(req.userId!, req.params.id, ["franchise_owner", "hr_admin"]))) return res.status(403).json({ error: "Forbidden" });
+  if (!(await assertCompanyManageAccess(req.userId!, req.params.id))) return res.status(403).json({ error: "Forbidden" });
   const p = areaSchema.partial().safeParse(req.body);
   if (!p.success) return res.status(400).json({ error: p.error.flatten() });
   const a = await prisma.area.updateMany({ where: { id: req.params.areaId, organizationId: req.params.id }, data: p.data });
@@ -536,7 +545,7 @@ companyRouter.patch("/:id/areas/:areaId", async (req, res) => {
 });
 
 companyRouter.post("/:id/teams", async (req, res) => {
-  if (!(await assertCompanyAccess(req.userId!, req.params.id, ["franchise_owner", "hr_admin"]))) return res.status(403).json({ error: "Forbidden" });
+  if (!(await assertCompanyManageAccess(req.userId!, req.params.id))) return res.status(403).json({ error: "Forbidden" });
   const p = teamSchema.safeParse(req.body);
   if (!p.success) return res.status(400).json({ error: p.error.flatten() });
   const team = await prisma.team.create({
@@ -553,7 +562,7 @@ companyRouter.post("/:id/teams", async (req, res) => {
   res.status(201).json(team);
 });
 companyRouter.patch("/:id/teams/:teamId", async (req, res) => {
-  if (!(await assertCompanyAccess(req.userId!, req.params.id, ["franchise_owner", "hr_admin"]))) return res.status(403).json({ error: "Forbidden" });
+  if (!(await assertCompanyManageAccess(req.userId!, req.params.id))) return res.status(403).json({ error: "Forbidden" });
   const p = teamSchema.partial().safeParse(req.body);
   if (!p.success) return res.status(400).json({ error: p.error.flatten() });
   const data: Record<string, unknown> = {};
@@ -568,7 +577,7 @@ companyRouter.patch("/:id/teams/:teamId", async (req, res) => {
 });
 
 companyRouter.post("/:id/roles", async (req, res) => {
-  if (!(await assertCompanyAccess(req.userId!, req.params.id, ["franchise_owner", "hr_admin"]))) return res.status(403).json({ error: "Forbidden" });
+  if (!(await assertCompanyManageAccess(req.userId!, req.params.id))) return res.status(403).json({ error: "Forbidden" });
   const p = roleSchema.safeParse(req.body);
   if (!p.success) return res.status(400).json({ error: p.error.flatten() });
   const role = await prisma.orgRole.create({ data: { ...p.data, organizationId: req.params.id, createdBy: req.userId! } });
@@ -584,7 +593,7 @@ const assignSchema = z.object({
   roleIds: z.array(z.string().uuid()).default([]),
 });
 companyRouter.post("/:id/members/:userId/assignment", async (req, res) => {
-  if (!(await assertCompanyAccess(req.userId!, req.params.id, ["franchise_owner", "hr_admin"]))) return res.status(403).json({ error: "Forbidden" });
+  if (!(await assertCompanyManageAccess(req.userId!, req.params.id))) return res.status(403).json({ error: "Forbidden" });
   const p = assignSchema.safeParse({ ...req.body, userId: req.params.userId });
   if (!p.success) return res.status(400).json({ error: p.error.flatten() });
   const m = await prisma.membership.findFirst({ where: { organizationId: req.params.id, userId: req.params.userId, status: "active" } });
