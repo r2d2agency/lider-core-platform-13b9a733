@@ -493,7 +493,7 @@ const areaSchema = z.object({
 });
 const teamSchema = z.object({
   name: z.string().min(1),
-  areaId: z.string().uuid().optional().nullable(),
+  areaId: z.string().uuid({ message: "Área é obrigatória" }),
   mission: z.string().optional().nullable(),
   objectives: z.string().optional().nullable(),
   responsibleUserId: z.string().uuid().optional().nullable(),
@@ -539,14 +539,31 @@ companyRouter.post("/:id/teams", async (req, res) => {
   if (!(await assertCompanyAccess(req.userId!, req.params.id, ["franchise_owner", "hr_admin"]))) return res.status(403).json({ error: "Forbidden" });
   const p = teamSchema.safeParse(req.body);
   if (!p.success) return res.status(400).json({ error: p.error.flatten() });
-  const team = await prisma.team.create({ data: { ...p.data, organizationId: req.params.id } });
+  const team = await prisma.team.create({
+    data: {
+      organizationId: req.params.id,
+      name: p.data.name,
+      areaId: p.data.areaId,
+      ...(p.data.mission ? { mission: p.data.mission } : {}),
+      ...(p.data.objectives ? { objectives: p.data.objectives } : {}),
+      ...(p.data.responsibleUserId ? { responsibleUserId: p.data.responsibleUserId } : {}),
+      active: p.data.active,
+    },
+  });
   res.status(201).json(team);
 });
 companyRouter.patch("/:id/teams/:teamId", async (req, res) => {
   if (!(await assertCompanyAccess(req.userId!, req.params.id, ["franchise_owner", "hr_admin"]))) return res.status(403).json({ error: "Forbidden" });
   const p = teamSchema.partial().safeParse(req.body);
   if (!p.success) return res.status(400).json({ error: p.error.flatten() });
-  const t = await prisma.team.updateMany({ where: { id: req.params.teamId, organizationId: req.params.id }, data: p.data });
+  const data: Record<string, unknown> = {};
+  if (p.data.name !== undefined) data.name = p.data.name;
+  if (p.data.active !== undefined) data.active = p.data.active;
+  if (p.data.mission !== undefined) data.mission = p.data.mission;
+  if (p.data.objectives !== undefined) data.objectives = p.data.objectives;
+  if (p.data.responsibleUserId !== undefined) data.responsibleUserId = p.data.responsibleUserId;
+  if (p.data.areaId) data.areaId = p.data.areaId;
+  const t = await prisma.team.updateMany({ where: { id: req.params.teamId, organizationId: req.params.id }, data });
   res.json({ ok: t.count > 0 });
 });
 
