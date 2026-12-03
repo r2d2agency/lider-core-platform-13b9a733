@@ -78,6 +78,7 @@ import { Route as AuthenticatedCompanyAdminRouteImport } from './routes/_authent
 import { Route as AuthenticatedCompanyBillingRouteImport } from './routes/_authenticated/company.billing'
 import { Route as AuthenticatedCompanyCultureRouteImport } from './routes/_authenticated/company.culture'
 import { Route as AuthenticatedCompanyGoalsRouteImport } from './routes/_authenticated/company.goals'
+import { Route as AuthenticatedCompanyImportRouteImport } from './routes/_authenticated/company.import'
 import { Route as AuthenticatedCompanyLeadersRouteImport } from './routes/_authenticated/company.leaders'
 import { Route as AuthenticatedCompanyLeadershipRouteImport } from './routes/_authenticated/company.leadership'
 import { Route as AuthenticatedCompanyMembersRouteImport } from './routes/_authenticated/company.members'
@@ -505,6 +506,12 @@ const AuthenticatedCompanyGoalsRoute =
     path: '/goals',
     getParentRoute: () => AuthenticatedCompanyRoute,
   } as any)
+const AuthenticatedCompanyImportRoute =
+  AuthenticatedCompanyImportRouteImport.update({
+    id: '/import',
+    path: '/import',
+    getParentRoute: () => AuthenticatedCompanyRoute,
+  } as any)
 const AuthenticatedCompanyLeadersRoute =
   AuthenticatedCompanyLeadersRouteImport.update({
     id: '/leaders',
@@ -847,6 +854,7 @@ export interface FileRoutesByFullPath {
   '/company/billing': typeof AuthenticatedCompanyBillingRoute
   '/company/culture': typeof AuthenticatedCompanyCultureRoute
   '/company/goals': typeof AuthenticatedCompanyGoalsRoute
+  '/company/import': typeof AuthenticatedCompanyImportRoute
   '/company/leaders': typeof AuthenticatedCompanyLeadersRoute
   '/company/leadership': typeof AuthenticatedCompanyLeadershipRoute
   '/company/members': typeof AuthenticatedCompanyMembersRoute
@@ -956,6 +964,7 @@ export interface FileRoutesByTo {
   '/company/billing': typeof AuthenticatedCompanyBillingRoute
   '/company/culture': typeof AuthenticatedCompanyCultureRoute
   '/company/goals': typeof AuthenticatedCompanyGoalsRoute
+  '/company/import': typeof AuthenticatedCompanyImportRoute
   '/company/leaders': typeof AuthenticatedCompanyLeadersRoute
   '/company/leadership': typeof AuthenticatedCompanyLeadershipRoute
   '/company/members': typeof AuthenticatedCompanyMembersRoute
@@ -1072,6 +1081,7 @@ export interface FileRoutesById {
   '/_authenticated/company/billing': typeof AuthenticatedCompanyBillingRoute
   '/_authenticated/company/culture': typeof AuthenticatedCompanyCultureRoute
   '/_authenticated/company/goals': typeof AuthenticatedCompanyGoalsRoute
+  '/_authenticated/company/import': typeof AuthenticatedCompanyImportRoute
   '/_authenticated/company/leaders': typeof AuthenticatedCompanyLeadersRoute
   '/_authenticated/company/leadership': typeof AuthenticatedCompanyLeadershipRoute
   '/_authenticated/company/members': typeof AuthenticatedCompanyMembersRoute
@@ -1190,6 +1200,7 @@ export interface FileRouteTypes {
     | '/company/billing'
     | '/company/culture'
     | '/company/goals'
+    | '/company/import'
     | '/company/leaders'
     | '/company/leadership'
     | '/company/members'
@@ -1299,6 +1310,7 @@ export interface FileRouteTypes {
     | '/company/billing'
     | '/company/culture'
     | '/company/goals'
+    | '/company/import'
     | '/company/leaders'
     | '/company/leadership'
     | '/company/members'
@@ -1414,6 +1426,7 @@ export interface FileRouteTypes {
     | '/_authenticated/company/billing'
     | '/_authenticated/company/culture'
     | '/_authenticated/company/goals'
+    | '/_authenticated/company/import'
     | '/_authenticated/company/leaders'
     | '/_authenticated/company/leadership'
     | '/_authenticated/company/members'
@@ -1958,6 +1971,13 @@ declare module '@tanstack/react-router' {
       path: '/goals'
       fullPath: '/company/goals'
       preLoaderRoute: typeof AuthenticatedCompanyGoalsRouteImport
+      parentRoute: typeof AuthenticatedCompanyRoute
+    }
+    '/_authenticated/company/import': {
+      id: '/_authenticated/company/import'
+      path: '/import'
+      fullPath: '/company/import'
+      preLoaderRoute: typeof AuthenticatedCompanyImportRouteImport
       parentRoute: typeof AuthenticatedCompanyRoute
     }
     '/_authenticated/company/leaders': {
@@ -2578,6 +2598,7 @@ interface AuthenticatedCompanyRouteChildren {
   AuthenticatedCompanyBillingRoute: typeof AuthenticatedCompanyBillingRoute
   AuthenticatedCompanyCultureRoute: typeof AuthenticatedCompanyCultureRoute
   AuthenticatedCompanyGoalsRoute: typeof AuthenticatedCompanyGoalsRoute
+  AuthenticatedCompanyImportRoute: typeof AuthenticatedCompanyImportRoute
   AuthenticatedCompanyLeadersRoute: typeof AuthenticatedCompanyLeadersRoute
   AuthenticatedCompanyLeadershipRoute: typeof AuthenticatedCompanyLeadershipRoute
   AuthenticatedCompanyMembersRoute: typeof AuthenticatedCompanyMembersRoute
@@ -2594,6 +2615,7 @@ const AuthenticatedCompanyRouteChildren: AuthenticatedCompanyRouteChildren = {
   AuthenticatedCompanyBillingRoute: AuthenticatedCompanyBillingRoute,
   AuthenticatedCompanyCultureRoute: AuthenticatedCompanyCultureRoute,
   AuthenticatedCompanyGoalsRoute: AuthenticatedCompanyGoalsRoute,
+  AuthenticatedCompanyImportRoute: AuthenticatedCompanyImportRoute,
   AuthenticatedCompanyLeadersRoute: AuthenticatedCompanyLeadersRoute,
   AuthenticatedCompanyLeadershipRoute: AuthenticatedCompanyLeadershipRoute,
   AuthenticatedCompanyMembersRoute: AuthenticatedCompanyMembersRoute,

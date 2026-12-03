@@ -1,9 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useCurrentOrg } from "@/lib/use-current-org";
 import { TenantPageHeader } from "@/components/tenant/TenantShell";
-import { Building2, Users, User } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Building2, Users, User, FileSpreadsheet } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/company/org-chart")({
   component: CompanyOrgChartPage,
@@ -19,6 +20,8 @@ type Overview = {
   }>;
 };
 
+const NO_BRANCH = "__no_branch__";
+
 function CompanyOrgChartPage() {
   const { current: org } = useCurrentOrg();
   const q = useQuery({
@@ -29,6 +32,12 @@ function CompanyOrgChartPage() {
 
   if (!org) return null;
   const d = q.data;
+  // Áreas sem filial (ex.: importadas sem a coluna filial) aparecem num grupo próprio.
+  const hasOrphanAreas = (d?.areas ?? []).some((a) => !a.branchId);
+  const groups = [
+    ...(d?.branches ?? []),
+    ...(hasOrphanAreas ? [{ id: NO_BRANCH, name: "Sem filial", active: true }] : []),
+  ];
 
   return (
     <>
@@ -36,11 +45,18 @@ function CompanyOrgChartPage() {
         eyebrow="Empresa"
         title="Organograma"
         description="Visualização hierárquica: filiais, áreas, equipes e pessoas."
+        action={
+          <Button asChild size="sm" variant="outline">
+            <Link to="/company/import">
+              <FileSpreadsheet className="mr-1 h-3.5 w-3.5" /> Importar planilha
+            </Link>
+          </Button>
+        }
       />
       {q.isLoading && <p className="text-sm text-muted-foreground">Carregando estrutura…</p>}
       <div className="space-y-4">
-        {(d?.branches ?? []).map((b) => {
-          const areas = (d?.areas ?? []).filter((a) => a.branchId === b.id);
+        {groups.map((b) => {
+          const areas = (d?.areas ?? []).filter((a) => (b.id === NO_BRANCH ? !a.branchId : a.branchId === b.id));
           return (
             <div key={b.id} className="rounded-2xl border border-border bg-card p-4">
               <div className="flex items-center gap-2 font-medium"><Building2 className="h-4 w-4 text-muted-foreground" /> {b.name}</div>
@@ -77,9 +93,13 @@ function CompanyOrgChartPage() {
             </div>
           );
         })}
-        {!q.isLoading && (d?.branches?.length ?? 0) === 0 && (
+        {!q.isLoading && groups.length === 0 && (
           <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-            Nenhuma filial cadastrada. Configure a estrutura em <strong>Estrutura</strong>.
+            Nenhuma filial cadastrada. Configure a estrutura em <strong>Estrutura</strong> ou{" "}
+            <Link to="/company/import" className="font-medium text-primary underline-offset-2 hover:underline">
+              importe uma planilha
+            </Link>
+            .
           </div>
         )}
       </div>

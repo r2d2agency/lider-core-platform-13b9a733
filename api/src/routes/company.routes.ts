@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "../prisma.js";
 import { requireAuth } from "../auth.js";
 import { recordAudit } from "../lib/audit.js";
+import { registerCompanyImport } from "./company-import.js";
 
 export const companyRouter = Router();
 companyRouter.use(requireAuth);
@@ -835,3 +836,6 @@ companyRouter.get("/:id/privacy-audit", async (req, res) => {
     note: "Empresa nunca acessa conteúdo bruto de feedbacks, 1:1s ou assessments. Apenas sinais agregados e score.",
   });
 });
+
+// Importação de estrutura e pessoas por planilha (Portal da Empresa).
+registerCompanyImport(companyRouter, assertCompanyManageAccess);
