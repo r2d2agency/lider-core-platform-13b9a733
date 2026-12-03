@@ -68,9 +68,9 @@ function CorporateAdminPage() {
   return (
     <>
       <TenantPageHeader
-        eyebrow="Admin corporativo"
-        title="Regras da empresa"
-        description="Estrutura, cultura, metas corporativas e acesso dos líderes."
+        eyebrow="Estrutura"
+        title="Estrutura da empresa"
+        description="Filiais, áreas, equipes e cargos da organização."
         action={
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
