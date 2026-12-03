@@ -7,6 +7,7 @@ import { GlobalSearch } from "@/components/admin/GlobalSearch";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { PageHelp } from "@/components/help/PageHelp";
 import {
   LogOut,
   LayoutDashboard,
@@ -242,6 +243,7 @@ export function AdminShell() {
             >
               <Search className="h-3.5 w-3.5" /> Buscar <kbd className="rounded border neo-hairline px-1 text-[10px]">⌘K</kbd>
             </button>
+            <PageHelp helpCenter="/admin/help" className="border-[color:var(--neo-hairline,var(--border))] bg-white" />
             <Link
               to="/admin/registration-requests"
               className="relative rounded-xl border neo-hairline bg-white p-2 shadow-sm"

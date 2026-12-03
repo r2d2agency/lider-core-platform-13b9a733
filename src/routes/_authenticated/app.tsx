@@ -48,6 +48,7 @@ import {
 import { toast } from "sonner";
 import { Logo } from "@/components/brand/Logo";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { PageHelp } from "@/components/help/PageHelp";
 import { OrgSwitcher } from "@/components/OrgSwitcher";
 import { LeaderOnboarding } from "@/components/onboarding/LeaderOnboarding";
 import { TeamHealthPill } from "@/components/team/TeamHealthPill";
@@ -667,6 +668,7 @@ function AppShell() {
             )}
             <OrgSwitcher className="hidden max-w-[190px] lg:block" />
             <TeamHealthPill orgId={orgId} />
+            <PageHelp helpCenter="/app/help" className="h-9 w-9 rounded-full" />
             <NotificationBell />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

@@ -8,6 +8,7 @@ import { ArrowLeftRight, LogOut, Menu, Moon, Sun, X, type LucideIcon } from "luc
 import { useAppearance } from "@/lib/appearance-context";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { OrgSwitcher } from "@/components/OrgSwitcher";
+import { PageHelp } from "@/components/help/PageHelp";
 
 export type TenantNavItem = { to: string; label: string; icon: LucideIcon; group?: string };
 
@@ -161,6 +162,7 @@ export function TenantShell({
             >
               {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
+            <PageHelp />
             <NotificationBell variant="tenant" />
           </header>
           <div className="mx-auto max-w-7xl px-4 py-8 md:px-8 md:py-10">
