@@ -238,15 +238,19 @@ export async function extractDocumentText({
   filename,
   mimeType,
   base64,
+  instruction: customInstruction,
 }: {
   filename: string;
   mimeType: string;
   base64: string;
+  /** Pedido de extração; o padrão foca em atividades e rotinas do cargo. */
+  instruction?: string;
 }): Promise<string> {
   const plain = /^text\//i.test(mimeType) || /\.(txt|md|csv|json)$/i.test(filename);
   if (plain) return Buffer.from(base64, "base64").toString("utf8").slice(0, 20000);
 
   const instruction =
+    customInstruction ??
     "Extraia em texto corrido, em português do Brasil, tudo o que este documento descreve sobre as atividades, responsabilidades e rotinas de trabalho da pessoa. Não invente nada. Responda apenas com o conteúdo extraído.";
 
   const cfg = await loadAIConfig();

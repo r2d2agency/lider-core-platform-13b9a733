@@ -55,6 +55,7 @@ type Template = {
   title: string;
   intro: string | null;
   isSystem: boolean;
+  source?: string | null;
   questions: unknown[];
 };
 
@@ -806,6 +807,11 @@ function NewSendDialog({
                     {KIND_LABEL[t.kind]}
                   </span>
                   {t.title}
+                  {t.source === "neo" && (
+                    <span className="ml-2 rounded bg-violet-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-widest text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
+                      Neo
+                    </span>
+                  )}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -839,6 +845,12 @@ function NewSendDialog({
               ))}
             </SelectContent>
           </Select>
+          {team.length === 0 && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              Nenhum liderado vinculado a você ainda. Na empresa, quem monta sua equipe é o RH no Portal da Empresa (área, equipe ou líder
+              direto de cada pessoa). Enquanto isso, preencha nome e WhatsApp abaixo.
+            </p>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-3">

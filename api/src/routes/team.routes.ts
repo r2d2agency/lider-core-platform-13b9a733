@@ -54,7 +54,8 @@ teamRouter.param("orgId", async (req, res, next, orgId) => {
 
 /**
  * Em empresa, a equipe do líder é definida pela empresa (Portal da Empresa):
- * as pessoas das equipes que ele lidera e quem tem ele como líder direto.
+ * as pessoas das equipes que ele lidera, das áreas que ele gerencia e quem
+ * tem ele como líder direto.
  * Retorna null quando não há restrição (espaço pessoal, dono/RH, super admin).
  */
 async function leaderScope(userId: string, orgId: string): Promise<Set<string> | null> {
@@ -65,10 +66,21 @@ async function leaderScope(userId: string, orgId: string): Promise<Set<string> |
     where: { userId, organizationId: orgId, status: "active" },
     select: { id: true },
   });
+  // Áreas que a empresa colocou sob a gestão dele: todo mundo da área (e das
+  // equipes da área) entra na equipe dele.
+  const areas = await prisma.area.findMany({
+    where: { organizationId: orgId, managerUserId: userId },
+    select: { id: true },
+  });
+  const areaIds = areas.map((a) => a.id);
   const teams = await prisma.team.findMany({
     where: {
       organizationId: orgId,
-      OR: [{ responsibleUserId: userId }, ...(me ? [{ leaderMembershipId: me.id }] : [])],
+      OR: [
+        { responsibleUserId: userId },
+        ...(me ? [{ leaderMembershipId: me.id }] : []),
+        ...(areaIds.length ? [{ areaId: { in: areaIds } }] : []),
+      ],
     },
     select: { id: true },
   });
@@ -77,7 +89,11 @@ async function leaderScope(userId: string, orgId: string): Promise<Set<string> |
       organizationId: orgId,
       status: "active",
       userId: { not: userId },
-      OR: [{ directLeaderId: userId }, ...(teams.length ? [{ teamId: { in: teams.map((t) => t.id) } }] : [])],
+      OR: [
+        { directLeaderId: userId },
+        ...(teams.length ? [{ teamId: { in: teams.map((t) => t.id) } }] : []),
+        ...(areaIds.length ? [{ areaId: { in: areaIds } }] : []),
+      ],
     },
     select: { id: true },
   });

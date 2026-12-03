@@ -7,6 +7,7 @@ import fs from "node:fs";
 import crypto from "node:crypto";
 import { prisma } from "../prisma.js";
 import { requireAuth, requireRoles } from "../auth.js";
+import { registerAdminPulses } from "./admin-pulses.js";
 import { env } from "../env.js";
 
 export const adminRouter = Router();
@@ -962,3 +963,6 @@ adminRouter.get("/audit-log", async (_req, res) => {
   });
   res.json(logs);
 });
+
+// Pulsos publicados pela Neo para empresas e líderes: ./admin-pulses.ts
+registerAdminPulses(adminRouter);

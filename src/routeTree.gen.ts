@@ -43,6 +43,7 @@ import { Route as AuthenticatedAdminOnboardingRouteImport } from './routes/_auth
 import { Route as AuthenticatedAdminOrganizationsRouteImport } from './routes/_authenticated/admin.organizations'
 import { Route as AuthenticatedAdminPermissionsRouteImport } from './routes/_authenticated/admin.permissions'
 import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin.plans'
+import { Route as AuthenticatedAdminPulsesRouteImport } from './routes/_authenticated/admin.pulses'
 import { Route as AuthenticatedAdminRegistrationRequestsRouteImport } from './routes/_authenticated/admin.registration-requests'
 import { Route as AuthenticatedAdminRoadmapRouteImport } from './routes/_authenticated/admin.roadmap'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
@@ -80,6 +81,7 @@ import { Route as AuthenticatedCompanyAccessRouteImport } from './routes/_authen
 import { Route as AuthenticatedCompanyAdminRouteImport } from './routes/_authenticated/company.admin'
 import { Route as AuthenticatedCompanyBillingRouteImport } from './routes/_authenticated/company.billing'
 import { Route as AuthenticatedCompanyCultureRouteImport } from './routes/_authenticated/company.culture'
+import { Route as AuthenticatedCompanyDocumentsRouteImport } from './routes/_authenticated/company.documents'
 import { Route as AuthenticatedCompanyGoalsRouteImport } from './routes/_authenticated/company.goals'
 import { Route as AuthenticatedCompanyImportRouteImport } from './routes/_authenticated/company.import'
 import { Route as AuthenticatedCompanyLeadersRouteImport } from './routes/_authenticated/company.leaders'
@@ -315,6 +317,12 @@ const AuthenticatedAdminPlansRoute = AuthenticatedAdminPlansRouteImport.update({
   path: '/plans',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminPulsesRoute =
+  AuthenticatedAdminPulsesRouteImport.update({
+    id: '/pulses',
+    path: '/pulses',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminRegistrationRequestsRoute =
   AuthenticatedAdminRegistrationRequestsRouteImport.update({
     id: '/registration-requests',
@@ -520,6 +528,12 @@ const AuthenticatedCompanyCultureRoute =
   AuthenticatedCompanyCultureRouteImport.update({
     id: '/culture',
     path: '/culture',
+    getParentRoute: () => AuthenticatedCompanyRoute,
+  } as any)
+const AuthenticatedCompanyDocumentsRoute =
+  AuthenticatedCompanyDocumentsRouteImport.update({
+    id: '/documents',
+    path: '/documents',
     getParentRoute: () => AuthenticatedCompanyRoute,
   } as any)
 const AuthenticatedCompanyGoalsRoute =
@@ -855,6 +869,7 @@ export interface FileRoutesByFullPath {
   '/admin/organizations': typeof AuthenticatedAdminOrganizationsRoute
   '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/admin/pulses': typeof AuthenticatedAdminPulsesRoute
   '/admin/registration-requests': typeof AuthenticatedAdminRegistrationRequestsRoute
   '/admin/roadmap': typeof AuthenticatedAdminRoadmapRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
@@ -890,6 +905,7 @@ export interface FileRoutesByFullPath {
   '/company/admin': typeof AuthenticatedCompanyAdminRoute
   '/company/billing': typeof AuthenticatedCompanyBillingRoute
   '/company/culture': typeof AuthenticatedCompanyCultureRoute
+  '/company/documents': typeof AuthenticatedCompanyDocumentsRoute
   '/company/goals': typeof AuthenticatedCompanyGoalsRoute
   '/company/import': typeof AuthenticatedCompanyImportRoute
   '/company/leaders': typeof AuthenticatedCompanyLeadersRoute
@@ -973,6 +989,7 @@ export interface FileRoutesByTo {
   '/admin/organizations': typeof AuthenticatedAdminOrganizationsRoute
   '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/admin/pulses': typeof AuthenticatedAdminPulsesRoute
   '/admin/registration-requests': typeof AuthenticatedAdminRegistrationRequestsRoute
   '/admin/roadmap': typeof AuthenticatedAdminRoadmapRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
@@ -1005,6 +1022,7 @@ export interface FileRoutesByTo {
   '/company/admin': typeof AuthenticatedCompanyAdminRoute
   '/company/billing': typeof AuthenticatedCompanyBillingRoute
   '/company/culture': typeof AuthenticatedCompanyCultureRoute
+  '/company/documents': typeof AuthenticatedCompanyDocumentsRoute
   '/company/goals': typeof AuthenticatedCompanyGoalsRoute
   '/company/import': typeof AuthenticatedCompanyImportRoute
   '/company/leaders': typeof AuthenticatedCompanyLeadersRoute
@@ -1092,6 +1110,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/organizations': typeof AuthenticatedAdminOrganizationsRoute
   '/_authenticated/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/_authenticated/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/_authenticated/admin/pulses': typeof AuthenticatedAdminPulsesRoute
   '/_authenticated/admin/registration-requests': typeof AuthenticatedAdminRegistrationRequestsRoute
   '/_authenticated/admin/roadmap': typeof AuthenticatedAdminRoadmapRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
@@ -1127,6 +1146,7 @@ export interface FileRoutesById {
   '/_authenticated/company/admin': typeof AuthenticatedCompanyAdminRoute
   '/_authenticated/company/billing': typeof AuthenticatedCompanyBillingRoute
   '/_authenticated/company/culture': typeof AuthenticatedCompanyCultureRoute
+  '/_authenticated/company/documents': typeof AuthenticatedCompanyDocumentsRoute
   '/_authenticated/company/goals': typeof AuthenticatedCompanyGoalsRoute
   '/_authenticated/company/import': typeof AuthenticatedCompanyImportRoute
   '/_authenticated/company/leaders': typeof AuthenticatedCompanyLeadersRoute
@@ -1216,6 +1236,7 @@ export interface FileRouteTypes {
     | '/admin/organizations'
     | '/admin/permissions'
     | '/admin/plans'
+    | '/admin/pulses'
     | '/admin/registration-requests'
     | '/admin/roadmap'
     | '/admin/settings'
@@ -1251,6 +1272,7 @@ export interface FileRouteTypes {
     | '/company/admin'
     | '/company/billing'
     | '/company/culture'
+    | '/company/documents'
     | '/company/goals'
     | '/company/import'
     | '/company/leaders'
@@ -1334,6 +1356,7 @@ export interface FileRouteTypes {
     | '/admin/organizations'
     | '/admin/permissions'
     | '/admin/plans'
+    | '/admin/pulses'
     | '/admin/registration-requests'
     | '/admin/roadmap'
     | '/admin/settings'
@@ -1366,6 +1389,7 @@ export interface FileRouteTypes {
     | '/company/admin'
     | '/company/billing'
     | '/company/culture'
+    | '/company/documents'
     | '/company/goals'
     | '/company/import'
     | '/company/leaders'
@@ -1452,6 +1476,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/organizations'
     | '/_authenticated/admin/permissions'
     | '/_authenticated/admin/plans'
+    | '/_authenticated/admin/pulses'
     | '/_authenticated/admin/registration-requests'
     | '/_authenticated/admin/roadmap'
     | '/_authenticated/admin/settings'
@@ -1487,6 +1512,7 @@ export interface FileRouteTypes {
     | '/_authenticated/company/admin'
     | '/_authenticated/company/billing'
     | '/_authenticated/company/culture'
+    | '/_authenticated/company/documents'
     | '/_authenticated/company/goals'
     | '/_authenticated/company/import'
     | '/_authenticated/company/leaders'
@@ -1793,6 +1819,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminPlansRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/pulses': {
+      id: '/_authenticated/admin/pulses'
+      path: '/pulses'
+      fullPath: '/admin/pulses'
+      preLoaderRoute: typeof AuthenticatedAdminPulsesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/registration-requests': {
       id: '/_authenticated/admin/registration-requests'
       path: '/registration-requests'
@@ -2050,6 +2083,13 @@ declare module '@tanstack/react-router' {
       path: '/culture'
       fullPath: '/company/culture'
       preLoaderRoute: typeof AuthenticatedCompanyCultureRouteImport
+      parentRoute: typeof AuthenticatedCompanyRoute
+    }
+    '/_authenticated/company/documents': {
+      id: '/_authenticated/company/documents'
+      path: '/documents'
+      fullPath: '/company/documents'
+      preLoaderRoute: typeof AuthenticatedCompanyDocumentsRouteImport
       parentRoute: typeof AuthenticatedCompanyRoute
     }
     '/_authenticated/company/goals': {
@@ -2461,6 +2501,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminOrganizationsRoute: typeof AuthenticatedAdminOrganizationsRoute
   AuthenticatedAdminPermissionsRoute: typeof AuthenticatedAdminPermissionsRoute
   AuthenticatedAdminPlansRoute: typeof AuthenticatedAdminPlansRoute
+  AuthenticatedAdminPulsesRoute: typeof AuthenticatedAdminPulsesRoute
   AuthenticatedAdminRegistrationRequestsRoute: typeof AuthenticatedAdminRegistrationRequestsRoute
   AuthenticatedAdminRoadmapRoute: typeof AuthenticatedAdminRoadmapRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
@@ -2498,6 +2539,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminOrganizationsRoute: AuthenticatedAdminOrganizationsRoute,
   AuthenticatedAdminPermissionsRoute: AuthenticatedAdminPermissionsRoute,
   AuthenticatedAdminPlansRoute: AuthenticatedAdminPlansRoute,
+  AuthenticatedAdminPulsesRoute: AuthenticatedAdminPulsesRoute,
   AuthenticatedAdminRegistrationRequestsRoute:
     AuthenticatedAdminRegistrationRequestsRoute,
   AuthenticatedAdminRoadmapRoute: AuthenticatedAdminRoadmapRoute,
@@ -2701,6 +2743,7 @@ interface AuthenticatedCompanyRouteChildren {
   AuthenticatedCompanyAdminRoute: typeof AuthenticatedCompanyAdminRoute
   AuthenticatedCompanyBillingRoute: typeof AuthenticatedCompanyBillingRoute
   AuthenticatedCompanyCultureRoute: typeof AuthenticatedCompanyCultureRoute
+  AuthenticatedCompanyDocumentsRoute: typeof AuthenticatedCompanyDocumentsRoute
   AuthenticatedCompanyGoalsRoute: typeof AuthenticatedCompanyGoalsRoute
   AuthenticatedCompanyImportRoute: typeof AuthenticatedCompanyImportRoute
   AuthenticatedCompanyLeadersRoute: typeof AuthenticatedCompanyLeadersRoute
@@ -2719,6 +2762,7 @@ const AuthenticatedCompanyRouteChildren: AuthenticatedCompanyRouteChildren = {
   AuthenticatedCompanyAdminRoute: AuthenticatedCompanyAdminRoute,
   AuthenticatedCompanyBillingRoute: AuthenticatedCompanyBillingRoute,
   AuthenticatedCompanyCultureRoute: AuthenticatedCompanyCultureRoute,
+  AuthenticatedCompanyDocumentsRoute: AuthenticatedCompanyDocumentsRoute,
   AuthenticatedCompanyGoalsRoute: AuthenticatedCompanyGoalsRoute,
   AuthenticatedCompanyImportRoute: AuthenticatedCompanyImportRoute,
   AuthenticatedCompanyLeadersRoute: AuthenticatedCompanyLeadersRoute,

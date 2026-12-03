@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useCurrentOrg } from "@/lib/use-current-org";
 import { useState } from "react";
@@ -9,21 +9,14 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { LayoutGrid, Plus } from "lucide-react";
+import { LayoutGrid, Lock, Plus } from "lucide-react";
+import { structureScopeKey, useStructureScope, type ScopeArea } from "@/lib/structure-scope";
 
 export const Route = createFileRoute("/_authenticated/app/organization/areas")({
   component: AreasPage,
 });
 
-type Area = {
-  id: string; name: string;
-  description?: string | null;
-  mission: string | null; objective: string | null; kpis: string[];
-  purpose: string | null; deliverables: string[];
-  contextMd: string | null;
-  branch?: { id: string; name: string } | null;
-  _count?: { memberships: number; teams?: number };
-};
+type Area = ScopeArea;
 
 function AreasPage() {
   const { orgId } = useCurrentOrg();
@@ -31,18 +24,16 @@ function AreasPage() {
   const [editing, setEditing] = useState<Area | null>(null);
   const [creating, setCreating] = useState(false);
 
-  const q = useQuery({
-    queryKey: ["platform", "areas", orgId],
-    queryFn: () => api<Area[]>(`/platform/organizations/${orgId}/areas`),
-    enabled: !!orgId,
-  });
+  const scope = useStructureScope(orgId);
+  const canManage = scope.data?.canManage ?? false;
+  const areas = scope.data?.areas;
 
   const save = useMutation({
     mutationFn: (patch: Partial<Area>) =>
       api(`/organization/${orgId}/areas/${editing!.id}`, { method: "PATCH", body: patch }),
     onSuccess: () => {
       toast.success("Área atualizada.");
-      qc.invalidateQueries({ queryKey: ["platform", "areas", orgId] });
+      qc.invalidateQueries({ queryKey: structureScopeKey(orgId) });
       qc.invalidateQueries({ queryKey: ["org"] });
       setEditing(null);
     },
@@ -51,10 +42,10 @@ function AreasPage() {
 
   const create = useMutation({
     mutationFn: (payload: { name: string; description?: string | null }) =>
-      api(`/platform/organizations/${orgId}/areas`, { method: "POST", body: payload }),
+      api(`/organization/${orgId}/areas`, { method: "POST", body: payload }),
     onSuccess: () => {
       toast.success("Área criada.");
-      qc.invalidateQueries({ queryKey: ["platform", "areas", orgId] });
+      qc.invalidateQueries({ queryKey: structureScopeKey(orgId) });
       qc.invalidateQueries({ queryKey: ["org"] });
       setCreating(false);
     },
@@ -71,25 +62,37 @@ function AreasPage() {
             <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               <LayoutGrid className="h-3.5 w-3.5" /> Áreas da empresa
             </div>
-            <h1 className="mt-2 font-display text-2xl leading-tight">O que é uma área?</h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Área é um agrupador organizacional acima das equipes. Ela serve para separar grandes frentes do negócio,
-              como Marketing, Comercial, Operações, Financeiro ou RH, e ajuda a organizar missão, objetivo e indicadores
-              de cada núcleo.
-            </p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Se você ainda não estruturou isso, comece criando as áreas principais da empresa e depois distribua as equipes
-              dentro delas.
-            </p>
+            <h1 className="mt-2 font-display text-2xl leading-tight">
+              {canManage ? "O que é uma área?" : "Áreas do seu setor"}
+            </h1>
+            {canManage ? (
+              <>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Área é um agrupador organizacional acima das equipes. Ela serve para separar grandes frentes do negócio,
+                  como Marketing, Comercial, Operações, Financeiro ou RH, e ajuda a organizar missão, objetivo e indicadores
+                  de cada núcleo.
+                </p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Se você ainda não estruturou isso, comece criando as áreas principais da empresa e depois distribua as equipes
+                  dentro delas.
+                </p>
+              </>
+            ) : (
+              <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+                <Lock className="h-3.5 w-3.5" /> Definidas pela empresa. Aqui aparecem só as áreas do seu escopo, para consulta.
+              </p>
+            )}
           </div>
-          <Button className="gap-2 self-start" onClick={() => setCreating(true)}>
-            <Plus className="h-4 w-4" /> Criar área
-          </Button>
+          {canManage && (
+            <Button className="gap-2 self-start" onClick={() => setCreating(true)}>
+              <Plus className="h-4 w-4" /> Criar área
+            </Button>
+          )}
         </div>
       </section>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {q.data?.map((a) => (
+        {areas?.map((a) => (
           <button
             key={a.id}
             onClick={() => setEditing(a)}
@@ -120,9 +123,13 @@ function AreasPage() {
             </div>
           </button>
         ))}
-        {q.data && q.data.length === 0 && (
+        {areas && areas.length === 0 && (
           <div className="col-span-full rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-            Você ainda não criou nenhuma área. Use o botão <b>Criar área</b> para começar a estruturar a empresa.
+            {canManage ? (
+              <>Você ainda não criou nenhuma área. Use o botão <b>Criar área</b> para começar a estruturar a empresa.</>
+            ) : (
+              <>Nenhuma área da empresa está ligada ao seu setor.</>
+            )}
           </div>
         )}
       </div>
@@ -137,9 +144,58 @@ function AreasPage() {
       <Sheet open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
           <SheetHeader><SheetTitle>{editing?.name}</SheetTitle></SheetHeader>
-          {editing && <AreaForm key={editing.id} area={editing} onSave={(v) => save.mutate(v)} saving={save.isPending} />}
+          {editing &&
+            (canManage ? (
+              <AreaForm key={editing.id} area={editing} onSave={(v) => save.mutate(v)} saving={save.isPending} />
+            ) : (
+              <AreaView area={editing} />
+            ))}
         </SheetContent>
       </Sheet>
+    </div>
+  );
+}
+
+function AreaView({ area }: { area: Area }) {
+  const rows: Array<[string, string | null | undefined]> = [
+    ["Propósito da área", area.purpose],
+    ["Missão", area.mission],
+    ["Objetivo", area.objective],
+    ["Descrição", area.description],
+  ];
+  return (
+    <div className="mt-4 space-y-4 text-sm">
+      <div className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 text-[11px] text-muted-foreground">
+        <Lock className="h-3 w-3" /> Definido pela empresa
+      </div>
+      {rows
+        .filter(([, v]) => !!v)
+        .map(([label, v]) => (
+          <div key={label}>
+            <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</div>
+            <p className="mt-1 whitespace-pre-line">{v}</p>
+          </div>
+        ))}
+      {area.deliverables?.length > 0 && (
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Entregas esperadas</div>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5">
+            {area.deliverables.map((d) => (
+              <li key={d}>{d}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {area.kpis.length > 0 && (
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">KPIs</div>
+          <div className="mt-1 flex flex-wrap gap-1.5">
+            {area.kpis.map((k) => (
+              <span key={k} className="rounded-full bg-secondary px-2 py-0.5 text-[11px]">{k}</span>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

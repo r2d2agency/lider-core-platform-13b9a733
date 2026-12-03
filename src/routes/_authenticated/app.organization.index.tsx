@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { useCurrentOrg } from "@/lib/use-current-org";
 import { ImportDialog } from "./app.organization.map";
+import { useStructureScope } from "@/lib/structure-scope";
 import {
   AlertTriangle,
   ArrowRight,
@@ -64,6 +65,8 @@ type NR1ActionSummary = {
 
 function OrganizationDashboard() {
   const { orgId } = useCurrentOrg();
+  // Em empresa, a estrutura vem do Portal da Empresa: líder só consulta o mapa.
+  const canManageStructure = useStructureScope(orgId).data?.canManage ?? false;
   const [range, setRange] = useState<Range>("week");
 
   const dash = useQuery({
@@ -275,12 +278,18 @@ function OrganizationDashboard() {
               </div>
               <h2 className="mt-2 font-display text-2xl leading-tight">Organograma vivo</h2>
               <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-                Importe a estrutura por <strong>PDF, DOCX, imagem ou CSV</strong> — a IA monta a
-                planilha para você revisar — ou abra o mapa para navegar por filiais, áreas e
-                equipes.
+                {canManageStructure ? (
+                  <>
+                    Importe a estrutura por <strong>PDF, DOCX, imagem ou CSV</strong> — a IA monta a
+                    planilha para você revisar — ou abra o mapa para navegar por filiais, áreas e
+                    equipes.
+                  </>
+                ) : (
+                  "Navegue pela estrutura que a empresa cadastrou: filiais, áreas, equipes e pessoas."
+                )}
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                {orgId && <ImportDialog orgId={orgId} />}
+                {orgId && canManageStructure && <ImportDialog orgId={orgId} />}
                 <Link
                   to="/app/organization/map"
                   className="inline-flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm font-medium text-foreground/80 hover:border-accent/40 hover:text-foreground"

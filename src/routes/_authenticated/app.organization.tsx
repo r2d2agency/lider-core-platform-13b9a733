@@ -15,6 +15,7 @@ import {
   Workflow,
 } from "lucide-react";
 import { useCurrentOrg } from "@/lib/use-current-org";
+import { useStructureScope } from "@/lib/structure-scope";
 
 export const Route = createFileRoute("/_authenticated/app/organization")({
   component: OrganizationLayout,
@@ -125,7 +126,17 @@ const PAGE_META: Record<string, { title: string; description: string }> = {
 
 function OrganizationLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { current, orgs, setOrgId } = useCurrentOrg();
+  const { current, orgs, setOrgId, orgId } = useCurrentOrg();
+  const scope = useStructureScope(orgId);
+  // Em empresa, o líder só vê Áreas/Cargos quando há algo do setor dele.
+  // Enquanto carrega, esconde para não piscar um botão que vai sumir.
+  const visibleNav = nav.filter((item) => {
+    if (item.to !== "/app/organization/areas" && item.to !== "/app/organization/roles") return true;
+    const s = scope.data;
+    if (!s) return false;
+    if (s.canManage) return true;
+    return item.to === "/app/organization/areas" ? s.areas.length > 0 : s.roles.length > 0;
+  });
   const meta = PAGE_META[pathname] ?? PAGE_META["/app/organization"];
   const isHome = pathname === "/app/organization";
   const isForeignPillar = FOREIGN_PILLAR_PATHS.has(pathname);
@@ -165,7 +176,7 @@ function OrganizationLayout() {
           {/* Grid de atalhos do módulo (ícones) */}
           <nav className="mb-6">
             <ul className="grid grid-cols-5 gap-2 sm:gap-3">
-              {nav.map(({ to, label, icon: Icon, tint, exact }, idx) => {
+              {visibleNav.map(({ to, label, icon: Icon, tint, exact }, idx) => {
                 const active = exact ? pathname === to : pathname === to;
                 const t = TINT_MAP[tint];
                 return (

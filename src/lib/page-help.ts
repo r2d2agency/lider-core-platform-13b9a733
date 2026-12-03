@@ -227,9 +227,14 @@ const HELP: Record<string, PageHelpEntry> = {
     steps: ["Construa os acordos junto com o time.", "Registre cada acordo com contexto e responsáveis.", "Anexe documentos (PDF ou imagem) se precisar."],
   },
   "/app/organization/documents": {
-    title: "Documentos",
-    what: "Arquivos importantes da área num só lugar: processos, políticas, modelos.",
-    steps: ["Envie o arquivo e dê um nome claro.", "Organize por assunto.", "Compartilhe o link com o time quando precisar."],
+    title: "Base documental",
+    what: "POPs, procedimentos e políticas da empresa e da sua área num só lugar. A IA Coach consulta esse conteúdo para responder.",
+    steps: [
+      "Em Central da empresa, consulte o que a empresa publicou.",
+      "Na sua área, clique em Enviar arquivo ou arraste os arquivos para a lista.",
+      "Crie pastas para organizar e use a busca para achar pelo título ou pelo conteúdo.",
+    ],
+    tips: ["Cada líder tem um limite de espaço. Para vídeos muito grandes, prefira um link."],
   },
   "/app/organization/cycles": {
     title: "Metas do time",
@@ -378,6 +383,15 @@ const HELP: Record<string, PageHelpEntry> = {
     tips: [
       "O farol compara o progresso com o tempo que já passou: 50% do alvo com 50% do prazo está no ritmo.",
       "A IA usa só os números e o que os líderes escrevem nos check-ins — nunca conversas de 1:1 ou feedbacks.",
+    ],
+  },
+  "/company/documents": {
+    title: "Base documental",
+    what: "A central única da empresa: o que é publicado aqui todos os líderes consultam, e a IA usa como referência.",
+    steps: [
+      "Crie pastas (ex.: POPs, Políticas, Onboarding) e envie os arquivos ou arraste para a lista.",
+      "Use as abas de área para ver e organizar o que cada setor guarda.",
+      "Em Espaço e limites, defina quanto cada líder pode ocupar e o tamanho máximo de um arquivo.",
     ],
   },
   "/company/rituals": {

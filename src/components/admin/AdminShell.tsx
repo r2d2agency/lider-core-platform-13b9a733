@@ -39,6 +39,7 @@ import {
   History,
   Rocket,
   Inbox,
+  MessageSquareHeart,
   Menu,
   X,
   type LucideIcon,
@@ -66,6 +67,7 @@ const navSections: NavSection[] = [
     items: [
       { to: "/admin/organizations", label: "Empresas", icon: Building2 },
       { to: "/admin/users", label: "Usuários", icon: Users },
+      { to: "/admin/pulses", label: "Pulsos da Neo", icon: MessageSquareHeart },
     ],
   },
   {

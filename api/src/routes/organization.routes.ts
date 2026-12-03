@@ -7,6 +7,7 @@ import { computeCrossSignals } from "./consciencia.routes.js";
 import { notifyInApp } from "../lib/notifications.js";
 import { assertOrgAccess } from "../lib/org-access.js";
 import { parseCsv } from "../lib/csv.js";
+import { registerDocumentRoutes } from "./documents.js";
 import bcrypt from "bcryptjs";
 import { completeChat, extractDocumentText } from "../lib/ai-gateway.js";
 
@@ -94,6 +95,120 @@ organizationRouter.param("orgId", async (req, res, next, orgId) => {
 });
 
 // ============================================================
+// Escopo de estrutura (Áreas e Cargos no app do líder)
+// ============================================================
+/**
+ * Em empresa (kind = corporate) quem define áreas e cargos é a empresa:
+ * o líder só vê o que é do setor dele e não edita. Dono/RH, super admin e
+ * espaço pessoal gerenciam tudo.
+ */
+async function structureCanManage(userId: string, orgId: string) {
+  const org = await prisma.organization.findUnique({ where: { id: orgId }, select: { kind: true } });
+  if (org?.kind !== "corporate") return true;
+  const sup = await prisma.userRole.findFirst({
+    where: { userId, role: { in: ["super_admin", "neo_admin"] } },
+    select: { id: true },
+  });
+  if (sup) return true;
+  const exec = await prisma.membership.findFirst({
+    where: { userId, organizationId: orgId, role: { in: ["hr_admin", "franchise_owner"] } },
+    select: { id: true },
+  });
+  return !!exec;
+}
+
+async function requireStructureManage(req: { userId?: string; params: { orgId: string } }, res: Response) {
+  if (await structureCanManage(req.userId!, req.params.orgId)) return true;
+  res.status(403).json({ error: "Áreas e cargos são definidos pela empresa." });
+  return false;
+}
+
+const areaListInclude = {
+  branch: { select: { id: true, name: true } },
+  _count: { select: { teams: true, memberships: true } },
+} as const;
+
+organizationRouter.get("/:orgId/structure-scope", async (req, res) => {
+  try {
+    const orgId = req.params.orgId;
+    const userId = req.userId!;
+    const canManage = await structureCanManage(userId, orgId);
+    if (canManage) {
+      const [areas, roles] = await Promise.all([
+        prisma.area.findMany({ where: { organizationId: orgId }, include: areaListInclude, orderBy: { name: "asc" } }),
+        prisma.orgRole.findMany({
+          where: { organizationId: orgId },
+          orderBy: { title: "asc" },
+          include: { _count: { select: { assignments: true } } },
+        }),
+      ]);
+      return res.json({ canManage, areas, roles });
+    }
+
+    // Líder em empresa: só o que é do setor dele.
+    const me = await prisma.membership.findFirst({
+      where: { userId, organizationId: orgId, status: "active" },
+      select: { id: true, areaId: true },
+    });
+    const teams = await prisma.team.findMany({
+      where: {
+        organizationId: orgId,
+        OR: [{ responsibleUserId: userId }, ...(me ? [{ leaderMembershipId: me.id }] : [])],
+      },
+      select: { id: true, areaId: true },
+    });
+    const members = await prisma.membership.findMany({
+      where: {
+        organizationId: orgId,
+        status: "active",
+        userId: { not: userId },
+        OR: [{ directLeaderId: userId }, ...(teams.length ? [{ teamId: { in: teams.map((t) => t.id) } }] : [])],
+      },
+      select: { id: true },
+    });
+    const areaIds = new Set<string>();
+    for (const t of teams) if (t.areaId) areaIds.add(t.areaId);
+    if (me?.areaId) areaIds.add(me.areaId);
+    const membershipIds = [...(me ? [me.id] : []), ...members.map((m) => m.id)];
+
+    const [areas, roles] = await Promise.all([
+      prisma.area.findMany({
+        where: { organizationId: orgId, OR: [{ managerUserId: userId }, { id: { in: [...areaIds] } }] },
+        include: areaListInclude,
+        orderBy: { name: "asc" },
+      }),
+      membershipIds.length
+        ? prisma.orgRole.findMany({
+            where: { organizationId: orgId, assignments: { some: { membershipId: { in: membershipIds } } } },
+            orderBy: { title: "asc" },
+            include: { _count: { select: { assignments: true } } },
+          })
+        : Promise.resolve([]),
+    ]);
+    res.json({ canManage, areas, roles });
+  } catch (err) {
+    badReq(res, err);
+  }
+});
+
+const areaCreateSchema = z.object({
+  name: z.string().min(1).max(200),
+  description: z.string().max(2000).optional().nullable(),
+});
+
+organizationRouter.post("/:orgId/areas", async (req, res) => {
+  try {
+    if (!(await requireStructureManage(req, res))) return;
+    const data = areaCreateSchema.parse(req.body);
+    const a = await prisma.area.create({ data: { ...data, organizationId: req.params.orgId } });
+    await audit(req.userId, "area.create", "area", a.id);
+    res.status(201).json(a);
+  } catch (err) {
+    badReq(res, err);
+  }
+});
+
+// ============================================================
 // 1. ORG MAP — árvore agregada com contagens e líderes
 // ============================================================
 organizationRouter.get("/:orgId/map", async (req, res) => {
@@ -104,11 +219,13 @@ organizationRouter.get("/:orgId/map", async (req, res) => {
     prisma.area.findMany({ where: { organizationId: orgId }, orderBy: { name: "asc" } }),
     prisma.team.findMany({ where: { organizationId: orgId }, orderBy: { name: "asc" } }),
     prisma.membership.findMany({
-      where: { organizationId: orgId },
+      where: { organizationId: orgId, status: "active" },
       include: { user: { include: { profile: true } } },
     }),
     prisma.teamMemberProfile.findMany({ where: { organizationId: orgId } }),
   ]);
+  // Em empresa o mapa vem do Portal da Empresa: o líder só consulta.
+  const canManage = await structureCanManage(req.userId!, orgId);
   const roleTitleByMembership = new Map(tmProfiles.map((p) => [p.membershipId, p.roleTitle]));
   if (!org) return res.status(404).json({ error: "Organização não encontrada" });
 
@@ -175,6 +292,8 @@ organizationRouter.get("/:orgId/map", async (req, res) => {
   const areasWithoutBranch = areasTree.filter((a) => !a.branchId);
 
   res.json({
+    canManage,
+    corporate: org.kind === "corporate",
     organization: { id: org.id, name: org.name, slug: org.slug, logoUrl: org.logoUrl },
     totals: {
       branches: branches.length,
@@ -272,6 +391,7 @@ const parseFileSchema = z.object({
 });
 
 organizationRouter.post("/:orgId/map/import/parse-file", async (req, res) => {
+  if (!(await requireStructureManage(req, res))) return;
   try {
     const { filename, mimeType, base64 } = parseFileSchema.parse(req.body);
     const raw = await extractDocumentText({ filename, mimeType, base64 });
@@ -313,6 +433,7 @@ organizationRouter.post("/:orgId/map/import/parse-file", async (req, res) => {
 const importBodySchema = z.object({ csv: z.string().min(1), dryRun: z.boolean().default(false) });
 
 organizationRouter.post("/:orgId/map/import", async (req, res) => {
+  if (!(await requireStructureManage(req, res))) return;
   try {
     const orgId = req.params.orgId;
     const { csv, dryRun } = importBodySchema.parse(req.body);
@@ -537,6 +658,7 @@ const areaExtSchema = z.object({
 
 organizationRouter.patch("/:orgId/areas/:id", async (req, res) => {
   try {
+    if (!(await requireStructureManage(req, res))) return;
     const data = areaExtSchema.parse(req.body);
     const existing = await findAreaInOrg(req.params.orgId, req.params.id);
     if (!existing) return res.status(404).json({ error: "Área não encontrada" });
@@ -630,6 +752,7 @@ organizationRouter.get("/:orgId/roles", async (req, res) => {
 
 organizationRouter.post("/:orgId/roles", async (req, res) => {
   try {
+    if (!(await requireStructureManage(req, res))) return;
     const data = roleSchema.parse(req.body);
     const r = await prisma.orgRole.create({
       data: {
@@ -648,6 +771,9 @@ organizationRouter.post("/:orgId/roles", async (req, res) => {
 
 organizationRouter.patch("/:orgId/roles/:id", async (req, res) => {
   try {
+    if (!(await requireStructureManage(req, res))) return;
+    const existing = await findRoleInOrg(req.params.orgId, req.params.id);
+    if (!existing) return res.status(404).json({ error: "Cargo não encontrado" });
     const data = roleSchema.partial().parse(req.body);
     const r = await prisma.orgRole.update({
       where: { id: req.params.id },
@@ -661,6 +787,7 @@ organizationRouter.patch("/:orgId/roles/:id", async (req, res) => {
 });
 
 organizationRouter.delete("/:orgId/roles/:id", async (req, res) => {
+  if (!(await requireStructureManage(req, res))) return;
   const existing = await findRoleInOrg(req.params.orgId, req.params.id);
   if (!existing) return res.status(404).json({ error: "Cargo não encontrado" });
   await prisma.orgRole.delete({ where: { id: req.params.id } }).catch(() => null);
@@ -1187,54 +1314,8 @@ organizationRouter.delete("/:orgId/decisions/:id", async (req, res) => {
 // ============================================================
 // 8. DOCUMENTS (metadata; upload de arquivo pode reusar /uploads existente)
 // ============================================================
-const docSchema = z.object({
-  title: z.string().min(1),
-  kind: z
-    .enum(["policy", "procedure", "flow", "material", "video", "pdf", "link", "other"])
-    .default("other"),
-  url: z.string().url().optional().nullable(),
-  mime: z.string().optional().nullable(),
-  size: z.number().int().optional().nullable(),
-  scope: z.enum(["org", "branch", "area", "team"]).default("area"),
-  scopeId: z.string().uuid().optional().nullable(),
-  tags: z.array(z.string()).default([]),
-  description: z.string().optional().nullable(),
-});
-
-organizationRouter.get("/:orgId/documents", async (req, res) => {
-  const scope = req.query.scope as string | undefined;
-  const scopeId = req.query.scopeId as string | undefined;
-  const docs = await prisma.orgDocument.findMany({
-    where: {
-      organizationId: req.params.orgId,
-      ...(scope ? { scope: scope as never } : {}),
-      ...(scopeId ? { scopeId } : {}),
-    },
-    orderBy: { createdAt: "desc" },
-  });
-  res.json(docs);
-});
-
-organizationRouter.post("/:orgId/documents", async (req, res) => {
-  try {
-    const data = docSchema.parse(req.body);
-    const d = await prisma.orgDocument.create({
-      data: { ...data, organizationId: req.params.orgId, uploadedBy: req.userId },
-    });
-    await audit(req.userId, "document.create", "document", d.id);
-    res.status(201).json(d);
-  } catch (err) {
-    badReq(res, err);
-  }
-});
-
-organizationRouter.delete("/:orgId/documents/:id", async (req, res) => {
-  const existing = await findDocumentInOrg(req.params.orgId, req.params.id);
-  if (!existing) return res.status(404).json({ error: "Documento não encontrado" });
-  await prisma.orgDocument.delete({ where: { id: req.params.id } }).catch(() => null);
-  await audit(req.userId, "document.delete", "document", req.params.id);
-  res.status(204).end();
-});
+// Rotas da base documental (espaços, pastas, upload, cotas): ./documents.ts
+registerDocumentRoutes(organizationRouter);
 
 // ============================================================
 // 9. AGENDA — visão agregada (rituais planejados + delegações + decisões)

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useCurrentOrg } from "@/lib/use-current-org";
 import { useState } from "react";
@@ -10,18 +10,14 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { IdCard, Plus, Star, Trash2 } from "lucide-react";
+import { IdCard, Lock, Plus, Star, Trash2 } from "lucide-react";
+import { structureScopeKey, useStructureScope, type ScopeRole } from "@/lib/structure-scope";
 
 export const Route = createFileRoute("/_authenticated/app/organization/roles")({
   component: RolesPage,
 });
 
-type Role = {
-  id: string; title: string; mission: string | null; isLeader: boolean;
-  responsibilities: string[]; deliverables: string[]; competencies: string[]; relationships: string[];
-  contextMd: string | null; tags: string[];
-  _count: { assignments: number };
-};
+type Role = ScopeRole;
 
 function RolesPage() {
   const { orgId } = useCurrentOrg();
@@ -29,38 +25,51 @@ function RolesPage() {
   const [editing, setEditing] = useState<Role | null>(null);
   const [creating, setCreating] = useState(false);
 
-  const q = useQuery({
-    queryKey: ["org", "roles", orgId],
-    queryFn: () => api<Role[]>(`/organization/${orgId}/roles`),
-    enabled: !!orgId,
-  });
+  const scope = useStructureScope(orgId);
+  const canManage = scope.data?.canManage ?? false;
+  const roles = scope.data?.roles;
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: structureScopeKey(orgId) });
+    qc.invalidateQueries({ queryKey: ["org", "roles", orgId] });
+  };
 
   const create = useMutation({
     mutationFn: (body: Partial<Role>) => api(`/organization/${orgId}/roles`, { method: "POST", body }),
-    onSuccess: () => { toast.success("Cargo criado."); qc.invalidateQueries({ queryKey: ["org", "roles", orgId] }); setCreating(false); },
+    onSuccess: () => { toast.success("Cargo criado."); refresh(); setCreating(false); },
+    onError: (e: Error) => toast.error(e.message),
   });
   const patch = useMutation({
     mutationFn: (body: Partial<Role>) => api(`/organization/${orgId}/roles/${editing!.id}`, { method: "PATCH", body }),
-    onSuccess: () => { toast.success("Cargo atualizado."); qc.invalidateQueries({ queryKey: ["org", "roles", orgId] }); setEditing(null); },
+    onSuccess: () => { toast.success("Cargo atualizado."); refresh(); setEditing(null); },
+    onError: (e: Error) => toast.error(e.message),
   });
   const remove = useMutation({
     mutationFn: (id: string) => api(`/organization/${orgId}/roles/${id}`, { method: "DELETE" }),
-    onSuccess: () => { toast.success("Removido."); qc.invalidateQueries({ queryKey: ["org", "roles", orgId] }); },
+    onSuccess: () => { toast.success("Removido."); refresh(); },
+    onError: (e: Error) => toast.error(e.message),
   });
 
   if (!orgId) return null;
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <Dialog open={creating} onOpenChange={setCreating}>
-          <DialogTrigger asChild><Button size="sm"><Plus className="h-3.5 w-3.5" /> Novo cargo</Button></DialogTrigger>
-          <DialogContent><RoleDialog onSave={(v) => create.mutate(v)} saving={create.isPending} /></DialogContent>
-        </Dialog>
-      </div>
+      {canManage ? (
+        <div className="flex justify-end">
+          <Dialog open={creating} onOpenChange={setCreating}>
+            <DialogTrigger asChild><Button size="sm"><Plus className="h-3.5 w-3.5" /> Novo cargo</Button></DialogTrigger>
+            <DialogContent><RoleDialog onSave={(v) => create.mutate(v)} saving={create.isPending} /></DialogContent>
+          </Dialog>
+        </div>
+      ) : (
+        scope.data && (
+          <p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+            <Lock className="h-3.5 w-3.5" /> Definidos pela empresa. Aqui aparecem só os cargos do seu time, para consulta.
+          </p>
+        )
+      )}
 
       <div className="grid gap-3 md:grid-cols-2">
-        {q.data?.map((r) => (
+        {roles?.map((r) => (
           <div key={r.id} className="group rounded-2xl border border-border bg-card p-5">
             <div className="flex items-start justify-between">
               <button className="text-left" onClick={() => setEditing(r)}>
@@ -72,16 +81,20 @@ function RolesPage() {
                 <div className="mt-1 line-clamp-2 text-sm text-muted-foreground">{r.mission ?? "Sem missão."}</div>
                 <div className="mt-3 text-xs text-muted-foreground">{r.responsibilities.length} responsabilidades · {r._count.assignments} atribuições</div>
               </button>
-              <button
-                onClick={() => { if (confirm(`Remover ${r.title}?`)) remove.mutate(r.id); }}
-                className="text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-destructive"
-              ><Trash2 className="h-3.5 w-3.5" /></button>
+              {canManage && (
+                <button
+                  onClick={() => { if (confirm(`Remover ${r.title}?`)) remove.mutate(r.id); }}
+                  className="text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-destructive"
+                ><Trash2 className="h-3.5 w-3.5" /></button>
+              )}
             </div>
           </div>
         ))}
-        {q.data?.length === 0 && (
+        {roles?.length === 0 && (
           <div className="col-span-full rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-            Ainda não há cargos definidos. Cadastre o primeiro para preparar a base para IA.
+            {canManage
+              ? "Ainda não há cargos definidos. Cadastre o primeiro para preparar a base para IA."
+              : "Nenhum cargo da empresa está ligado ao seu time."}
           </div>
         )}
       </div>
@@ -89,9 +102,47 @@ function RolesPage() {
       <Sheet open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
           <SheetHeader><SheetTitle>{editing?.title}</SheetTitle></SheetHeader>
-          {editing && <RoleDialog key={editing.id} initial={editing} onSave={(v) => patch.mutate(v)} saving={patch.isPending} />}
+          {editing &&
+            (canManage ? (
+              <RoleDialog key={editing.id} initial={editing} onSave={(v) => patch.mutate(v)} saving={patch.isPending} />
+            ) : (
+              <RoleView role={editing} />
+            ))}
         </SheetContent>
       </Sheet>
+    </div>
+  );
+}
+
+function RoleView({ role }: { role: Role }) {
+  const lists: Array<[string, string[]]> = [
+    ["Responsabilidades", role.responsibilities],
+    ["Entregas esperadas", role.deliverables],
+    ["Competências", role.competencies],
+  ];
+  return (
+    <div className="mt-4 space-y-4 text-sm">
+      <div className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 text-[11px] text-muted-foreground">
+        <Lock className="h-3 w-3" /> Definido pela empresa
+      </div>
+      {role.mission && (
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Missão</div>
+          <p className="mt-1 whitespace-pre-line">{role.mission}</p>
+        </div>
+      )}
+      {lists
+        .filter(([, items]) => items.length > 0)
+        .map(([label, items]) => (
+          <div key={label}>
+            <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</div>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">
+              {items.map((i) => (
+                <li key={i}>{i}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
     </div>
   );
 }

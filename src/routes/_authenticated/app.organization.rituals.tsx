@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Workflow, Plus, Play, Clock, Sparkles, Check } from "lucide-react";
+import { Workflow, Plus, Play, Clock, ChevronRight, ChevronLeft, ChevronDown, ChevronUp } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/app/organization/rituals")({
   component: RitualsPage,
@@ -213,7 +213,7 @@ function RitualsPage() {
         <div className="flex justify-end">
           <Dialog open={creating} onOpenChange={setCreating}>
             <DialogTrigger asChild><Button size="sm"><Plus className="h-3.5 w-3.5" /> Novo ritual</Button></DialogTrigger>
-            <DialogContent className="sm:max-w-2xl max-h-[92vh] overflow-hidden flex flex-col">
+            <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
               <CreateForm onSave={(v) => create.mutate(v)} saving={create.isPending} />
             </DialogContent>
           </Dialog>
@@ -242,7 +242,7 @@ function RitualsPage() {
 
       {list.data?.length === 0 && (
         <Dialog open={creating} onOpenChange={setCreating}>
-          <DialogContent className="sm:max-w-2xl max-h-[92vh] overflow-hidden flex flex-col">
+          <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
             <CreateForm onSave={(v) => create.mutate(v)} saving={create.isPending} />
           </DialogContent>
         </Dialog>
@@ -257,110 +257,158 @@ function RitualsPage() {
   );
 }
 
+const CADENCES = ["diária", "semanal", "quinzenal", "mensal", "trimestral", "eventual"];
+const WEEKDAYS = [
+  { v: "segunda", l: "Seg" }, { v: "terca", l: "Ter" }, { v: "quarta", l: "Qua" },
+  { v: "quinta", l: "Qui" }, { v: "sexta", l: "Sex" },
+];
+const DURATIONS = [15, 30, 45, 60, 90, 120];
+
+/**
+ * Criação em 2 passos, sem rolagem dentro de rolagem:
+ * 1) escolher um modelo (ou começar do zero); 2) ajustar só o essencial.
+ * Tipo e pauta ficam em "Mais opções" — já vêm prontos do modelo.
+ */
 function CreateForm({ onSave, saving }: { onSave: (v: Record<string, unknown>) => void; saving: boolean }) {
+  const [step, setStep] = useState<1 | 2>(1);
   const [name, setName] = useState("");
-  const [type, setType] = useState("daily");
+  const [type, setType] = useState("custom");
   const [objective, setObjective] = useState("");
-  const [cadence, setCadence] = useState("");
+  const [cadence, setCadence] = useState("semanal");
   const [durationMin, setDurationMin] = useState(30);
   const [agenda, setAgenda] = useState("");
   const [weekDay, setWeekDay] = useState("");
-  const [selectedTemplate, setSelectedTemplate] = useState<number | null>(null);
+  const [more, setMore] = useState(false);
 
-  function applyTemplate(tpl: RitualTemplate, index: number) {
-    setName(tpl.name);
-    setType(tpl.type);
-    setObjective(tpl.objective);
-    setCadence(tpl.cadence);
-    setDurationMin(tpl.durationMin);
-    setAgenda(tpl.agendaTemplate);
-    setWeekDay(tpl.weekDay ?? "");
-    setSelectedTemplate(index);
+  function start(tpl: RitualTemplate | null) {
+    setName(tpl?.name ?? "");
+    setType(tpl?.type ?? "custom");
+    setObjective(tpl?.objective ?? "");
+    setCadence(tpl?.cadence ?? "semanal");
+    setDurationMin(tpl?.durationMin ?? 30);
+    setAgenda(tpl?.agendaTemplate ?? "");
+    setWeekDay(tpl?.weekDay ?? "");
+    setMore(false);
+    setStep(2);
+  }
+
+  const chip = (active: boolean) =>
+    `rounded-full border px-3 py-1 text-xs transition-colors ${
+      active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-secondary"
+    }`;
+
+  if (step === 1) {
+    return (
+      <>
+        <DialogHeader>
+          <DialogTitle>Novo ritual</DialogTitle>
+          <p className="text-sm text-muted-foreground">Escolha um modelo pronto. Dá para ajustar tudo no próximo passo.</p>
+        </DialogHeader>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {RITUAL_TEMPLATES.map((tpl) => (
+            <button
+              key={tpl.name}
+              type="button"
+              onClick={() => start(tpl)}
+              className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2.5 text-left transition-colors hover:border-primary/50 hover:bg-secondary/50"
+            >
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-medium">{tpl.name}</span>
+                <span className="block text-[11px] text-muted-foreground">
+                  {tpl.cadence} · {tpl.durationMin} min
+                </span>
+              </span>
+              <ChevronRight className="h-4 w-4 flex-none text-muted-foreground" />
+            </button>
+          ))}
+        </div>
+        <Button variant="outline" onClick={() => start(null)}>
+          <Plus className="h-3.5 w-3.5" /> Começar do zero
+        </Button>
+      </>
+    );
   }
 
   return (
-    <div className="flex min-h-0 flex-col gap-0">
-      <DialogHeader className="flex-none pb-3">
-        <DialogTitle>Novo ritual</DialogTitle>
+    <>
+      <DialogHeader>
+        <button type="button" onClick={() => setStep(1)} className="inline-flex w-fit items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+          <ChevronLeft className="h-3.5 w-3.5" /> Modelos
+        </button>
+        <DialogTitle>{name || "Novo ritual"}</DialogTitle>
       </DialogHeader>
 
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-1 pb-2">
-        <div className="rounded-2xl border border-border bg-secondary/30 p-4">
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            <Sparkles className="h-3.5 w-3.5" /> Sugestões prontas — clique para usar
+      <div className="space-y-4">
+        <div className="space-y-1.5">
+          <Label>Nome</Label>
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="ex: Weekly do time" autoFocus />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label>Frequência</Label>
+          <div className="flex flex-wrap gap-1.5">
+            {CADENCES.map((c) => (
+              <button key={c} type="button" className={chip(cadence === c)} onClick={() => setCadence(c)}>{c}</button>
+            ))}
           </div>
-          <div className="mt-3 grid max-h-[260px] grid-cols-1 gap-2 overflow-y-auto pr-1 md:grid-cols-2">
-            {RITUAL_TEMPLATES.map((tpl, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => applyTemplate(tpl, idx)}
-                className={`group flex items-start gap-3 rounded-xl border p-3 text-left transition-all ${
-                  selectedTemplate === idx
-                    ? "border-violet-400 bg-violet-50 ring-2 ring-violet-200 dark:border-violet-500 dark:bg-violet-950/40 dark:ring-violet-700/40"
-                    : "border-border bg-card hover:border-violet-300 hover:bg-violet-50/40 dark:hover:border-violet-600 dark:hover:bg-violet-950/20"
-                }`}
-              >
-                <div className={`mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded-full border text-[10px] ${
-                  selectedTemplate === idx
-                    ? "border-violet-500 bg-violet-500 text-white dark:border-violet-400 dark:bg-violet-400"
-                    : "border-muted-foreground/40 text-muted-foreground opacity-0 group-hover:opacity-100"
-                }`}>
-                  {selectedTemplate === idx ? <Check className="h-3 w-3" /> : idx + 1}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-display text-sm">{tpl.name}</span>
-                    <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      {labelType(tpl.type)}
-                    </span>
-                  </div>
-                  <div className="mt-0.5 flex items-center gap-2 text-[10px] text-muted-foreground">
-                    <span>{tpl.durationMin} min</span>
-                    <span>·</span>
-                    <span>{tpl.cadence}</span>
-                  </div>
-                </div>
+        </div>
+
+        {cadence !== "diária" && cadence !== "eventual" && (
+          <div className="space-y-1.5">
+            <Label>Dia da semana</Label>
+            <div className="flex flex-wrap gap-1.5">
+              {WEEKDAYS.map((d) => (
+                <button key={d.v} type="button" className={chip(weekDay === d.v)} onClick={() => setWeekDay(weekDay === d.v ? "" : d.v)}>{d.l}</button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="space-y-1.5">
+          <Label>Duração</Label>
+          <div className="flex flex-wrap gap-1.5">
+            {DURATIONS.map((d) => (
+              <button key={d} type="button" className={chip(durationMin === d)} onClick={() => setDurationMin(d)}>
+                {d < 60 ? `${d} min` : `${Math.floor(d / 60)}h${d % 60 ? d % 60 : ""}`}
               </button>
             ))}
           </div>
         </div>
 
-        <div className="space-y-1.5"><Label>Nome</Label><Input value={name} onChange={(e) => setName(e.target.value)} /></div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5"><Label>Tipo</Label>
-            <select value={type} onChange={(e) => setType(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-              {TYPES.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}
-            </select>
-          </div>
-          <div className="space-y-1.5"><Label>Dia da semana</Label>
-            <select value={weekDay} onChange={(e) => setWeekDay(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-              <option value="">Selecione…</option>
-              <option value="segunda">Segunda</option>
-              <option value="terca">Terça</option>
-              <option value="quarta">Quarta</option>
-              <option value="quinta">Quinta</option>
-              <option value="sexta">Sexta</option>
-              <option value="sabado">Sábado</option>
-              <option value="domingo">Domingo</option>
-            </select>
-          </div>
+        <div className="space-y-1.5">
+          <Label>Para que serve</Label>
+          <Textarea rows={2} value={objective} onChange={(e) => setObjective(e.target.value)} placeholder="O que esse encontro precisa resolver" />
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5"><Label>Duração (min)</Label><Input type="number" value={durationMin} onChange={(e) => setDurationMin(Number(e.target.value))} /></div>
-          <div className="space-y-1.5"><Label>Cadência</Label><Input value={cadence} placeholder="ex: diária, semanal" onChange={(e) => setCadence(e.target.value)} /></div>
-        </div>
-        <div className="space-y-1.5"><Label>Objetivo</Label><Textarea rows={2} value={objective} onChange={(e) => setObjective(e.target.value)} /></div>
-        <div className="space-y-1.5"><Label>Pauta padrão (Markdown)</Label><Textarea rows={4} value={agenda} onChange={(e) => setAgenda(e.target.value)} /></div>
+
+        <button type="button" onClick={() => setMore((v) => !v)} className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground">
+          {more ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+          {more ? "Menos opções" : agenda ? "Mais opções (tipo e pauta já preenchidos)" : "Mais opções (tipo e pauta)"}
+        </button>
+
+        {more && (
+          <div className="space-y-4 rounded-xl border border-border bg-secondary/30 p-3">
+            <div className="space-y-1.5">
+              <Label>Tipo</Label>
+              <select value={type} onChange={(e) => setType(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                {TYPES.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Pauta padrão</Label>
+              <Textarea rows={8} value={agenda} onChange={(e) => setAgenda(e.target.value)} className="font-mono text-xs" />
+            </div>
+          </div>
+        )}
       </div>
 
-      <DialogFooter className="flex-none border-t border-border pt-3">
-        <Button disabled={!name || saving} onClick={() => onSave({
-          name, type, objective: objective || null, cadence: cadence || null, durationMin,
-          agendaTemplate: agenda || null, weekDay: weekDay || null, scope: "org", scopeId: null,
+      <DialogFooter>
+        <Button disabled={!name.trim() || saving} onClick={() => onSave({
+          name: name.trim(), type, objective: objective || null, cadence: cadence || null, durationMin,
+          agendaTemplate: agenda || null, weekDay: cadence === "diária" || cadence === "eventual" ? null : weekDay || null,
+          scope: "org", scopeId: null,
         })}>{saving ? "Salvando…" : "Criar ritual"}</Button>
       </DialogFooter>
-    </div>
+    </>
   );
 }
 

@@ -171,3 +171,20 @@ export const authApi = {
       plan: { slug: string; name: string } | null;
     }>(`/auth/invites/${encodeURIComponent(token)}`, { method: "GET", auth: false }),
 };
+
+/** URL completa da API (para downloads e uploads com progresso). */
+export function apiUrl(path: string) {
+  return `${API_URL}${path}`;
+}
+
+/** Baixa um arquivo autenticado e devolve um Blob. */
+export async function apiBlob(path: string): Promise<Blob> {
+  const token = getToken();
+  const res = await fetch(`${API_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : undefined });
+  if (!res.ok) {
+    const isJson = res.headers.get("content-type")?.includes("application/json");
+    const data = isJson ? await res.json().catch(() => null) : null;
+    throw new ApiError((data as { error?: string } | null)?.error ?? "Não foi possível abrir o arquivo.", res.status, data);
+  }
+  return res.blob();
+}

@@ -75,6 +75,8 @@ type Area = {
 };
 type Branch = { id: string; name: string; code: string | null; city: string | null; peopleCount: number; areas: Area[] };
 type MapData = {
+  canManage?: boolean;
+  corporate?: boolean;
   organization: { id: string; name: string; slug: string; logoUrl: string | null };
   totals: { branches: number; areas: number; teams: number; people: number; leaders: number };
   branches: Branch[];
@@ -120,6 +122,8 @@ function OrgMap() {
     : branches;
 
   const isEmpty = allBranches.every((b) => b.areas.length === 0);
+  // Em empresa, a estrutura é cadastrada no Portal da Empresa; o líder só consulta.
+  const canImport = q.data.canManage !== false;
 
   return (
     <div className="space-y-6">
@@ -135,12 +139,18 @@ function OrgMap() {
               </div>
               <h1 className="mt-1 font-display text-2xl leading-tight">Mapa vivo da empresa</h1>
               <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-                Importe a estrutura da empresa e navegue por filiais, áreas, equipes e cargos. Passe o mouse nas pessoas
-                para ver cargo e líder direto; clique nos blocos para abrir o detalhe.
+                {canImport
+                  ? "Importe a estrutura da empresa e navegue por filiais, áreas, equipes e cargos."
+                  : "A estrutura cadastrada pela empresa: filiais, áreas, equipes e pessoas. Só para consulta; mudanças são feitas pelo RH no Portal da Empresa."}{" "}
+                Passe o mouse nas pessoas para ver cargo e líder direto; clique nos blocos para abrir o detalhe.
               </p>
             </div>
           </div>
-          <ImportDialog orgId={orgId} />
+          {canImport ? (
+            <ImportDialog orgId={orgId} />
+          ) : (
+            <span className="rounded-full bg-secondary px-3 py-1 text-xs text-muted-foreground">Definido pela empresa</span>
+          )}
         </div>
       </section>
 
@@ -174,11 +184,15 @@ function OrgMap() {
         <div className="rounded-3xl border border-dashed border-border p-10 text-center">
           <Network className="mx-auto h-8 w-8 text-muted-foreground" />
           <p className="mt-3 text-sm text-muted-foreground">
-            Ainda não há estrutura cadastrada. Importe o organograma da empresa por CSV para começar.
+            {canImport
+              ? "Ainda não há estrutura cadastrada. Importe o organograma da empresa por CSV para começar."
+              : "A empresa ainda não cadastrou a estrutura. Assim que o RH montar áreas e equipes no Portal da Empresa, o mapa aparece aqui."}
           </p>
-          <div className="mt-4 flex justify-center">
-            <ImportDialog orgId={orgId} />
-          </div>
+          {canImport && (
+            <div className="mt-4 flex justify-center">
+              <ImportDialog orgId={orgId} />
+            </div>
+          )}
         </div>
       ) : view === "stacked" ? (
         <StackedView branches={allBranches} onSelect={setSelected} />

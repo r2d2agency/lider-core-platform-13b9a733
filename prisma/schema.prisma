@@ -1411,6 +1411,13 @@ model OrgDocument {
   tags           String[]     @default([])
   description    String?
   uploadedBy     String?      @map("uploaded_by") @db.Uuid
+  /// Base documental: company (central da empresa) | area (scopeId = área) | mine (pessoal)
+  space          String       @default("company")
+  folderId       String?      @map("folder_id") @db.Uuid
+  fileName       String?      @map("file_name")
+  fileKey        String?      @map("file_key")
+  /// Texto extraído do arquivo, usado na busca e como conhecimento da IA.
+  contentText    String?      @map("content_text")
   createdAt      DateTime     @default(now()) @map("created_at")
   updatedAt      DateTime     @updatedAt @map("updated_at")
 
@@ -1418,6 +1425,7 @@ model OrgDocument {
 
   @@index([organizationId])
   @@index([scope, scopeId])
+  @@index([organizationId, space, folderId])
   @@map("org_documents")
 }
 
@@ -1766,6 +1774,10 @@ model PulseTemplate {
   // schema of questions: [{ id, label, type: 'scale'|'text'|'choice'|'disc_pair', options?, required? }]
   questions      Json
   isSystem       Boolean   @default(false) @map("is_system")
+  /// "neo" = publicado pelo admin da Neo (organizationId null = todas as empresas)
+  source         String?
+  /// Só este líder vê o modelo (null = todos os líderes do alcance).
+  targetUserId   String?   @map("target_user_id") @db.Uuid
   createdById    String?   @map("created_by_id") @db.Uuid
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
@@ -3254,4 +3266,37 @@ model NineBoxAction {
 
   @@index([organizationId, membershipId])
   @@map("nine_box_actions")
+}
+
+/// Pastas (com níveis) da base documental.
+model DocFolder {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  parentId       String?  @map("parent_id") @db.Uuid
+  name           String
+  space          String   @default("company")
+  areaId         String?  @map("area_id") @db.Uuid
+  ownerUserId    String?  @map("owner_user_id") @db.Uuid
+  createdBy      String?  @map("created_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@index([organizationId, space, parentId])
+  @@map("doc_folders")
+}
+
+/// Cota de espaço da base documental por empresa (o total vem do plano: max_storage_mb).
+model DocStorageSetting {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @unique @map("organization_id") @db.Uuid
+  /// Espaço de cada líder em MB (null = sem limite individual).
+  perLeaderMb    Int?     @map("per_leader_mb")
+  /// Tamanho máximo de um arquivo em MB.
+  maxFileMb      Int      @default(50) @map("max_file_mb")
+  /// Exceções por líder: { [userId]: mb }
+  overrides      Json?
+  updatedBy      String?  @map("updated_by") @db.Uuid
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("doc_storage_settings")
 }

@@ -343,9 +343,25 @@ pulsesRouter.param("orgId", async (req, res, next, orgId) => {
 });
 
 // Templates (system + org custom)
+/**
+ * Modelos que este líder pode usar: os do sistema, os publicados pela Neo
+ * (para todas as empresas ou para esta) e os da empresa. Um modelo com
+ * targetUserId só aparece para aquele líder.
+ */
+function visibleTemplatesWhere(orgId: string, userId: string) {
+  const forMe = { OR: [{ targetUserId: null }, { targetUserId: userId }] };
+  return {
+    OR: [
+      { isSystem: true },
+      { organizationId: null, source: "neo", ...forMe },
+      { organizationId: orgId, ...forMe },
+    ],
+  };
+}
+
 pulsesRouter.get("/:orgId/pulses/templates", async (req, res) => {
   const list = await prisma.pulseTemplate.findMany({
-    where: { OR: [{ isSystem: true }, { organizationId: req.params.orgId }] },
+    where: visibleTemplatesWhere(req.params.orgId, req.userId!),
     orderBy: [{ isSystem: "desc" }, { createdAt: "desc" }],
   });
   res.json(list);
@@ -381,7 +397,7 @@ pulsesRouter.post("/:orgId/pulses/templates", async (req, res) => {
 
 pulsesRouter.delete("/:orgId/pulses/templates/:id", async (req, res) => {
   const t = await prisma.pulseTemplate.findFirst({
-    where: { id: req.params.id, organizationId: req.params.orgId, isSystem: false },
+    where: { id: req.params.id, organizationId: req.params.orgId, isSystem: false, source: null },
   });
   if (!t) return res.status(404).json({ error: "Not found" });
   await prisma.pulseTemplate.delete({ where: { id: t.id } });
@@ -413,10 +429,7 @@ pulsesRouter.post("/:orgId/pulses", async (req, res) => {
   try {
     const d = sendSchema.parse(req.body);
     const template = await prisma.pulseTemplate.findFirst({
-      where: {
-        id: d.templateId,
-        OR: [{ isSystem: true }, { organizationId: req.params.orgId }],
-      },
+      where: { id: d.templateId, ...visibleTemplatesWhere(req.params.orgId, req.userId!) },
     });
     if (!template) return res.status(404).json({ error: "Template not found" });
 

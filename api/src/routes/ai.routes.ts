@@ -5,6 +5,7 @@ import { prisma } from "../prisma.js";
 import { requireAuth } from "../auth.js";
 import { completeChat, streamChat, transcribeAudio, type ChatMessage } from "../lib/ai-gateway.js";
 import { neoContextMessage } from "../lib/neo-context.js";
+import { documentKnowledge } from "./documents.js";
 
 /**
  * IA Coach — usa o provedor de IA (OpenAI ou Gemini) configurado pelo
@@ -123,6 +124,7 @@ Regras:
 - Prefira perguntas provocativas a diagnósticos genéricos.
 - Se faltar dado, diga que ainda não há evidência suficiente e sugira o que registrar.
 - Nunca julgue caráter. Foque em comportamento observado.
+- Quando a base documental da empresa tiver um procedimento, política ou POP relevante, use-o e cite o título do documento. Não contradiga o que a empresa definiu.
 - Formate em markdown enxuto: bullets curtos, títulos leves, sem emojis.`;
 }
 
@@ -201,10 +203,20 @@ aiRouter.post("/:orgId/ai/coach/chat", async (req, res: Response) => {
 
   try {
     const ctx = await buildLeaderContext(req.userId!, orgId);
+    const lastQuestion = [...parsed.data.messages].reverse().find((m) => m.role === "user")?.content;
+    const docs = await documentKnowledge(req.userId!, orgId, lastQuestion).catch(() => null);
     const messages: ChatMessage[] = [
       { role: "system", content: systemPrompt() },
       await neoContextMessage(),
       contextMessage(ctx),
+      ...(docs
+        ? [
+            {
+              role: "system" as const,
+              content: `Base documental da empresa (referência oficial):\n${JSON.stringify(docs, null, 2)}`,
+            },
+          ]
+        : []),
       ...parsed.data.messages,
     ];
     for await (const delta of streamChat({ messages })) {

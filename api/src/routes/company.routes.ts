@@ -128,6 +128,77 @@ companyRouter.post("/:id/members", async (req, res) => {
   res.status(201).json(m);
 });
 
+// Editar uma pessoa: nome, papel e onde ela fica (área, equipe, líder direto).
+// O vínculo com o líder é o que faz a pessoa aparecer na equipe dele no app.
+const memberPatchSchema = z.object({
+  fullName: z.string().min(1).max(200).optional(),
+  role: z.enum(["franchise_owner", "hr_admin", "leader", "collaborator"]).optional(),
+  areaId: z.string().uuid().nullable().optional(),
+  teamId: z.string().uuid().nullable().optional(),
+  branchId: z.string().uuid().nullable().optional(),
+  directLeaderId: z.string().uuid().nullable().optional(),
+});
+companyRouter.patch("/:id/members/:userId", async (req, res) => {
+  const orgId = req.params.id;
+  if (!(await assertCompanyManageAccess(req.userId!, orgId))) return res.status(403).json({ error: "Forbidden" });
+  const p = memberPatchSchema.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: p.error.flatten() });
+  const data = p.data;
+  const m = await prisma.membership.findFirst({ where: { organizationId: orgId, userId: req.params.userId, status: "active" } });
+  if (!m) return res.status(404).json({ error: "Pessoa não encontrada" });
+
+  if (data.directLeaderId) {
+    if (data.directLeaderId === m.userId) return res.status(400).json({ error: "A pessoa não pode ser líder de si mesma." });
+    const leader = await prisma.membership.findFirst({ where: { organizationId: orgId, userId: data.directLeaderId, status: "active" } });
+    if (!leader) return res.status(400).json({ error: "Líder não encontrado nesta empresa." });
+  }
+  if (data.areaId && !(await prisma.area.findFirst({ where: { id: data.areaId, organizationId: orgId } }))) {
+    return res.status(400).json({ error: "Área inválida." });
+  }
+  let teamAreaId: string | null = null;
+  if (data.teamId) {
+    const t = await prisma.team.findFirst({ where: { id: data.teamId, organizationId: orgId }, select: { areaId: true } });
+    if (!t) return res.status(400).json({ error: "Equipe inválida." });
+    teamAreaId = t.areaId;
+  }
+  if (data.role && data.role !== m.role) {
+    const sub = await prisma.subscription.findFirst({
+      where: { ownerType: "organization", ownerId: orgId, status: { in: ["trial", "active"] } },
+      orderBy: { createdAt: "desc" },
+      include: { plan: true },
+    });
+    const limits = (sub?.plan.limits ?? {}) as Record<string, unknown>;
+    const key = ({ hr_admin: "max_hr_admins", leader: "max_leaders", collaborator: "max_collaborators" } as Record<string, string>)[data.role];
+    if (key && limits[key] != null && limits[key] !== "") {
+      const max = Number(limits[key]);
+      const count = await prisma.membership.count({ where: { organizationId: orgId, status: "active", role: data.role } });
+      if (Number.isFinite(max) && count >= max) return res.status(402).json({ error: `Limite do plano atingido para este papel (${max}).` });
+    }
+  }
+
+  await prisma.$transaction(async (tx) => {
+    if (data.fullName) {
+      await tx.profile.upsert({
+        where: { id: m.userId },
+        update: { fullName: data.fullName },
+        create: { id: m.userId, fullName: data.fullName },
+      });
+    }
+    await tx.membership.update({
+      where: { id: m.id },
+      data: {
+        ...(data.role ? { role: data.role } : {}),
+        ...(data.teamId !== undefined ? { teamId: data.teamId } : {}),
+        // Ao escolher uma equipe sem área explícita, a área acompanha a equipe.
+        ...(data.areaId !== undefined ? { areaId: data.areaId } : data.teamId && teamAreaId ? { areaId: teamAreaId } : {}),
+        ...(data.branchId !== undefined ? { branchId: data.branchId } : {}),
+        ...(data.directLeaderId !== undefined ? { directLeaderId: data.directLeaderId } : {}),
+      },
+    });
+  });
+  res.json({ ok: true });
+});
+
 companyRouter.delete("/:id/members/:userId", async (req, res) => {
   if (!(await assertCompanyManageAccess(req.userId!, req.params.id))) {
     return res.status(403).json({ error: "Forbidden" });
@@ -164,7 +235,7 @@ companyRouter.get("/:id/admin/overview", async (req, res) => {
     prisma.membership.findMany({
       where: { organizationId: orgId, status: "active" },
       select: {
-        id: true, role: true, userId: true, teamId: true, areaId: true, branchId: true,
+        id: true, role: true, userId: true, teamId: true, areaId: true, branchId: true, directLeaderId: true,
         user: { select: { id: true, email: true, profile: { select: { fullName: true, jobTitle: true } } } },
         roleAssignments: { select: { role: { select: { id: true, title: true } } } },
       },
