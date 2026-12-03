@@ -84,12 +84,15 @@ registrationRequestsRouter.post("/:id/approve", async (req, res) => {
       profile: { create: { fullName: r.name } },
     },
   });
-  await prisma.userRole.create({ data: { userId: user.id, role: "leader" } });
+  // A empresa é gerida pelo dono (franchise_owner). Líder solo continua
+  // como leader no espaço pessoal.
+  const adminRole = r.type === "corporate" ? "franchise_owner" : "leader";
+  await prisma.userRole.create({ data: { userId: user.id, role: adminRole } });
 
   let orgId: string | null = null;
   if (r.type === "corporate") {
     const org = await prisma.organization.create({
-      data: { name: r.name, slug: r.email.split("@")[0] + "-" + Date.now(), cnpj: r.cnpj ?? undefined, kind: "corporate", memberships: { create: { userId: user.id, role: "leader" } } },
+      data: { name: r.name, slug: r.email.split("@")[0] + "-" + Date.now(), cnpj: r.cnpj ?? undefined, kind: "corporate", memberships: { create: { userId: user.id, role: "franchise_owner" } } },
     });
     orgId = org.id;
   } else {

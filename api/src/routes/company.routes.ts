@@ -8,13 +8,9 @@ import { recordAudit } from "../lib/audit.js";
 export const companyRouter = Router();
 companyRouter.use(requireAuth);
 
-/**
- * Empresa pode gerir sua própria estrutura. O cadastro aprovado cria o
- * responsável com role `leader`, então ele precisa ter acesso de gestão
- * junto com RH/dono/franquia.
- */
+/** Apenas dono/admin da empresa podem gerir a estrutura corporativa. */
 async function assertCompanyManageAccess(userId: string, orgId: string) {
-  return assertCompanyAccess(userId, orgId, ["franchise_owner", "hr_admin", "leader"]);
+  return assertCompanyAccess(userId, orgId, ["franchise_owner", "hr_admin"]);
 }
 
 async function assertCompanyAccess(userId: string, orgId: string, roles?: string[]) {
