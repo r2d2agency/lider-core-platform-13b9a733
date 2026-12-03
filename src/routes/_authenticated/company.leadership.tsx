@@ -102,9 +102,9 @@ function LeadershipDashboardPage() {
     <div className="space-y-8">
       <FadeIn>
         <SectionHeader
-          eyebrow="Dashboard executivo"
-          title="Sustentação da liderança"
-          description="Visão agregada — nunca conteúdo individual de perfil, feedback ou decisão."
+          eyebrow="Liderança da empresa"
+          title="Gestão de liderança"
+          description="Visão agregada da equipe de líderes — organograma, indicadores e estrutura."
         />
       </FadeIn>
 

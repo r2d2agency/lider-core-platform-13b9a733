@@ -514,8 +514,10 @@ evolutionRouter.get("/:orgId/evolution/timeline", async (req, res) => {
 async function dashboardHandler(req: Request, res: Response) {
   try {
     const orgId = req.params.orgId;
-    if (!(await isExec(req.userId!, orgId))) {
-      return res.status(403).json({ error: "Somente RH/dono podem ver o painel executivo" });
+    // Na empresa, qualquer membro corporativo pode ver a sustentação da
+    // liderança (visão agregada, sem conteúdo individual de perfil/feedback).
+    if (!(await assertOrgAccess(req.userId!, orgId))) {
+      return res.status(403).json({ error: "Sem acesso à empresa" });
     }
 
     const memberships = await prisma.membership.findMany({
