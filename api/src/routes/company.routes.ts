@@ -5,6 +5,7 @@ import { prisma } from "../prisma.js";
 import { requireAuth } from "../auth.js";
 import { recordAudit } from "../lib/audit.js";
 import { registerCompanyImport } from "./company-import.js";
+import { registerSuccession } from "./company-succession.js";
 
 export const companyRouter = Router();
 companyRouter.use(requireAuth);
@@ -809,6 +810,14 @@ companyRouter.post("/:id/members/:userId/assignment", async (req, res) => {
     prisma.roleAssignment.deleteMany({ where: { membershipId: m.id } }),
     ...p.data.roleIds.map((roleId) => prisma.roleAssignment.create({ data: { membershipId: m.id, roleId } })),
   ]);
+  // Líder vinculado a uma equipe sem responsável passa a liderá-la: é isso
+  // que define quem aparece na equipe dele no app.
+  if (m.role === "leader" && p.data.teamId) {
+    await prisma.team.updateMany({
+      where: { id: p.data.teamId, organizationId: req.params.id, responsibleUserId: null },
+      data: { responsibleUserId: m.userId, leaderMembershipId: m.id },
+    });
+  }
   res.json({ ok: true });
 });
 
@@ -839,3 +848,6 @@ companyRouter.get("/:id/privacy-audit", async (req, res) => {
 
 // Importação de estrutura e pessoas por planilha (Portal da Empresa).
 registerCompanyImport(companyRouter, assertCompanyManageAccess);
+
+// Sucessão de liderança: desligar líder, cadeira vaga e passagem de bastão.
+registerSuccession(companyRouter, assertCompanyManageAccess, assertCompanyManageAccess);

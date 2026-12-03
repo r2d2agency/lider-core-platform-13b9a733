@@ -128,7 +128,11 @@ const LOCAL_SKIP_KEY = "lc_onboarding_skipped";
 
 export function LeaderOnboarding() {
   const { user, refresh } = useAuth();
-  const { isPersonal } = useCurrentOrg();
+  const { isPersonal, current } = useCurrentOrg();
+  // Líder de empresa também começa se conhecendo: o wizard é da pessoa
+  // (vale para qualquer espaço), não da empresa. Dono/RH ficam no portal.
+  const isLeaderHere =
+    isPersonal || user?.memberships?.find((m) => m.organization.id === current?.id)?.role === "leader";
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [idx, setIdx] = useState(0);
@@ -139,8 +143,7 @@ export function LeaderOnboarding() {
 
   useEffect(() => {
     if (!user) return;
-    // O wizard é do líder solo. Corporação já entra no dashboard da empresa.
-    if (!isPersonal) return;
+    if (!isLeaderHere) return;
     if (user.onboardingCompletedAt) return;
     const skipped = typeof window !== "undefined" && window.sessionStorage.getItem(LOCAL_SKIP_KEY);
     if (skipped) return;
@@ -148,7 +151,7 @@ export function LeaderOnboarding() {
     setJobTitle(user.jobTitle ?? "");
     setWhatsapp(user.whatsapp ?? "");
     setOpen(true);
-  }, [user]);
+  }, [user, isLeaderHere]);
 
   const isMentored = user?.onboardingTrack === "mentored" || user?.didNeoMentorship === true;
   const steps = useMemo(

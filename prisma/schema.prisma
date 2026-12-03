@@ -3019,3 +3019,35 @@ model TeamAgreement {
   @@index([organizationId, kind])
   @@map("team_agreements")
 }
+
+// ============================================================
+// Passagem de bastão — sucessão de liderança de uma equipe
+// ============================================================
+// A cadeira (equipe, metas, rituais) é da empresa; a pessoa (assessment,
+// PDI dela, notas privadas) é do líder. Quando o líder sai, a equipe fica
+// "vaga" com um snapshot dos fatos operacionais; o novo líder herda a equipe
+// e as metas e recebe esse snapshot. Notas privadas e avaliações do líder
+// anterior sobre os liderados não entram no snapshot.
+enum TeamHandoverStatus {
+  vacant
+  completed
+}
+
+model TeamHandover {
+  id             String             @id @default(uuid()) @db.Uuid
+  organizationId String             @map("organization_id") @db.Uuid
+  teamId         String             @map("team_id") @db.Uuid
+  fromUserId     String?            @map("from_user_id") @db.Uuid
+  toUserId       String?            @map("to_user_id") @db.Uuid
+  status         TeamHandoverStatus @default(vacant)
+  reason         String?
+  snapshot       Json
+  createdBy      String             @map("created_by") @db.Uuid
+  createdAt      DateTime           @default(now()) @map("created_at")
+  completedAt    DateTime?          @map("completed_at")
+
+  @@index([organizationId, status])
+  @@index([teamId])
+  @@index([toUserId])
+  @@map("team_handovers")
+}

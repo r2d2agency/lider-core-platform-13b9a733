@@ -51,12 +51,82 @@ teamRouter.param("orgId", async (req, res, next, orgId) => {
   }
 });
 
+/**
+ * Em empresa, a equipe do líder é definida pela empresa (Portal da Empresa):
+ * as pessoas das equipes que ele lidera e quem tem ele como líder direto.
+ * Retorna null quando não há restrição (espaço pessoal, dono/RH, super admin).
+ */
+async function leaderScope(userId: string, orgId: string): Promise<Set<string> | null> {
+  const org = await prisma.organization.findUnique({ where: { id: orgId }, select: { kind: true } });
+  if (org?.kind !== "corporate") return null;
+  if (await isExec(userId, orgId)) return null;
+  const me = await prisma.membership.findFirst({
+    where: { userId, organizationId: orgId, status: "active" },
+    select: { id: true },
+  });
+  const teams = await prisma.team.findMany({
+    where: {
+      organizationId: orgId,
+      OR: [{ responsibleUserId: userId }, ...(me ? [{ leaderMembershipId: me.id }] : [])],
+    },
+    select: { id: true },
+  });
+  const members = await prisma.membership.findMany({
+    where: {
+      organizationId: orgId,
+      status: "active",
+      userId: { not: userId },
+      OR: [{ directLeaderId: userId }, ...(teams.length ? [{ teamId: { in: teams.map((t) => t.id) } }] : [])],
+    },
+    select: { id: true },
+  });
+  return new Set(members.map((m) => m.id));
+}
+
+async function isCorporate(orgId: string) {
+  const org = await prisma.organization.findUnique({ where: { id: orgId }, select: { kind: true } });
+  return org?.kind === "corporate";
+}
+
+// Toda rota com :membershipId só alcança pessoas da equipe do líder.
+teamRouter.param("membershipId", async (req, res, next, membershipId) => {
+  try {
+    const scope = await leaderScope(req.userId!, req.params.orgId);
+    if (scope && !scope.has(membershipId)) {
+      return res.status(403).json({ error: "Esta pessoa não está na sua equipe." });
+    }
+    next();
+  } catch (err) {
+    console.error("[team] falha ao validar a equipe do líder", err);
+    return res.status(500).json({ error: "Não foi possível validar o acesso à equipe agora." });
+  }
+});
+
+// GET /:orgId/team-handovers — passagens de bastão recebidas pelo líder logado
+// (snapshot da equipe no dia em que ele assumiu).
+teamRouter.get("/:orgId/team-handovers", async (req, res) => {
+  try {
+    const list = await prisma.teamHandover.findMany({
+      where: { organizationId: req.params.orgId, toUserId: req.userId!, status: "completed" },
+      orderBy: { completedAt: "desc" },
+      take: 10,
+    });
+    res.json(list.map((h) => ({ id: h.id, completedAt: h.completedAt, reason: null, snapshot: h.snapshot })));
+  } catch (err) {
+    console.error("[team] falha ao carregar passagens de bastão", err);
+    res.status(500).json({ error: "Não foi possível carregar a passagem de bastão." });
+  }
+});
+
 // GET /:orgId/team — lista consolidada
 teamRouter.get("/:orgId/team", async (req, res) => {
   try {
     const orgId = req.params.orgId;
+    const scope = await leaderScope(req.userId!, orgId);
     const memberships = await prisma.membership.findMany({
-      where: { organizationId: orgId },
+      where: scope
+        ? { organizationId: orgId, id: { in: [...scope] } }
+        : { organizationId: orgId },
       include: {
         user: { include: { profile: true } },
         area: true,
@@ -410,7 +480,9 @@ teamRouter.post("/:orgId/team/:membershipId/career-events", async (req, res) => 
 teamRouter.delete("/:orgId/team/:membershipId/career-events/:id", async (req, res) => {
   if (!(await isExec(req.userId!, req.params.orgId)))
     return res.status(403).json({ error: "Forbidden" });
-  await prisma.careerEvent.delete({ where: { id: req.params.id } }).catch(() => null);
+  await prisma.careerEvent
+    .deleteMany({ where: { id: req.params.id, membershipId: req.params.membershipId, organizationId: req.params.orgId } })
+    .catch(() => null);
   res.status(204).end();
 });
 
@@ -439,6 +511,10 @@ const inviteSchema = z.object({
 teamRouter.post("/:orgId/team", async (req, res) => {
   try {
     const orgId = req.params.orgId;
+    // Em empresa, só a empresa (dono/RH, pelo Portal) inclui pessoas na equipe.
+    if ((await isCorporate(orgId)) && !(await isExec(req.userId!, orgId))) {
+      return res.status(403).json({ error: "A equipe é definida pela empresa. Peça ao RH para incluir a pessoa." });
+    }
     const data = inviteSchema.parse(req.body);
 
     // 1) User + Profile

@@ -45,9 +45,53 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { HandoverSnapshot, type TeamSnapshot } from "@/components/team/HandoverSnapshot";
+
 export const Route = createFileRoute("/_authenticated/app/team/")({
   component: TeamPage,
 });
+
+/**
+ * Passagem de bastão: quando o líder assumiu uma equipe de outro líder, mostra
+ * a fotografia da equipe no dia em que ele chegou.
+ */
+function HandoverCard({ orgId }: { orgId: string }) {
+  const [open, setOpen] = useState(false);
+  const { data = [] } = useQuery({
+    queryKey: ["team-handovers", orgId],
+    queryFn: () => api<Array<{ id: string; completedAt: string | null; snapshot: TeamSnapshot }>>(`/organization/${orgId}/team-handovers`),
+  });
+  const latest = data[0];
+  if (!latest) return null;
+  const s = latest.snapshot;
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+        <div className="min-w-0">
+          <div className="text-xs uppercase tracking-wider text-primary">Passagem de bastão</div>
+          <div className="mt-0.5 font-medium">
+            Você assumiu {s.team.name}
+            {latest.completedAt && ` em ${new Date(latest.completedAt).toLocaleDateString("pt-BR")}`}
+          </div>
+          <div className="text-xs text-muted-foreground">
+            {s.members.length} pessoa(s) · {s.goals.length} meta(s) em andamento
+            {s.previousLeader && ` · líder anterior: ${s.previousLeader.name}`}
+          </div>
+        </div>
+        <Button size="sm" variant="outline" onClick={() => setOpen(true)}>Ver como a equipe estava</Button>
+      </div>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Passagem de bastão</DialogTitle>
+            <DialogDescription>Como a equipe estava no dia em que você assumiu.</DialogDescription>
+          </DialogHeader>
+          <HandoverSnapshot snapshot={s} audience="leader" />
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
 
 type Autonomy = "n1_direciono" | "n2_acompanho" | "n3_valido" | "n4_delego" | "n5_autonomo";
 
@@ -120,7 +164,8 @@ function initials(name: string) {
 }
 
 function TeamPage() {
-  const { orgId } = useCurrentOrg();
+  // Em empresa a equipe vem do Portal da Empresa; o líder não inclui pessoas.
+  const { orgId, isPersonal } = useCurrentOrg();
   const [editing, setEditing] = useState<TeamMember | null>(null);
   const [inviting, setInviting] = useState(false);
   const [filter, setFilter] = useState<"todos" | Status>("todos");
@@ -306,10 +351,19 @@ function TeamPage() {
         </div>
       )}
 
+      {!isPersonal && orgId && <HandoverCard orgId={orgId} />}
+
       {!isLoading && members.length === 0 && (
         <div className="rounded-2xl border border-dashed border-border bg-secondary/30 p-8 text-center">
           <Users className="mx-auto h-8 w-8 text-muted-foreground" />
-          <div className="mt-3 font-medium">Nenhum membro na organização ainda</div>
+          <div className="mt-3 font-medium">
+            {isPersonal ? "Nenhum membro na organização ainda" : "A empresa ainda não vinculou pessoas à sua equipe"}
+          </div>
+          {!isPersonal && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              Sua equipe é definida pela empresa. Assim que o RH vincular seus liderados, eles aparecem aqui.
+            </p>
+          )}
         </div>
       )}
 
@@ -328,12 +382,20 @@ function TeamPage() {
       </div>
       )}
 
-      <button
-        onClick={() => setInviting(true)}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-card px-4 py-4 text-sm text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
-      >
-        <UserPlus className="h-4 w-4" /> Adicionar pessoa à equipe
-      </button>
+      {isPersonal ? (
+        <button
+          onClick={() => setInviting(true)}
+          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-card px-4 py-4 text-sm text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+        >
+          <UserPlus className="h-4 w-4" /> Adicionar pessoa à equipe
+        </button>
+      ) : (
+        members.length > 0 && (
+          <p className="rounded-2xl border border-dashed border-border bg-card px-4 py-3 text-center text-xs text-muted-foreground">
+            Sua equipe é definida pela empresa. Para incluir ou tirar alguém, fale com o RH.
+          </p>
+        )
+      )}
 
       <IACoachCard members={enriched} />
 
