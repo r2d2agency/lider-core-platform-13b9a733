@@ -3,9 +3,11 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { prisma } from "../prisma.js";
 import { requireAuth, requireRoles } from "../auth.js";
+import { registerPlatformDashboard } from "./platform-dashboard.js";
 
 export const platformRouter = Router();
 platformRouter.use(requireAuth, requireRoles("super_admin", "neo_admin"));
+registerPlatformDashboard(platformRouter);
 
 // ------------------------------------------------------------
 // Audit helper — every mutation should call this.
