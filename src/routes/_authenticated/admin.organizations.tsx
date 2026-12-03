@@ -16,6 +16,7 @@ import {
   SheetFooter,
 } from "@/components/ui/sheet";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { OrgAccessPanel } from "@/components/admin/OrgAccessPanel";
 import { toast } from "sonner";
 import { Plus, Search, Trash2, Building2, Users2, CreditCard, Link2 } from "lucide-react";
 
@@ -212,7 +213,10 @@ function OrgsPage() {
           </div>
         )}
         {filtered.map((o) => {
-          const owner = o.memberships.find((m) => ["franchise_owner", "hr_admin", "leader"].includes(m.role)) ?? o.memberships[0];
+          const owner =
+            o.memberships.find((m) => m.role === "franchise_owner") ??
+            o.memberships.find((m) => m.role === "hr_admin") ??
+            o.memberships[0];
           const planName = o.subscription?.plan.name ?? o.plan;
           return (
             <button
@@ -271,11 +275,12 @@ function OrgsPage() {
 
           {editing && (
             <Tabs defaultValue="basic" className="mt-4">
-              <TabsList className="grid w-full grid-cols-4">
+              <TabsList className={`grid w-full ${editing.id ? "grid-cols-5" : "grid-cols-4"}`}>
                 <TabsTrigger value="basic">Identificação</TabsTrigger>
                 <TabsTrigger value="fiscal">Fiscal</TabsTrigger>
                 <TabsTrigger value="address">Endereço</TabsTrigger>
                 <TabsTrigger value="capacity">Capacidade</TabsTrigger>
+                {editing.id && <TabsTrigger value="access">Acessos</TabsTrigger>}
               </TabsList>
 
               <TabsContent value="basic" className="space-y-3 pt-4">
@@ -411,6 +416,12 @@ function OrgsPage() {
                   Os limites efetivos (máx. líderes, colaboradores, RH Admin, supervisores) vêm do plano vinculado. Configure-os em <strong>Planos</strong>.
                 </div>
               </TabsContent>
+
+              {editing.id && (
+                <TabsContent value="access" className="pt-4">
+                  <OrgAccessPanel orgId={editing.id} />
+                </TabsContent>
+              )}
             </Tabs>
           )}
 

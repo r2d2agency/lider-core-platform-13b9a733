@@ -2116,11 +2116,14 @@ model RegistrationRequest {
   type            RegistrationRequestType
   status          RegistrationRequestStatus @default(pending)
   name            String
+  /// Responsável pelo acesso (empresa). O e-mail é o usuário de login dele.
+  contactName     String?                   @map("contact_name")
   email           String
   phone           String?
   whatsapp        String?
   cnpj            String?
   notes           String?
+  /// Hash bcrypt da senha escolhida no cadastro.
   password        String?
   planId          String?                   @map("plan_id") @db.Uuid
   reviewedBy      String?                   @map("reviewed_by") @db.Uuid

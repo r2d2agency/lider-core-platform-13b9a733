@@ -33,7 +33,8 @@ export const Route = createFileRoute("/")({
 
 function Landing() {
   const [type, setType] = useState<"corporate" | "solo">("corporate");
-  const [form, setForm] = useState({ name: "", email: "", phone: "", whatsapp: "", cnpj: "", password: "", planId: "" });
+  const EMPTY_FORM = { name: "", contactName: "", email: "", phone: "", whatsapp: "", cnpj: "", password: "", confirmPassword: "", planId: "" };
+  const [form, setForm] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [plans, setPlans] = useState<Array<{ id: string; name: string; description: string | null; priceMonthly: number; currency: string; features: string[]; target: string; limits: Record<string, number | null> | null }>>([]);
 
@@ -48,11 +49,31 @@ function Landing() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (form.password.length < 8) {
+      toast.error("A senha precisa ter pelo menos 8 caracteres.");
+      return;
+    }
+    if (form.password !== form.confirmPassword) {
+      toast.error("As senhas não conferem.");
+      return;
+    }
     setSubmitting(true);
     try {
-      await api("/api/public/registration-requests", { method: "POST", body: { type, ...form, planId: form.planId || undefined } });
-      toast.success("Solicitação enviada! Aguarde aprovação do administrador.");
-      setForm({ name: "", email: "", phone: "", whatsapp: "", cnpj: "", password: "", planId: "" });
+      const { confirmPassword: _c, ...payload } = form;
+      await api("/api/public/registration-requests", {
+        method: "POST",
+        auth: false,
+        body: {
+          type,
+          ...payload,
+          email: payload.email.trim().toLowerCase(),
+          contactName: type === "corporate" ? payload.contactName : undefined,
+          cnpj: type === "corporate" ? payload.cnpj || undefined : undefined,
+          planId: payload.planId || undefined,
+        },
+      });
+      toast.success(`Solicitação enviada! Após a aprovação, entre com ${payload.email.trim().toLowerCase()} e a senha cadastrada.`);
+      setForm(EMPTY_FORM);
     } catch (err: any) {
       toast.error(err?.message ?? "Erro ao enviar solicitação");
     } finally {
@@ -117,30 +138,58 @@ function Landing() {
             </div>
 
             <form onSubmit={submit} className="space-y-4 rounded-2xl border bg-card p-6 shadow-sm">
-              <div>
-                <Label>{type === "corporate" ? "Nome da empresa" : "Seu nome"}</Label>
-                <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
-              </div>
-              <div>
-                <Label>E-mail</Label>
-                <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
-              </div>
-              {type === "corporate" && (
+              <fieldset className="space-y-3">
+                <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {type === "corporate" ? "Dados da empresa" : "Seus dados"}
+                </legend>
                 <div>
-                  <Label>CNPJ</Label>
-                  <Input value={form.cnpj} onChange={(e) => setForm({ ...form, cnpj: e.target.value })} />
+                  <Label>{type === "corporate" ? "Nome da empresa" : "Seu nome"}</Label>
+                  <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
                 </div>
-              )}
-              <div className="grid grid-cols-2 gap-3">
+                {type === "corporate" && (
+                  <div>
+                    <Label>CNPJ</Label>
+                    <Input value={form.cnpj} onChange={(e) => setForm({ ...form, cnpj: e.target.value })} />
+                  </div>
+                )}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label>Telefone</Label>
+                    <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+                  </div>
+                  <div>
+                    <Label>WhatsApp</Label>
+                    <Input value={form.whatsapp} onChange={(e) => setForm({ ...form, whatsapp: e.target.value })} />
+                  </div>
+                </div>
+              </fieldset>
+
+              <fieldset className="space-y-3 rounded-xl border border-border bg-muted/30 p-4">
+                <legend className="px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {type === "corporate" ? "Responsável pelo acesso" : "Seu acesso"}
+                </legend>
+                {type === "corporate" && (
+                  <div>
+                    <Label>Nome do responsável</Label>
+                    <Input value={form.contactName} onChange={(e) => setForm({ ...form, contactName: e.target.value })} required />
+                  </div>
+                )}
                 <div>
-                  <Label>Telefone</Label>
-                  <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+                  <Label>E-mail (será o seu usuário de login)</Label>
+                  <Input type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
                 </div>
-                <div>
-                  <Label>WhatsApp</Label>
-                  <Input value={form.whatsapp} onChange={(e) => setForm({ ...form, whatsapp: e.target.value })} />
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label>Senha</Label>
+                    <Input type="password" autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={8} />
+                  </div>
+                  <div>
+                    <Label>Confirmar senha</Label>
+                    <Input type="password" autoComplete="new-password" value={form.confirmPassword} onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })} required minLength={8} />
+                  </div>
                 </div>
-              </div>
+                <p className="text-xs text-muted-foreground">Mínimo de 8 caracteres. Você entra com este e-mail e senha depois da aprovação.</p>
+              </fieldset>
 
               <div className="space-y-2">
                 <Label>Plano desejado</Label>
@@ -169,10 +218,6 @@ function Landing() {
                 </div>
               </div>
 
-              <div>
-                <Label>Senha de acesso</Label>
-                <Input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={6} />
-              </div>
               <Button type="submit" className="w-full" disabled={submitting}>
                 {submitting ? "Enviando..." : "Solicitar acesso"}
               </Button>

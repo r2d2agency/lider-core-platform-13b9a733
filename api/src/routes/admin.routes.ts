@@ -384,6 +384,124 @@ adminRouter.delete("/organizations/:id", async (req, res) => {
   res.status(204).end();
 });
 
+// ============================================================
+// Acessos da empresa (admin da plataforma)
+// Vincular conta existente ou criar usuário como dono/RH, trocar papel,
+// redefinir senha e remover acesso.
+// ============================================================
+const ACCESS_ROLES = ["franchise_owner", "hr_admin", "leader", "collaborator"] as const;
+const ACCESS_MIN_PASSWORD = 8;
+
+adminRouter.get("/organizations/:id/access", async (req, res) => {
+  const members = await prisma.membership.findMany({
+    where: { organizationId: req.params.id, status: "active" },
+    select: {
+      id: true,
+      role: true,
+      createdAt: true,
+      user: {
+        select: {
+          id: true,
+          email: true,
+          createdAt: true,
+          profile: { select: { fullName: true, lastLoginAt: true, lastSeenAt: true } },
+        },
+      },
+    },
+    orderBy: [{ role: "asc" }, { createdAt: "asc" }],
+  });
+  res.json(members);
+});
+
+const grantAccessSchema = z.object({
+  email: z.string().trim().email("E-mail inválido"),
+  fullName: z.string().trim().optional(),
+  password: z.string().min(ACCESS_MIN_PASSWORD, `A senha precisa ter pelo menos ${ACCESS_MIN_PASSWORD} caracteres`).optional(),
+  role: z.enum(ACCESS_ROLES).default("franchise_owner"),
+});
+
+adminRouter.post("/organizations/:id/access", async (req, res) => {
+  const parsed = grantAccessSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Dados inválidos" });
+  const org = await prisma.organization.findUnique({ where: { id: req.params.id }, select: { id: true } });
+  if (!org) return res.status(404).json({ error: "Empresa não encontrada" });
+
+  const email = parsed.data.email.toLowerCase();
+  const { role, fullName, password } = parsed.data;
+  let user = await prisma.user.findUnique({ where: { email } });
+  let created = false;
+  if (!user) {
+    if (!password || !fullName) {
+      return res.status(400).json({ error: "Usuário novo: informe nome e senha (o e-mail será o login)." });
+    }
+    user = await prisma.user.create({
+      data: { email, passwordHash: await bcrypt.hash(password, 10), profile: { create: { fullName } } },
+    });
+    created = true;
+  }
+
+  const membership = await prisma.membership.upsert({
+    where: { userId_organizationId: { userId: user.id, organizationId: org.id } },
+    update: { role, status: "active", archivedAt: null, transferredTo: null },
+    create: { userId: user.id, organizationId: org.id, role, status: "active" },
+  });
+  if (role === "franchise_owner" || role === "hr_admin" || role === "leader") {
+    await prisma.userRole.upsert({
+      where: { userId_role: { userId: user.id, role } },
+      create: { userId: user.id, role },
+      update: {},
+    });
+  }
+  res.status(201).json({ ok: true, created, userId: user.id, membershipId: membership.id, login: email });
+});
+
+adminRouter.patch("/organizations/:id/access/:userId", async (req, res) => {
+  const parsed = z
+    .object({
+      role: z.enum(ACCESS_ROLES).optional(),
+      password: z.string().min(ACCESS_MIN_PASSWORD, `A senha precisa ter pelo menos ${ACCESS_MIN_PASSWORD} caracteres`).optional(),
+    })
+    .safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Dados inválidos" });
+  const m = await prisma.membership.findFirst({
+    where: { organizationId: req.params.id, userId: req.params.userId, status: "active" },
+  });
+  if (!m) return res.status(404).json({ error: "Acesso não encontrado nesta empresa" });
+
+  if (parsed.data.role && parsed.data.role !== m.role) {
+    if (m.role === "franchise_owner" && parsed.data.role !== "franchise_owner") {
+      const owners = await prisma.membership.count({
+        where: { organizationId: req.params.id, role: "franchise_owner", status: "active" },
+      });
+      if (owners <= 1) return res.status(400).json({ error: "A empresa precisa ter ao menos um dono." });
+    }
+    await prisma.membership.update({ where: { id: m.id }, data: { role: parsed.data.role } });
+  }
+  if (parsed.data.password) {
+    await prisma.user.update({
+      where: { id: req.params.userId },
+      data: { passwordHash: await bcrypt.hash(parsed.data.password, 10) },
+    });
+  }
+  res.json({ ok: true });
+});
+
+adminRouter.delete("/organizations/:id/access/:userId", async (req, res) => {
+  const m = await prisma.membership.findFirst({
+    where: { organizationId: req.params.id, userId: req.params.userId, status: "active" },
+  });
+  if (!m) return res.status(204).end();
+  if (m.role === "franchise_owner") {
+    const owners = await prisma.membership.count({
+      where: { organizationId: req.params.id, role: "franchise_owner", status: "active" },
+    });
+    if (owners <= 1) return res.status(400).json({ error: "Não é possível remover o único dono da empresa." });
+  }
+  // Arquiva (não apaga): o histórico da pessoa continua na empresa.
+  await prisma.membership.update({ where: { id: m.id }, data: { status: "archived", archivedAt: new Date() } });
+  res.status(204).end();
+});
+
 // Vincula plano à empresa e libera acessos/limites (cria/atualiza assinatura).
 adminRouter.post("/organizations/:id/plan", async (req, res) => {
   const parsed = z.object({

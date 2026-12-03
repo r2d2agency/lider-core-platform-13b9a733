@@ -1,5 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { useAuth } from "@/lib/auth-context";
+import { authApi } from "@/lib/api";
 import { TenantPageHeader } from "@/components/tenant/TenantShell";
 import { ColorPicker } from "@/components/admin/ColorPicker";
 import { Button } from "@/components/ui/button";
@@ -167,7 +170,65 @@ function CompanySettingsPage() {
             )}
           </div>
         </section>
+
+        <MyAccess />
       </div>
     </>
+  );
+}
+
+/** Login (e-mail) e troca de senha de quem está usando o portal. */
+function MyAccess() {
+  const { user } = useAuth();
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const submit = async () => {
+    if (next.length < 8) return toast.error("A nova senha precisa ter pelo menos 8 caracteres.");
+    if (next !== confirm) return toast.error("As senhas não conferem.");
+    setSaving(true);
+    try {
+      await authApi.changePassword(current, next);
+      toast.success("Senha alterada");
+      setCurrent("");
+      setNext("");
+      setConfirm("");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível alterar a senha");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section className="rounded-2xl border border-border bg-card p-6">
+      <h2 className="mb-1 font-display text-lg">Meu acesso</h2>
+      <p className="mb-4 text-xs text-muted-foreground">Seu usuário de login é o e-mail abaixo.</p>
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label>Usuário (e-mail)</Label>
+          <Input value={user?.email ?? ""} disabled />
+        </div>
+        <div className="space-y-1.5">
+          <Label>Senha atual</Label>
+          <Input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+        </div>
+        <div className="space-y-1.5">
+          <Label>Nova senha</Label>
+          <Input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} placeholder="Mínimo 8 caracteres" />
+        </div>
+        <div className="space-y-1.5">
+          <Label>Confirmar nova senha</Label>
+          <Input type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+        </div>
+      </div>
+      <div className="mt-4 flex justify-end">
+        <Button variant="outline" onClick={submit} disabled={saving || !current || !next || !confirm}>
+          {saving ? "Alterando…" : "Alterar senha"}
+        </Button>
+      </div>
+    </section>
   );
 }
