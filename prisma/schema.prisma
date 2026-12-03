@@ -2039,6 +2039,7 @@ model CorporateGoal {
   briefing  CorporateGoalBriefing @relation(fields: [briefingId], references: [id], onDelete: Cascade)
   indicator Indicator?            @relation(fields: [indicatorId], references: [id], onDelete: SetNull)
   analysisItems LeaderGoalAnalysisItem[]
+  assignments   GoalAssignment[]
 
   @@index([briefingId])
   @@index([indicatorId])
@@ -3123,4 +3124,134 @@ model TeamHandover {
   @@index([teamId])
   @@index([toUserId])
   @@map("team_handovers")
+}
+
+
+// ============================================================
+// Central de Resultados — desdobramento das metas da empresa por líder,
+// check-ins periódicos e insights de IA. Status em String (sem enum novo)
+// para o db push não esbarrar em valores de enum recém-criados.
+// ============================================================
+model GoalAssignment {
+  id              String    @id @default(uuid()) @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  cycleId         String    @map("cycle_id") @db.Uuid
+  corporateGoalId String    @map("corporate_goal_id") @db.Uuid
+  leaderUserId    String    @map("leader_user_id") @db.Uuid
+  teamId          String?   @map("team_id") @db.Uuid
+  areaId          String?   @map("area_id") @db.Uuid
+  title           String?
+  unit            String?
+  baseline        Float?
+  target          Float
+  current         Float?
+  weight          Float     @default(1)
+  dueAt           DateTime? @map("due_at")
+  /// weekly | biweekly | monthly
+  cadence         String    @default("weekly")
+  /// pending | accepted | questioned
+  status          String    @default("pending")
+  leaderNote      String?   @map("leader_note")
+  respondedAt     DateTime? @map("responded_at")
+  lastCheckinAt   DateTime? @map("last_checkin_at")
+  lastRemindedAt  DateTime? @map("last_reminded_at")
+  archivedAt      DateTime? @map("archived_at")
+  createdBy       String?   @map("created_by") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  corporateGoal CorporateGoal @relation(fields: [corporateGoalId], references: [id], onDelete: Cascade)
+  checkins      GoalCheckin[]
+
+  @@index([organizationId, cycleId])
+  @@index([corporateGoalId])
+  @@index([leaderUserId])
+  @@map("goal_assignments")
+}
+
+model GoalCheckin {
+  id             String    @id @default(uuid()) @db.Uuid
+  assignmentId   String    @map("assignment_id") @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  authorUserId   String    @map("author_user_id") @db.Uuid
+  value          Float
+  /// 1 (não vai bater) a 5 (certeza que bate)
+  confidence     Int       @default(3)
+  progressNote   String?   @map("progress_note")
+  blockers       String?
+  needHelp       Boolean   @default(false) @map("need_help")
+  companyComment String?   @map("company_comment")
+  commentedBy    String?   @map("commented_by") @db.Uuid
+  commentedAt    DateTime? @map("commented_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  assignment GoalAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  @@index([assignmentId, createdAt])
+  @@index([organizationId])
+  @@map("goal_checkins")
+}
+
+model ResultsInsight {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  cycleId        String?  @map("cycle_id") @db.Uuid
+  /// company | leader
+  scope          String   @default("company")
+  markdown       String
+  createdBy      String?  @map("created_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([organizationId, scope, createdAt])
+  @@map("results_insights")
+}
+
+// ============================================================
+// NINE BOX — avaliação por critérios (competências × potencial),
+// histórico preservado e plano de desenvolvimento por quadrante.
+// ============================================================
+model NineBoxAssessment {
+  id               String   @id @default(uuid()) @db.Uuid
+  organizationId   String   @map("organization_id") @db.Uuid
+  membershipId     String   @map("membership_id") @db.Uuid
+  assessorUserId   String   @map("assessor_user_id") @db.Uuid
+  cycleId          String?  @map("cycle_id") @db.Uuid
+  // [{ key, label, score: 1..5 | null }] — null = sem evidências suficientes
+  competencyScores Json     @default("[]") @map("competency_scores")
+  potentialScores  Json     @default("[]") @map("potential_scores")
+  competencyAvg    Float?   @map("competency_avg")
+  potentialAvg     Float?   @map("potential_avg")
+  competencyLevel  Int?     @map("competency_level")
+  potentialLevel   Int?     @map("potential_level")
+  quadrant         String?
+  aspiration       String?
+  evidenceNotes    String?  @map("evidence_notes")
+  notes            String?
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  @@index([organizationId, membershipId, createdAt])
+  @@map("nine_box_assessments")
+}
+
+model NineBoxAction {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  membershipId   String    @map("membership_id") @db.Uuid
+  assessmentId   String?   @map("assessment_id") @db.Uuid
+  quadrant       String?
+  title          String
+  origin         String    @default("custom")
+  dueAt          DateTime? @map("due_at")
+  responsible    String?
+  notes          String?
+  status         String    @default("todo")
+  result         String?
+  evidence       String?
+  doneAt         DateTime? @map("done_at")
+  createdBy      String?   @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@index([organizationId, membershipId])
+  @@map("nine_box_actions")
 }

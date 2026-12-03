@@ -36,6 +36,7 @@ import {
   PanelLeftOpen,
   History,
   ShieldAlert,
+  Flag,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -160,6 +161,13 @@ const nav = [
     to: "/app/goals/corporate",
     label: "Metas da Corporação",
     icon: Target,
+    section: "Resultado",
+    module: "resultado",
+  },
+  {
+    to: "/app/goals/results",
+    label: "Check-in de metas",
+    icon: Flag,
     section: "Resultado",
     module: "resultado",
   },
@@ -318,6 +326,7 @@ function isModuleActive(pathname: string, module: (typeof productModuleTabs)[num
     return (
       pathname.startsWith("/app/indicators") ||
       pathname.startsWith("/app/results") ||
+      pathname.startsWith("/app/goals") ||
       pathname.startsWith("/app/organization/cycles")
     );
   }

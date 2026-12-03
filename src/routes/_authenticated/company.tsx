@@ -22,6 +22,7 @@ import {
   Heart,
   Activity,
   FileSpreadsheet,
+  TrendingUp,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/company")({ component: CompanyLayout });
@@ -40,6 +41,7 @@ const PORTAL_NAV: TenantNavItem[] = [
   { to: "/company/org-chart", label: "Organograma", icon: Network, group: "Organização" },
   { to: "/company/import", label: "Importar planilha", icon: FileSpreadsheet, group: "Organização" },
   { to: "/company/goals", label: "Metas", icon: Target, group: "Organização" },
+  { to: "/company/results", label: "Central de Resultados", icon: TrendingUp, group: "Organização" },
   { to: "/company/rituals", label: "Ritmos", icon: Calendar, group: "Organização" },
   { to: "/company/leaders", label: "Líderes e acessos", icon: UserCheck, group: "Pessoas" },
   { to: "/company/access", label: "Uso do app", icon: Activity, group: "Pessoas" },

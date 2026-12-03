@@ -156,6 +156,17 @@ const HELP: Record<string, PageHelpEntry> = {
       "Envie para aprovação. Se voltar, ajuste e reenvie.",
     ],
   },
+  "/app/goals/results": {
+    title: "Check-in de metas",
+    what: "As metas que a empresa passou para você. Aqui você aceita (ou questiona) o alvo e atualiza o andamento para a empresa acompanhar pelo farol.",
+    steps: [
+      "Leia a meta e clique em “Aceitar meta”. Se o número não for realista, use “Questionar o alvo” e explique por quê.",
+      "Na cadência combinada, clique em “Fazer check-in”: informe o valor atual, sua confiança de bater o alvo e o que está travando.",
+      "Marque “Preciso de ajuda” quando quiser que o dono ou o RH entre no assunto.",
+      "Use “Ajuda da IA” para montar um plano de ação e um rascunho do próximo check-in.",
+    ],
+    tips: ["A barra mostra seu progresso; a linha vertical, quanto do prazo já passou. Fique à frente da linha."],
+  },
   "/app/goals/alignment": {
     title: "Alinhamento de metas",
     what: "Mostra cada meta da empresa e quais metas das equipes estão ajudando nela.",
@@ -343,9 +354,24 @@ const HELP: Record<string, PageHelpEntry> = {
       "Crie o ciclo (ex.: 1º trimestre) com início e fim.",
       "Escreva o contexto e as prioridades do período.",
       "Cadastre até 5 metas, com indicador e alvo.",
-      "Publique. Depois acompanhe as análises enviadas pelos líderes.",
+      "Publique. Depois desdobre para os líderes e acompanhe a entrega na Central de Resultados.",
     ],
     tips: ["Metas claras e com número fazem os líderes entregarem análises melhores."],
+  },
+  "/company/results": {
+    title: "Central de Resultados",
+    what: "Onde a empresa passa as metas para cada líder e acompanha, a qualquer momento, quem está entregando — com farol, check-ins e uma IA que aponta riscos e ações.",
+    steps: [
+      "Na aba Desdobramento, abra cada meta da empresa e clique em “Desdobrar para líderes”: escolha os líderes e o ponto de partida e o alvo de cada um.",
+      "O líder recebe no app, aceita ou questiona o número e faz check-ins na cadência escolhida (semanal, quinzenal ou mensal).",
+      "No Painel, veja a matriz metas × líderes: verde está no ritmo, amarelo pede atenção, vermelho está atrasado em relação ao prazo.",
+      "Clique numa célula para ver o histórico, comentar um check-in ou mandar um lembrete.",
+      "Na aba IA de resultados, gere a análise do ciclo ou pergunte o que quiser sobre as metas.",
+    ],
+    tips: [
+      "O farol compara o progresso com o tempo que já passou: 50% do alvo com 50% do prazo está no ritmo.",
+      "A IA usa só os números e o que os líderes escrevem nos check-ins — nunca conversas de 1:1 ou feedbacks.",
+    ],
   },
   "/company/rituals": {
     title: "Ritmos e rituais",

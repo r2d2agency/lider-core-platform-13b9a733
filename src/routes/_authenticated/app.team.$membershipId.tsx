@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { NineBoxCard } from "@/components/ninebox/NineBoxPanel";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -387,6 +388,8 @@ function MemberDetail() {
               ))}
             </div>
           </Section>
+
+          {orgId && <NineBoxCard orgId={orgId} membershipId={membershipId} name={m.fullName} />}
 
           {/* Competências e desenvolvimento */}
           {((m.profile?.strengths?.length ?? 0) > 0 ||

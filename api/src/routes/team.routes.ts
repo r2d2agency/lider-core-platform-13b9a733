@@ -3,6 +3,7 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { prisma } from "../prisma.js";
 import { requireAuth } from "../auth.js";
+import { registerNineBoxAssessment } from "./ninebox-assessment.js";
 
 /**
  * Tela 3 — Mapa da Equipe.
@@ -636,3 +637,6 @@ teamRouter.put("/:orgId/team/:membershipId/contact", async (req, res) => {
     badReq(res, err);
   }
 });
+
+// Nine Box por critérios (avaliação, histórico e plano por quadrante).
+registerNineBoxAssessment(teamRouter);

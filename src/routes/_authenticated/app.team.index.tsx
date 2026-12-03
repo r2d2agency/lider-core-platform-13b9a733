@@ -1,4 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { NineBoxPanel, QuadrantGuide, ConceptsBox } from "@/components/ninebox/NineBoxPanel";
+import { GUIDELINES, QUADRANTS, TONE_CLS, quadrantCode } from "@/lib/ninebox";
+import { Info } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -744,78 +747,69 @@ type BoxTarget = { perf: number; pot: number };
 function NineBoxMatrix({
   orgId, members, onEdit,
 }: { orgId: string; members: TeamMember[]; onEdit: (m: TeamMember) => void }) {
-  const qc = useQueryClient();
-  const [picking, setPicking] = useState<TeamMember | null>(null);
-  const [assigning, setAssigning] = useState<BoxTarget | null>(null);
+  const [person, setPerson] = useState<{ m: TeamMember; tab?: "posicao" | "avaliar" } | null>(null);
+  const [guide, setGuide] = useState<string | null>(null);
 
-  const save = useMutation({
-    mutationFn: ({ id, perf, pot }: { id: string; perf: number; pot: number }) =>
-      api(`/organization/${orgId}/team/${id}/box`, {
-        method: "PUT",
-        body: { performanceLevel: perf, potentialLevel: pot },
-      }),
-    onSuccess: () => {
-      toast.success("Posição atualizada.");
-      qc.invalidateQueries({ queryKey: ["team", orgId] });
-      setPicking(null);
-      setAssigning(null);
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  const cellOf = (perf: number, pot: number) =>
-    members.filter(
-      (m) => m.profile?.performanceLevel === perf && m.profile?.potentialLevel === pot,
-    );
-  const unclassified = members.filter(
-    (m) => !m.profile?.performanceLevel || !m.profile?.potentialLevel,
-  );
+  // Vertical = competências / aderência ao cargo (performanceLevel); horizontal = potencial.
+  const cellOf = (comp: number, pot: number) =>
+    members.filter((m) => m.profile?.performanceLevel === comp && m.profile?.potentialLevel === pot);
+  const unclassified = members.filter((m) => !m.profile?.performanceLevel || !m.profile?.potentialLevel);
 
   return (
     <div className="space-y-6">
       <div className="rounded-2xl border border-border bg-card p-4">
-        <div className="mb-3 flex items-baseline justify-between">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            <div className="font-display text-lg leading-tight">Matriz 9-box</div>
+            <div className="font-display text-lg leading-tight">Matriz Nine Box</div>
             <p className="text-xs text-muted-foreground">
-              Performance atual × potencial futuro. Toque no nome de uma pessoa para reclassificar
-              ou use "Posicionar aqui" no quadrante desejado.
+              Competências e aderência ao cargo × potencial. Avalie cada pessoa pelos critérios — o sistema calcula e posiciona.
+              Toque num quadrante para entender o que ele significa.
             </p>
           </div>
           <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
-            {members.length - unclassified.length}/{members.length} posicionados
+            {members.length - unclassified.length}/{members.length} avaliados
           </div>
         </div>
 
-        <div className="flex gap-3">
-          {/* eixo Y = potencial */}
-          <div className="flex w-6 flex-col justify-between py-4 text-[10px] uppercase tracking-widest text-muted-foreground">
-            <span className="-rotate-90 origin-left translate-y-2">Alto</span>
-            <span className="-rotate-90 origin-left translate-y-2">Médio</span>
-            <span className="-rotate-90 origin-left translate-y-2">Baixo</span>
+        <div className="flex gap-2">
+          <div className="flex w-5 items-center justify-center">
+            <span className="-rotate-90 whitespace-nowrap text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+              Competências / aderência ao cargo
+            </span>
           </div>
-          <div className="flex-1">
+          <div className="flex w-10 flex-col justify-around text-right text-[10px] uppercase tracking-widest text-muted-foreground">
+            <span>Alta</span><span>Média</span><span>Baixa</span>
+          </div>
+          <div className="min-w-0 flex-1">
             <div className="grid grid-cols-3 gap-2">
-              {[3, 2, 1].map((pot) =>
-                [1, 2, 3].map((perf) => {
-                  const key = `${perf}-${pot}`;
-                  const box = BOX_LABEL[key];
-                  const people = cellOf(perf, pot);
+              {[3, 2, 1].map((comp) =>
+                [1, 2, 3].map((pot) => {
+                  const code = quadrantCode(comp, pot)!;
+                  const qd = QUADRANTS[code];
+                  const people = cellOf(comp, pot);
                   return (
-                    <div key={key} className={"flex min-h-[160px] flex-col rounded-xl border border-border/70 p-2 " + box.tone}>
-                      <div className="mb-1.5 flex items-center justify-between text-[10px] uppercase tracking-widest text-muted-foreground">
-                        <span className="font-semibold text-foreground/80">{box.title}</span>
-                        <span>{people.length}</span>
-                      </div>
-                      <div className="mb-2 text-[11px] text-muted-foreground">
-                        {PERF_LABEL[perf - 1]} performance · {POT_LABEL[pot - 1]} potencial
-                      </div>
+                    <div key={code} className={"flex min-h-[150px] flex-col rounded-xl border p-2 " + TONE_CLS[qd.tone]}>
+                      <button
+                        type="button"
+                        onClick={() => setGuide(code)}
+                        className="mb-1.5 flex items-start justify-between gap-2 text-left"
+                        title="Ver o que significa este quadrante"
+                      >
+                        <span>
+                          <span className="text-[11px] font-bold">{code}</span>
+                          <span className="block text-[11px] font-medium leading-tight text-foreground/85">{qd.profile}</span>
+                        </span>
+                        <span className="flex shrink-0 items-center gap-1 text-[10px]">
+                          {people.length}
+                          <Info className="h-3 w-3 opacity-70" />
+                        </span>
+                      </button>
                       <div className="flex flex-1 flex-wrap content-start gap-1">
                         {people.map((m) => (
                           <button
                             key={m.membershipId}
                             title={m.fullName}
-                            onClick={() => setPicking(m)}
+                            onClick={() => setPerson({ m })}
                             className="inline-flex items-center gap-1 rounded-full border border-border bg-background/90 px-2 py-1 text-[11px] font-medium text-foreground hover:bg-secondary"
                           >
                             <span className="grid h-4 w-4 place-items-center rounded-full bg-secondary text-[9px] font-bold">
@@ -824,26 +818,16 @@ function NineBoxMatrix({
                             <span className="max-w-[100px] truncate">{m.fullName.split(" ")[0]}</span>
                           </button>
                         ))}
-                        {people.length === 0 && (
-                          <div className="rounded-lg border border-dashed border-border/80 bg-background/50 px-2.5 py-2 text-[11px] text-muted-foreground">
-                            Nenhum liderado posicionado aqui ainda.
-                          </div>
-                        )}
                       </div>
-                      <button
-                        onClick={() => setAssigning({ perf, pot })}
-                        className="mt-3 inline-flex w-full items-center justify-center rounded-xl border border-border bg-background/80 px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-background"
-                      >
-                        Posicionar aqui
-                      </button>
                     </div>
                   );
                 }),
               )}
             </div>
             <div className="mt-2 grid grid-cols-3 gap-2 text-center text-[10px] uppercase tracking-widest text-muted-foreground">
-              <span>Perf. baixa</span><span>Perf. média</span><span>Perf. alta</span>
+              <span>Baixo (C)</span><span>Médio (B)</span><span>Alto (A)</span>
             </div>
+            <div className="mt-1 text-center text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Potencial</div>
           </div>
         </div>
       </div>
@@ -851,16 +835,16 @@ function NineBoxMatrix({
       {unclassified.length > 0 && (
         <div className="rounded-2xl border border-dashed border-border p-4">
           <div className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-            Sem classificação ({unclassified.length})
+            Sem avaliação completa ({unclassified.length})
           </div>
           <p className="mb-3 text-sm text-muted-foreground">
-            Essas pessoas ainda não foram posicionadas na matriz. Toque em uma delas para classificar agora.
+            Avalie as competências e o potencial dessas pessoas para posicioná-las na matriz.
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
             {unclassified.map((m) => (
               <button
                 key={m.membershipId}
-                onClick={() => setPicking(m)}
+                onClick={() => setPerson({ m, tab: "avaliar" })}
                 className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-3 py-3 text-left hover:bg-secondary"
               >
                 <div className="flex min-w-0 items-center gap-2">
@@ -874,49 +858,42 @@ function NineBoxMatrix({
                     </div>
                   </div>
                 </div>
-                <span className="shrink-0 text-xs font-medium text-primary">Classificar agora</span>
+                <span className="shrink-0 text-xs font-medium text-primary">Avaliar agora</span>
               </button>
             ))}
           </div>
         </div>
       )}
 
-      <Dialog open={!!picking} onOpenChange={(o) => !o && setPicking(null)}>
-        {picking && (
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>Posicionar — {picking.fullName}</DialogTitle>
-              <DialogDescription>
-                Escolha o nível de performance atual e o potencial futuro para posicionar este liderado na matriz.
-              </DialogDescription>
-            </DialogHeader>
-            <NineBoxPicker
-              initialPerf={picking.profile?.performanceLevel ?? null}
-              initialPot={picking.profile?.potentialLevel ?? null}
-              saving={save.isPending}
-              onOpenProfile={() => { const m = picking; setPicking(null); onEdit(m); }}
-              onSave={(perf, pot) => save.mutate({ id: picking.membershipId, perf, pot })}
-            />
-          </DialogContent>
-        )}
-      </Dialog>
+      <details className="rounded-2xl border border-border bg-card p-4">
+        <summary className="cursor-pointer text-sm font-semibold">Como interpretar a Nine Box</summary>
+        <div className="mt-3 space-y-3">
+          <ConceptsBox />
+          <ul className="space-y-1.5 text-sm text-muted-foreground">
+            {GUIDELINES.map((g) => (
+              <li key={g} className="flex gap-2"><span className="text-primary">•</span>{g}</li>
+            ))}
+          </ul>
+        </div>
+      </details>
 
-      <Dialog open={!!assigning} onOpenChange={(o) => !o && setAssigning(null)}>
-        {assigning && (
-          <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+      <NineBoxPanel
+        orgId={orgId}
+        membershipId={person?.m.membershipId ?? null}
+        name={person?.m.fullName ?? ""}
+        open={!!person}
+        initialTab={person?.tab}
+        onOpenChange={(v) => !v && setPerson(null)}
+      />
+
+      <Dialog open={!!guide} onOpenChange={(o) => !o && setGuide(null)}>
+        {guide && (
+          <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
             <DialogHeader>
-              <DialogTitle>Posicionar neste quadrante</DialogTitle>
-              <DialogDescription>
-                {BOX_LABEL[`${assigning.perf}-${assigning.pot}`].title}: {PERF_LABEL[assigning.perf - 1]} performance
-                {" "}e {POT_LABEL[assigning.pot - 1]} potencial. Escolha quem deve entrar aqui.
-              </DialogDescription>
+              <DialogTitle>Quadrante {guide} · {QUADRANTS[guide].profile}</DialogTitle>
+              <DialogDescription>{QUADRANTS[guide].title}</DialogDescription>
             </DialogHeader>
-            <AssignMemberToBoxDialog
-              members={members}
-              target={assigning}
-              saving={save.isPending}
-              onChoose={(member) => save.mutate({ id: member.membershipId, perf: assigning.perf, pot: assigning.pot })}
-            />
+            <QuadrantGuide code={guide} />
           </DialogContent>
         )}
       </Dialog>
