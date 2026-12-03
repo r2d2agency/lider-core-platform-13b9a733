@@ -114,7 +114,7 @@ function code(n: number) {
 async function newProtocol() {
   for (let i = 0; i < 8; i++) {
     const p = `NR1-${code(4)}-${code(4)}`;
-    const exists = await prisma.nR1Complaint.findUnique({ where: { protocol: p }, select: { id: true } });
+    const exists = await prisma.nR1Complaint.findFirst({ where: { protocol: p }, select: { id: true } });
     if (!exists) return p;
   }
   throw new Error("Não foi possível gerar o protocolo. Tente novamente.");
@@ -1128,7 +1128,7 @@ const DUMMY_HASH = bcrypt.hashSync("nr1-dummy-key", 10);
 const trackSchema = z.object({ protocol: z.string().min(6).max(40), key: z.string().min(6).max(40) });
 
 async function findTracked(protocol: string, key: string) {
-  const c = await prisma.nR1Complaint.findUnique({ where: { protocol: normProtocol(protocol) } });
+  const c = await prisma.nR1Complaint.findFirst({ where: { protocol: normProtocol(protocol) } });
   // Sempre roda o compare para não revelar, pelo tempo de resposta, se o protocolo existe.
   const hash = c?.accessKeyHash ?? DUMMY_HASH;
   const ok = await bcrypt.compare(normKey(key), hash);

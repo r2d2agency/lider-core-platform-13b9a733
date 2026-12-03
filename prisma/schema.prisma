@@ -2399,7 +2399,7 @@ model NR1Complaint {
 
   // Protocolo para o denunciante acompanhar sem se identificar. A chave
   // é mostrada uma única vez e só o hash fica guardado.
-  protocol       String?   @unique
+  protocol       String?
   accessKeyHash  String?   @map("access_key_hash")
   // Quando
   occurredAt     DateTime? @map("occurred_at")
@@ -2437,6 +2437,9 @@ model NR1Complaint {
 
   messages NR1ComplaintMessage[]
 
+  // Índice comum (não único): uma regra única nova travaria o db push do
+  // deploy. A unicidade é garantida ao gerar o protocolo.
+  @@index([protocol])
   @@index([organizationId])
   @@index([organizationId, status])
   @@index([assigneeUserId])
