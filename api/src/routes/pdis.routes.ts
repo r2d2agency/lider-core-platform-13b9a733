@@ -26,7 +26,8 @@ pdisRouter.param("orgId", async (req, res, next, orgId) => {
 pdisRouter.get("/:orgId/pdis", async (req, res) => {
   const orgId = req.params.orgId;
   const q = req.query;
-  const where: Record<string, unknown> = { organizationId: orgId };
+  // Cada um vê os PDIs que escreveu e os que são sobre si; nunca os de toda a empresa.
+  const where: Record<string, unknown> = { organizationId: orgId, OR: [{ authorId: req.userId! }, { subjectUserId: req.userId! }] };
   if (typeof q.subjectUserId === "string") where.subjectUserId = q.subjectUserId;
   if (typeof q.status === "string") where.status = q.status;
   const list = await prisma.pdi.findMany({
@@ -97,7 +98,7 @@ pdisRouter.post("/:orgId/pdis", async (req, res) => {
 pdisRouter.patch("/:orgId/pdis/:id", async (req, res) => {
   try {
     const existing = await prisma.pdi.findFirst({
-      where: { id: req.params.id, organizationId: req.params.orgId },
+      where: { id: req.params.id, organizationId: req.params.orgId, OR: [{ authorId: req.userId! }, { subjectUserId: req.userId! }] },
     });
     if (!existing) return res.status(404).json({ error: "Not found" });
     const data = pdiSchema.partial().parse(req.body);
@@ -119,7 +120,7 @@ pdisRouter.patch("/:orgId/pdis/:id", async (req, res) => {
 
 pdisRouter.delete("/:orgId/pdis/:id", async (req, res) => {
   const existing = await prisma.pdi.findFirst({
-    where: { id: req.params.id, organizationId: req.params.orgId },
+    where: { id: req.params.id, organizationId: req.params.orgId, OR: [{ authorId: req.userId! }, { subjectUserId: req.userId! }] },
   });
   if (!existing) return res.status(404).json({ error: "Not found" });
   await prisma.pdi.delete({ where: { id: req.params.id } });
@@ -138,7 +139,7 @@ const goalSchema = z.object({
 pdisRouter.post("/:orgId/pdis/:id/goals", async (req, res) => {
   try {
     const pdi = await prisma.pdi.findFirst({
-      where: { id: req.params.id, organizationId: req.params.orgId },
+      where: { id: req.params.id, organizationId: req.params.orgId, OR: [{ authorId: req.userId! }, { subjectUserId: req.userId! }] },
     });
     if (!pdi) return res.status(404).json({ error: "Not found" });
     const data = goalSchema.parse(req.body);
@@ -161,7 +162,7 @@ pdisRouter.post("/:orgId/pdis/:id/goals", async (req, res) => {
 pdisRouter.patch("/:orgId/pdis/:id/goals/:goalId", async (req, res) => {
   try {
     const pdi = await prisma.pdi.findFirst({
-      where: { id: req.params.id, organizationId: req.params.orgId },
+      where: { id: req.params.id, organizationId: req.params.orgId, OR: [{ authorId: req.userId! }, { subjectUserId: req.userId! }] },
     });
     if (!pdi) return res.status(404).json({ error: "Not found" });
     const goal = await prisma.pdiGoal.findFirst({
@@ -188,7 +189,7 @@ pdisRouter.patch("/:orgId/pdis/:id/goals/:goalId", async (req, res) => {
 
 pdisRouter.delete("/:orgId/pdis/:id/goals/:goalId", async (req, res) => {
   const pdi = await prisma.pdi.findFirst({
-    where: { id: req.params.id, organizationId: req.params.orgId },
+    where: { id: req.params.id, organizationId: req.params.orgId, OR: [{ authorId: req.userId! }, { subjectUserId: req.userId! }] },
   });
   if (!pdi) return res.status(404).json({ error: "Not found" });
   const goal = await prisma.pdiGoal.findFirst({

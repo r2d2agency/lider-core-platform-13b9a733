@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { prisma } from "../prisma.js";
+import { goalAccess, visibleGoalsWhere } from "../lib/goal-scope.js";
 import { requireAuth } from "../auth.js";
 
 /**
@@ -168,11 +169,15 @@ export async function computeScoreForUser(orgId: string, userId: string): Promis
   // HARD — estrutura: cadência de rituais + % metas SMART + % indicadores com meta
   const [allIndicators, cycleGoals] = await Promise.all([
     prisma.indicator.count({ where: { organizationId: orgId, active: true } }),
-    prisma.cycleGoal.count({
-      where: {
+    // Score do líder: conta as metas do time dele, não as da empresa toda.
+    goalAccess(userId, orgId).then((access) =>
+      prisma.cycleGoal.count({
+        where: {
           cycle: { organizationId: orgId, status: { in: ["active", "planning"] } },
-      },
-    }),
+          ...visibleGoalsWhere(access),
+        },
+      }),
+    ),
   ]);
   const indicatorsWithTarget = await prisma.indicator.count({
     where: { organizationId: orgId, active: true, target: { not: null } },

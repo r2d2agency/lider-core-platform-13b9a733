@@ -38,7 +38,8 @@ feedbacksRouter.param("orgId", async (req, res, next, orgId) => {
 feedbacksRouter.get("/:orgId/feedbacks", async (req, res) => {
   const orgId = req.params.orgId;
   const q = req.query;
-  const where: Record<string, unknown> = { organizationId: orgId };
+  // Feedback é registro do líder: cada um vê só o que escreveu.
+  const where: Record<string, unknown> = { organizationId: orgId, authorId: req.userId! };
   if (typeof q.subjectUserId === "string") where.subjectUserId = q.subjectUserId;
   if (typeof q.type === "string") where.type = q.type;
   if (typeof q.status === "string") where.status = q.status;
@@ -123,7 +124,7 @@ feedbacksRouter.post("/:orgId/feedbacks", async (req, res) => {
 feedbacksRouter.patch("/:orgId/feedbacks/:id", async (req, res) => {
   try {
     const existing = await prisma.feedbackRecord.findFirst({
-      where: { id: req.params.id, organizationId: req.params.orgId },
+      where: { id: req.params.id, organizationId: req.params.orgId, authorId: req.userId! },
     });
     if (!existing) return res.status(404).json({ error: "Not found" });
     const data = feedbackSchema.partial().parse(req.body);
@@ -153,7 +154,7 @@ feedbacksRouter.patch("/:orgId/feedbacks/:id", async (req, res) => {
 
 feedbacksRouter.delete("/:orgId/feedbacks/:id", async (req, res) => {
   const existing = await prisma.feedbackRecord.findFirst({
-    where: { id: req.params.id, organizationId: req.params.orgId },
+    where: { id: req.params.id, organizationId: req.params.orgId, authorId: req.userId! },
   });
   if (!existing) return res.status(404).json({ error: "Not found" });
   await prisma.feedbackRecord.delete({ where: { id: req.params.id } });

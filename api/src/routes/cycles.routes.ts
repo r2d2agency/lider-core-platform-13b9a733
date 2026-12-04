@@ -1,7 +1,8 @@
-import { Router, type Response } from "express";
+import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { prisma } from "../prisma.js";
 import { requireAuth } from "../auth.js";
+import { canManageCycle, goalAccess, visibleCyclesWhere, visibleGoalsWhere, type GoalAccess } from "../lib/goal-scope.js";
 
 /**
  * Ciclos com metas SMART (Fase 1 · item 5).
@@ -30,22 +31,56 @@ cyclesRouter.param("orgId", async (req, res, next, orgId) => {
   next();
 });
 
-cyclesRouter.get("/:orgId/cycles", async (req, res) => {
-  const cycles = await prisma.cycle.findMany({
-    where: { organizationId: req.params.orgId },
-    orderBy: [{ status: "asc" }, { startAt: "desc" }],
-    include: { goals: true },
+// O ciclo precisa ser da empresa da URL, e a meta, do ciclo da URL. Sem isso,
+// um id de outra empresa permitiria ler ou alterar dados dela.
+// Em empresa, cada líder só alcança as próprias metas do time (lib/goal-scope).
+async function accessOf(req: Request, res: Response): Promise<GoalAccess> {
+  if (!res.locals.goalAccess) res.locals.goalAccess = await goalAccess(req.userId!, req.params.orgId);
+  return res.locals.goalAccess as GoalAccess;
+}
+
+cyclesRouter.param("cycleId", async (req, res, next, cycleId) => {
+  const a = await accessOf(req, res);
+  const c = await prisma.cycle.findFirst({
+    where: { id: cycleId, organizationId: req.params.orgId, ...visibleCyclesWhere(a) },
+    select: { id: true },
   });
-  res.json(cycles);
+  if (!c) return res.status(404).json({ error: "Ciclo não encontrado" });
+  next();
+});
+cyclesRouter.param("goalId", async (req, res, next, goalId) => {
+  const a = await accessOf(req, res);
+  const g = await prisma.cycleGoal.findFirst({
+    where: { id: goalId, cycleId: req.params.cycleId, ...visibleGoalsWhere(a) },
+    select: { id: true },
+  });
+  if (!g) return res.status(404).json({ error: "Meta não encontrada" });
+  next();
 });
 
-// Plano de ação pendente entre todas as metas ativas — usado no painel
+/** Garante que o registro filho (ação, desdobramento…) é da meta da URL. */
+function notFound(res: Response, what: string) {
+  return res.status(404).json({ error: `${what} não encontrado` });
+}
+
+cyclesRouter.get("/:orgId/cycles", async (req, res) => {
+  const a = await accessOf(req, res);
+  const cycles = await prisma.cycle.findMany({
+    where: { organizationId: req.params.orgId, ...visibleCyclesWhere(a) },
+    orderBy: [{ status: "asc" }, { startAt: "desc" }],
+    include: { goals: { where: visibleGoalsWhere(a) } },
+  });
+  res.json(cycles.map((c) => ({ ...c, canManage: canManageCycle(a, c) })));
+});
+
+// Plano de ação pendente entre as metas ativas do líder — usado no painel
 // executivo do Módulo E (Evolução).
 cyclesRouter.get("/:orgId/action-items/pending", async (req, res) => {
+  const a = await accessOf(req, res);
   const items = await prisma.cycleGoalActionItem.findMany({
     where: {
       status: { not: "done" },
-      goal: { cycle: { organizationId: req.params.orgId, status: "active" } },
+      goal: { cycle: { organizationId: req.params.orgId, status: "active" }, ...visibleGoalsWhere(a) },
     },
     include: { goal: { select: { id: true, title: true, dueAt: true, status: true } } },
     orderBy: [{ dueAt: "asc" }],
@@ -85,6 +120,11 @@ cyclesRouter.post("/:orgId/cycles", async (req, res) => {
 cyclesRouter.patch("/:orgId/cycles/:id", async (req, res) => {
   try {
     const data = cycleSchema.partial().parse(req.body);
+    const own = await prisma.cycle.findFirst({ where: { id: req.params.id, organizationId: req.params.orgId }, select: { id: true, createdBy: true } });
+    if (!own) return notFound(res, "Ciclo");
+    if (!canManageCycle(await accessOf(req, res), own)) {
+      return res.status(403).json({ error: "O ciclo é definido pela empresa. Você pode cadastrar e editar as suas metas dentro dele." });
+    }
     const c = await prisma.cycle.update({
       where: { id: req.params.id },
       data: {
@@ -102,7 +142,12 @@ cyclesRouter.patch("/:orgId/cycles/:id", async (req, res) => {
 });
 
 cyclesRouter.delete("/:orgId/cycles/:id", async (req, res) => {
-  await prisma.cycle.delete({ where: { id: req.params.id } }).catch(() => null);
+  const own = await prisma.cycle.findFirst({ where: { id: req.params.id, organizationId: req.params.orgId }, select: { id: true, createdBy: true } });
+  if (!own) return res.status(204).end();
+  if (!canManageCycle(await accessOf(req, res), own)) {
+    return res.status(403).json({ error: "Só quem criou o ciclo (ou o RH) pode apagá-lo." });
+  }
+  await prisma.cycle.deleteMany({ where: { id: own.id } }).catch(() => null);
   res.status(204).end();
 });
 
@@ -129,6 +174,7 @@ cyclesRouter.post("/:orgId/cycles/:cycleId/goals", async (req, res) => {
     const g = await prisma.cycleGoal.create({
       data: {
         cycleId: req.params.cycleId,
+        createdBy: req.userId!,
         title: data.title,
         specific: data.specific ?? null,
         measurable: data.measurable ?? null,
@@ -149,6 +195,15 @@ cyclesRouter.post("/:orgId/cycles/:cycleId/goals", async (req, res) => {
   } catch (err) {
     badReq(res, err);
   }
+});
+
+// Metas de um ciclo (usada em Minha análise para ligar contribuições às metas do time).
+cyclesRouter.get("/:orgId/cycles/:cycleId/goals", async (req, res) => {
+  const goals = await prisma.cycleGoal.findMany({
+    where: { cycleId: req.params.cycleId, ...visibleGoalsWhere(await accessOf(req, res)) },
+    orderBy: { createdAt: "asc" },
+  });
+  res.json(goals);
 });
 
 cyclesRouter.get("/:orgId/cycles/:cycleId/goals/:goalId", async (req, res) => {
@@ -234,6 +289,7 @@ cyclesRouter.post("/:orgId/cycles/:cycleId/goals/:goalId/actions", async (req, r
 cyclesRouter.patch("/:orgId/cycles/:cycleId/goals/:goalId/actions/:id", async (req, res) => {
   try {
     const data = actionItemSchema.partial().parse(req.body);
+    if (!(await prisma.cycleGoalActionItem.findFirst({ where: { id: req.params.id, goalId: req.params.goalId }, select: { id: true } }))) return notFound(res, "Item");
     const item = await prisma.cycleGoalActionItem.update({
       where: { id: req.params.id },
       data: {
@@ -251,7 +307,7 @@ cyclesRouter.patch("/:orgId/cycles/:cycleId/goals/:goalId/actions/:id", async (r
 });
 
 cyclesRouter.delete("/:orgId/cycles/:cycleId/goals/:goalId/actions/:id", async (req, res) => {
-  await prisma.cycleGoalActionItem.delete({ where: { id: req.params.id } }).catch(() => null);
+  await prisma.cycleGoalActionItem.deleteMany({ where: { id: req.params.id, goalId: req.params.goalId } }).catch(() => null);
   res.status(204).end();
 });
 
@@ -294,6 +350,7 @@ cyclesRouter.post("/:orgId/cycles/:cycleId/goals/:goalId/breakdowns", async (req
 cyclesRouter.patch("/:orgId/cycles/:cycleId/goals/:goalId/breakdowns/:id", async (req, res) => {
   try {
     const data = breakdownSchema.partial().parse(req.body);
+    if (!(await prisma.cycleGoalBreakdown.findFirst({ where: { id: req.params.id, goalId: req.params.goalId }, select: { id: true } }))) return notFound(res, "Desdobramento");
     const item = await prisma.cycleGoalBreakdown.update({
       where: { id: req.params.id },
       data: {
@@ -314,7 +371,7 @@ cyclesRouter.patch("/:orgId/cycles/:cycleId/goals/:goalId/breakdowns/:id", async
 });
 
 cyclesRouter.delete("/:orgId/cycles/:cycleId/goals/:goalId/breakdowns/:id", async (req, res) => {
-  await prisma.cycleGoalBreakdown.delete({ where: { id: req.params.id } }).catch(() => null);
+  await prisma.cycleGoalBreakdown.deleteMany({ where: { id: req.params.id, goalId: req.params.goalId } }).catch(() => null);
   res.status(204).end();
 });
 
@@ -375,7 +432,7 @@ cyclesRouter.post("/:orgId/cycles/:cycleId/goals/:goalId/team-readiness", async 
 cyclesRouter.delete(
   "/:orgId/cycles/:cycleId/goals/:goalId/team-readiness/:id",
   async (req, res) => {
-    await prisma.cycleGoalTeamReadiness.delete({ where: { id: req.params.id } }).catch(() => null);
+    await prisma.cycleGoalTeamReadiness.deleteMany({ where: { id: req.params.id, goalId: req.params.goalId } }).catch(() => null);
     res.status(204).end();
   },
 );
@@ -447,9 +504,15 @@ const retroSchema = z.object({
   confidence: z.number().int().min(0).max(10).optional().nullable(),
 });
 
+/** Retrospectivas também são do líder: em empresa, cada um vê as suas. */
+async function mineOnly(req: Request, res: Response) {
+  const a = await accessOf(req, res);
+  return a.unrestricted ? {} : { createdBy: a.userId };
+}
+
 cyclesRouter.get("/:orgId/cycles/:cycleId/retrospectives", async (req, res) => {
   const rows = await prisma.cycleRetrospective.findMany({
-    where: { cycleId: req.params.cycleId, organizationId: req.params.orgId },
+    where: { cycleId: req.params.cycleId, organizationId: req.params.orgId, ...(await mineOnly(req, res)) },
     orderBy: { createdAt: "desc" },
   });
   res.json(rows);
@@ -480,6 +543,7 @@ cyclesRouter.post("/:orgId/cycles/:cycleId/retrospectives", async (req, res) => 
 cyclesRouter.patch("/:orgId/cycles/:cycleId/retrospectives/:id", async (req, res) => {
   try {
     const data = retroSchema.partial().parse(req.body);
+    if (!(await prisma.cycleRetrospective.findFirst({ where: { id: req.params.id, cycleId: req.params.cycleId, ...(await mineOnly(req, res)) }, select: { id: true } }))) return notFound(res, "Retrospectiva");
     const updated = await prisma.cycleRetrospective.update({
       where: { id: req.params.id },
       data: {
@@ -498,6 +562,6 @@ cyclesRouter.patch("/:orgId/cycles/:cycleId/retrospectives/:id", async (req, res
 });
 
 cyclesRouter.delete("/:orgId/cycles/:cycleId/retrospectives/:id", async (req, res) => {
-  await prisma.cycleRetrospective.delete({ where: { id: req.params.id } }).catch(() => null);
+  await prisma.cycleRetrospective.deleteMany({ where: { id: req.params.id, cycleId: req.params.cycleId, ...(await mineOnly(req, res)) } }).catch(() => null);
   res.status(204).end();
 });

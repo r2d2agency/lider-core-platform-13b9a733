@@ -72,6 +72,8 @@ type Cycle = {
   status: CycleStatus;
   summary: string | null;
   goals: Goal[];
+  /** false quando o ciclo é da empresa: o líder só cadastra as metas dele. */
+  canManage?: boolean;
 };
 
 const STATUS_META: Record<CycleStatus, { label: string; cls: string }> = {
@@ -358,9 +360,11 @@ function CycleCard({
             <Sparkles className="h-3.5 w-3.5" />
             Retrô
           </Button>
-          <Button size="icon" variant="ghost" onClick={onDelete}>
-            <Trash2 className="h-4 w-4" />
-          </Button>
+          {cycle.canManage !== false && (
+            <Button size="icon" variant="ghost" onClick={onDelete} title="Apagar ciclo">
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
         </div>
       </div>
 

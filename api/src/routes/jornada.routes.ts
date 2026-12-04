@@ -5,6 +5,7 @@ import path from "node:path";
 import fs from "node:fs";
 import crypto from "node:crypto";
 import { prisma } from "../prisma.js";
+import { goalAccess, visibleGoalsWhere } from "../lib/goal-scope.js";
 import { requireAuth } from "../auth.js";
 import { env } from "../env.js";
 
@@ -401,7 +402,7 @@ jornadaRouter.put("/:orgId/jornada/closure/:cycleId", async (req, res) => {
 
 jornadaRouter.get("/:orgId/jornada/pdi-snapshots", async (req, res) => {
   const subjectUserId =
-    typeof req.query.subjectUserId === "string" ? req.query.subjectUserId : req.userId!;
+    req.userId!; // snapshots do PDI são de quem está logado
   const rows = await prisma.pdiSnapshot.findMany({
     where: { organizationId: req.params.orgId, subjectUserId },
     orderBy: { version: "desc" },
@@ -411,7 +412,7 @@ jornadaRouter.get("/:orgId/jornada/pdi-snapshots", async (req, res) => {
 
 jornadaRouter.get("/:orgId/jornada/hsh-history", async (req, res) => {
   const subjectUserId =
-    typeof req.query.subjectUserId === "string" ? req.query.subjectUserId : req.userId!;
+    req.userId!; // snapshots do PDI são de quem está logado
   const snapshots = await prisma.pdiSnapshot.findMany({
     where: { organizationId: req.params.orgId, subjectUserId },
     orderBy: { version: "desc" },
@@ -434,7 +435,7 @@ jornadaRouter.post("/:orgId/jornada/pdi-snapshots", async (req, res) => {
         radarSnapshot: z.record(z.unknown()).optional().nullable(),
       })
       .parse(req.body);
-    const subjectUserId = data.subjectUserId ?? req.userId!;
+    const subjectUserId = req.userId!; // cada um registra só o próprio snapshot
     const last = await prisma.pdiSnapshot.findFirst({
       where: { organizationId: req.params.orgId, subjectUserId },
       orderBy: { version: "desc" },
@@ -639,10 +640,12 @@ jornadaRouter.get("/:orgId/jornada/progress", async (req, res) => {
     const userId = req.userId!;
     const cycleIdParam = typeof req.query.cycleId === "string" ? req.query.cycleId : null;
 
+    const access = await goalAccess(userId, orgId);
     const cycles = await prisma.cycle.findMany({
       where: { organizationId: orgId },
       orderBy: [{ startAt: "desc" }],
-      include: { goals: true },
+      // Progresso do líder: conta só as metas do time dele.
+      include: { goals: { where: visibleGoalsWhere(access) } },
     });
     const cycle =
       (cycleIdParam ? cycles.find((c) => c.id === cycleIdParam) : null) ??

@@ -1,5 +1,6 @@
 import { Router, type Response } from "express";
 import { prisma } from "../prisma.js";
+import { goalAccess, visibleGoalsWhere } from "../lib/goal-scope.js";
 import { requireAuth } from "../auth.js";
 import { completeChat } from "../lib/ai-gateway.js";
 
@@ -50,9 +51,12 @@ goalAlignmentRouter.get("/:orgId/goal-alignment", async (req, res) => {
         },
       }),
       prisma.cycle.findFirst({ where: { id: cycleId, organizationId: orgId } }),
-      prisma.cycleGoal.findMany({
-        where: { cycle: { id: cycleId, organizationId: orgId } },
-      }),
+      // Só as metas do time deste líder (em empresa, cada líder vê as suas).
+      goalAccess(req.userId!, orgId).then((a) =>
+        prisma.cycleGoal.findMany({
+          where: { cycle: { id: cycleId, organizationId: orgId }, ...visibleGoalsWhere(a) },
+        }),
+      ),
     ]);
     if (!cycle) return res.status(404).json({ error: "Ciclo não encontrado" });
 

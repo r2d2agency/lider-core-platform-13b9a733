@@ -187,6 +187,7 @@ app.use("/admin/feature-templates", featureTemplatesRouter);
 app.use("/admin/signup-plans", signupPlansRouter);
 app.use("/admin/registration-requests", registrationRequestsRouter);
 app.use("/admin/neo", neoRouter);
+app.use("/admin/invites", invitesRouter);
 
 // Endpoints do "eu logado" (Home Briefing, DNA, jornada inicial)
 app.use("/me", meRouter);

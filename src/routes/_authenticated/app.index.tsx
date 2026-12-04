@@ -331,10 +331,11 @@ function Tile({
 }
 
 function EvolucaoTile({ hasC, pdiPending }: { hasC: boolean; pdiPending: boolean }) {
+  const { orgId } = useCurrentOrg();
   const list = useQuery({
-    queryKey: ["pdi-snapshots-briefing"],
-    enabled: hasC,
-    queryFn: () => api<any[]>("/jornada/hsh-history"),
+    queryKey: ["pdi-snapshots-briefing", orgId],
+    enabled: hasC && !!orgId,
+    queryFn: () => api<any[]>(`/organization/${orgId}/jornada/hsh-history`),
   });
 
   const current = list.data?.[0]?.radarSnapshot;

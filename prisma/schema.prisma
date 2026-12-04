@@ -1891,6 +1891,8 @@ model CycleGoal {
   dueAt              DateTime?       @map("due_at")
   neededIndicatorIds String[]        @default([]) @map("needed_indicator_ids")
   status             CycleGoalStatus @default(on_track)
+  /// Líder dono da meta do time (em empresa, só ele vê).
+  createdBy          String?         @map("created_by") @db.Uuid
   createdAt          DateTime        @default(now()) @map("created_at")
   updatedAt          DateTime        @updatedAt @map("updated_at")
 

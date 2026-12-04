@@ -96,6 +96,8 @@ indicatorsRouter.post("/:orgId/indicators", async (req, res) => {
 indicatorsRouter.patch("/:orgId/indicators/:id", async (req, res) => {
   try {
     const data = indicatorSchema.partial().parse(req.body);
+    const own = await prisma.indicator.findFirst({ where: { id: req.params.id, organizationId: req.params.orgId }, select: { id: true } });
+    if (!own) return res.status(404).json({ error: "Indicador não encontrado" });
     const i = await prisma.indicator.update({
       where: { id: req.params.id },
       data: { ...data, updatedBy: req.userId },
@@ -107,7 +109,7 @@ indicatorsRouter.patch("/:orgId/indicators/:id", async (req, res) => {
 });
 
 indicatorsRouter.delete("/:orgId/indicators/:id", async (req, res) => {
-  await prisma.indicator.delete({ where: { id: req.params.id } }).catch(() => null);
+  await prisma.indicator.deleteMany({ where: { id: req.params.id, organizationId: req.params.orgId } }).catch(() => null);
   res.status(204).end();
 });
 
@@ -125,7 +127,20 @@ indicatorsRouter.post("/:orgId/indicators/:id/sync", async (req, res) => {
     if (!ind.csvSyncUrl)
       return res.status(400).json({ error: "Indicador sem URL de sincronização" });
 
-    const resp = await fetch(ind.csvSyncUrl, { redirect: "follow" });
+    // Só endereços públicos via https (ex.: Google Sheets publicado): o servidor
+    // não deve buscar endereços internos da rede.
+    let target: URL;
+    try {
+      target = new URL(ind.csvSyncUrl);
+    } catch {
+      return res.status(400).json({ error: "URL de sincronização inválida" });
+    }
+    const host = target.hostname.toLowerCase();
+    const isIpLiteral = /^[\d.]+$/.test(host) || host.includes(":");
+    if (target.protocol !== "https:" || isIpLiteral || host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) {
+      return res.status(400).json({ error: "Use um endereço público https (ex.: planilha do Google publicada como CSV)." });
+    }
+    const resp = await fetch(target, { redirect: "error" });
     if (!resp.ok) return res.status(502).json({ error: `Falha ao baixar CSV (${resp.status})` });
     const csv = await resp.text();
     const rows = parseCsv(csv);
@@ -203,8 +218,8 @@ indicatorsRouter.post("/:orgId/indicators/:id/readings", async (req, res) => {
   try {
     const data = readingSchema.parse(req.body);
     // Estado ANTES do upsert — para detectar transição para "fora da meta"
-    const before = await prisma.indicator.findUnique({
-      where: { id: req.params.id },
+    const before = await prisma.indicator.findFirst({
+      where: { id: req.params.id, organizationId: req.params.orgId },
       include: {
         readings: {
           orderBy: [{ periodYear: "desc" }, { periodMonth: "desc" }],
@@ -212,6 +227,7 @@ indicatorsRouter.post("/:orgId/indicators/:id/readings", async (req, res) => {
         },
       },
     });
+    if (!before) return res.status(404).json({ error: "Indicador não encontrado" });
     const r = await prisma.indicatorReading.upsert({
       where: {
         indicatorId_periodYear_periodMonth: {
@@ -255,7 +271,9 @@ indicatorsRouter.post("/:orgId/indicators/:id/readings", async (req, res) => {
 });
 
 indicatorsRouter.delete("/:orgId/readings/:id", async (req, res) => {
-  await prisma.indicatorReading.delete({ where: { id: req.params.id } }).catch(() => null);
+  await prisma.indicatorReading
+    .deleteMany({ where: { id: req.params.id, indicator: { organizationId: req.params.orgId } } })
+    .catch(() => null);
   res.status(204).end();
 });
 
