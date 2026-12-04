@@ -288,11 +288,25 @@ teamRouter.get("/:orgId/team/:membershipId", async (req, res) => {
         orderBy: { answeredAt: "desc" },
         take: 20,
       }),
-      prisma.oneOnOne.findMany({
-        where: { organizationId: orgId, subjectUserId: m.userId },
-        orderBy: { scheduledAt: "desc" },
-        take: 20,
-      }),
+      // 1:1 do liderado: o líder vê as que conduziu; dono/RH veem todas,
+      // mas notas privadas e briefing ficam só com quem conduziu.
+      prisma.oneOnOne
+        .findMany({
+          where: {
+            organizationId: orgId,
+            subjectUserId: m.userId,
+            ...(canSeeCareer ? {} : { leaderId: req.userId! }),
+          },
+          orderBy: { scheduledAt: "desc" },
+          take: 20,
+        })
+        .then((rows) =>
+          rows.map((o) =>
+            o.leaderId === req.userId
+              ? o
+              : { ...o, privateNotes: null, briefingMarkdown: null, briefingGeneratedAt: null },
+          ),
+        ),
       canSeeCareer
         ? prisma.careerEvent.findMany({
             where: { organizationId: orgId, membershipId },

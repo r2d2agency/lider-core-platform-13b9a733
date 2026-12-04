@@ -283,8 +283,9 @@ aiRouter.post("/:orgId/ai/one-on-one/:id/brief", async (req, res) => {
   const { orgId, id } = req.params;
   if (!(await assertOrgAccess(req.userId!, orgId))) return res.status(403).json({ error: "Forbidden" });
   try {
+    // Só quem conduz a 1:1 gera o briefing.
     const session = await prisma.oneOnOne.findFirst({
-      where: { id, organizationId: orgId },
+      where: { id, organizationId: orgId, leaderId: req.userId! },
     });
     if (!session) return res.status(404).json({ error: "Sessão não encontrada" });
 
@@ -325,6 +326,7 @@ aiRouter.post("/:orgId/ai/one-on-one/:id/brief", async (req, res) => {
         where: {
           organizationId: orgId,
           subjectUserId: subjectId,
+          leaderId: req.userId!,
           status: "done",
           id: { not: id },
         },

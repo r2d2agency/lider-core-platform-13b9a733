@@ -9,6 +9,10 @@ import { assertOrgAccess } from "../lib/org-access.js";
  * 1:1s — reuniões guiadas entre Líder e Liderado.
  * Roteiro estruturado (wins, desafios, feedback, desenvolvimento, ações),
  * histórico e compromissos com prazo. Alimenta a Sala de Liderança.
+ *
+ * A 1:1 é de quem conduz: só o líder dela lista, abre, altera e exclui.
+ * O liderado pode listar as dele com ?as=subject, sem as notas privadas
+ * nem o briefing do líder.
  */
 export const oneOnOnesRouter = Router();
 oneOnOnesRouter.use(requireAuth);
@@ -23,19 +27,34 @@ oneOnOnesRouter.param("orgId", async (req, res, next, orgId) => {
   next();
 });
 
-// GET /:orgId/one-on-ones?subjectUserId=&status=
+/** 1:1 que a pessoa conduz (só o líder altera). */
+function ownSession(orgId: string, id: string, userId: string) {
+  return prisma.oneOnOne.findFirst({
+    where: { id, organizationId: orgId, leaderId: userId },
+    select: { id: true },
+  });
+}
+
+// GET /:orgId/one-on-ones?subjectUserId=&status=&as=subject
 oneOnOnesRouter.get("/:orgId/one-on-ones", async (req, res) => {
   const orgId = req.params.orgId;
   const q = req.query;
-  const where: Record<string, unknown> = { organizationId: orgId };
-  if (typeof q.subjectUserId === "string") where.subjectUserId = q.subjectUserId;
+  const asSubject = q.as === "subject";
+  const where: Record<string, unknown> = asSubject
+    ? { organizationId: orgId, subjectUserId: req.userId! }
+    : { organizationId: orgId, leaderId: req.userId! };
+  if (!asSubject && typeof q.subjectUserId === "string") where.subjectUserId = q.subjectUserId;
   if (typeof q.status === "string") where.status = q.status;
   const list = await prisma.oneOnOne.findMany({
     where,
     include: { items: { orderBy: [{ orderIndex: "asc" }, { createdAt: "asc" }] } },
     orderBy: [{ scheduledAt: "desc" }],
   });
-  res.json(list);
+  res.json(
+    asSubject
+      ? list.map(({ privateNotes: _p, briefingMarkdown: _b, briefingGeneratedAt: _g, ...s }) => s)
+      : list,
+  );
 });
 
 const itemKind = z.enum([
@@ -108,10 +127,7 @@ oneOnOnesRouter.post("/:orgId/one-on-ones", async (req, res) => {
 
 oneOnOnesRouter.patch("/:orgId/one-on-ones/:id", async (req, res) => {
   try {
-    const existing = await prisma.oneOnOne.findFirst({
-      where: { id: req.params.id, organizationId: req.params.orgId },
-      select: { id: true },
-    });
+    const existing = await ownSession(req.params.orgId, req.params.id, req.userId!);
     if (!existing) return res.status(404).json({ error: "Not found" });
     const data = oneOnOneSchema.partial().parse(req.body);
     const updated = await prisma.oneOnOne.update({
@@ -134,10 +150,7 @@ oneOnOnesRouter.patch("/:orgId/one-on-ones/:id", async (req, res) => {
 
 oneOnOnesRouter.delete("/:orgId/one-on-ones/:id", async (req, res) => {
   try {
-    const existing = await prisma.oneOnOne.findFirst({
-      where: { id: req.params.id, organizationId: req.params.orgId },
-      select: { id: true },
-    });
+    const existing = await ownSession(req.params.orgId, req.params.id, req.userId!);
     if (!existing) return res.status(404).json({ error: "Not found" });
     await prisma.oneOnOne.delete({ where: { id: req.params.id } });
     res.status(204).end();
@@ -158,10 +171,7 @@ const itemSchema = z.object({
 
 oneOnOnesRouter.post("/:orgId/one-on-ones/:id/items", async (req, res) => {
   try {
-    const parent = await prisma.oneOnOne.findFirst({
-      where: { id: req.params.id, organizationId: req.params.orgId },
-      select: { id: true },
-    });
+    const parent = await ownSession(req.params.orgId, req.params.id, req.userId!);
     if (!parent) return res.status(404).json({ error: "Not found" });
     const data = itemSchema.parse(req.body);
     const created = await prisma.oneOnOneItem.create({
@@ -185,7 +195,7 @@ oneOnOnesRouter.patch("/:orgId/one-on-ones/:id/items/:itemId", async (req, res) 
     const item = await prisma.oneOnOneItem.findFirst({
       where: {
         id: req.params.itemId,
-        oneOnOne: { id: req.params.id, organizationId: req.params.orgId },
+        oneOnOne: { id: req.params.id, organizationId: req.params.orgId, leaderId: req.userId! },
       },
       select: { id: true },
     });
@@ -212,7 +222,7 @@ oneOnOnesRouter.delete("/:orgId/one-on-ones/:id/items/:itemId", async (req, res)
     const item = await prisma.oneOnOneItem.findFirst({
       where: {
         id: req.params.itemId,
-        oneOnOne: { id: req.params.id, organizationId: req.params.orgId },
+        oneOnOne: { id: req.params.id, organizationId: req.params.orgId, leaderId: req.userId! },
       },
       select: { id: true },
     });
