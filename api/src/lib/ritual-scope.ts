@@ -78,3 +78,28 @@ export function canEditDecision(
   if (d.createdBy === a.userId || d.ownerId === a.userId) return true;
   return !!ritual && canEditRitual(a, ritual);
 }
+
+/**
+ * Delegações seguem a mesma regra: em empresa, o líder vê as que ele
+ * delegou ou criou e as atribuídas a ele. Dono/RH e super admin veem tudo.
+ */
+export function visibleDelegationsWhere(a: RitualAccess): Prisma.DelegationWhereInput {
+  if (a.unrestricted) return {};
+  return { OR: [{ delegatorId: a.userId }, { createdBy: a.userId }, { assigneeId: a.userId }] };
+}
+
+/** Delegações que a pessoa delegou (base dos números dela como líder). */
+export function ownDelegationsWhere(a: RitualAccess): Prisma.DelegationWhereInput {
+  if (a.unrestricted) return {};
+  return { OR: [{ delegatorId: a.userId }, { createdBy: a.userId }] };
+}
+
+/** Quem delegou/criou altera tudo; o responsável só atualiza o andamento. */
+export function delegationRole(
+  a: RitualAccess,
+  d: { delegatorId: string | null; createdBy: string | null; assigneeId: string | null },
+): "owner" | "assignee" | null {
+  if (a.unrestricted || d.delegatorId === a.userId || d.createdBy === a.userId) return "owner";
+  if (d.assigneeId === a.userId) return "assignee";
+  return null;
+}

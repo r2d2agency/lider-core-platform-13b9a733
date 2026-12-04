@@ -15,6 +15,9 @@ import {
   ritualAccess,
   visibleDecisionsWhere,
   visibleRitualsWhere,
+  visibleDelegationsWhere,
+  ownDelegationsWhere,
+  delegationRole,
 } from "../lib/ritual-scope.js";
 import bcrypt from "bcryptjs";
 import { completeChat, extractDocumentText } from "../lib/ai-gateway.js";
@@ -91,8 +94,15 @@ async function findOccurrenceInOrg(orgId: string, id: string, userId: string) {
   return occ;
 }
 
-async function findDelegationInOrg(orgId: string, id: string) {
-  return prisma.delegation.findFirst({ where: { id, organizationId: orgId } });
+/** Delegação que a pessoa enxerga, com o papel dela (quem delegou ou responsável). */
+async function findDelegationInOrg(orgId: string, id: string, userId: string) {
+  const [d, a] = await Promise.all([
+    prisma.delegation.findFirst({ where: { id, organizationId: orgId } }),
+    ritualAccess(userId, orgId),
+  ]);
+  if (!d) return null;
+  const role = delegationRole(a, d);
+  return role ? { ...d, role } : null;
 }
 
 /** Decisão que a pessoa pode alterar. */
@@ -1035,9 +1045,11 @@ const delegationSchema = z.object({
 
 organizationRouter.get("/:orgId/delegations", async (req, res) => {
   const status = req.query.status as string | undefined;
+  const access = await ritualAccess(req.userId!, req.params.orgId);
   const d = await prisma.delegation.findMany({
     where: {
       organizationId: req.params.orgId,
+      AND: [visibleDelegationsWhere(access)],
       ...(status ? { status: status as never } : {}),
     },
     orderBy: [{ status: "asc" }, { dueAt: "asc" }],
@@ -1080,8 +1092,11 @@ organizationRouter.post("/:orgId/delegations", async (req, res) => {
 organizationRouter.patch("/:orgId/delegations/:id", async (req, res) => {
   try {
     const data = delegationSchema.partial().parse(req.body);
-    const existing = await findDelegationInOrg(req.params.orgId, req.params.id);
+    const existing = await findDelegationInOrg(req.params.orgId, req.params.id, req.userId!);
     if (!existing) return res.status(404).json({ error: "Não encontrada" });
+    if (existing.role === "assignee" && Object.keys(data).some((k) => k !== "status")) {
+      return res.status(403).json({ error: "Como responsável, você só atualiza o andamento." });
+    }
     const hist = Array.isArray(existing.history) ? (existing.history as unknown[]) : [];
     hist.push({ at: new Date().toISOString(), by: req.userId, changes: data });
     const d = await prisma.delegation.update({
@@ -1115,8 +1130,9 @@ organizationRouter.patch("/:orgId/delegations/:id", async (req, res) => {
 });
 
 organizationRouter.delete("/:orgId/delegations/:id", async (req, res) => {
-  const existing = await findDelegationInOrg(req.params.orgId, req.params.id);
+  const existing = await findDelegationInOrg(req.params.orgId, req.params.id, req.userId!);
   if (!existing) return res.status(404).json({ error: "Não encontrada" });
+  if (existing.role !== "owner") return res.status(403).json({ error: "Só quem delegou pode excluir." });
   await prisma.delegation.delete({ where: { id: req.params.id } }).catch(() => null);
   await audit(req.userId, "delegation.delete", "delegation", req.params.id);
   res.status(204).end();
@@ -1125,7 +1141,7 @@ organizationRouter.delete("/:orgId/delegations/:id", async (req, res) => {
 organizationRouter.post("/:orgId/delegations/:id/comments", async (req, res) => {
   try {
     const { body } = z.object({ body: z.string().min(1) }).parse(req.body);
-    const delegation = await findDelegationInOrg(req.params.orgId, req.params.id);
+    const delegation = await findDelegationInOrg(req.params.orgId, req.params.id, req.userId!);
     if (!delegation) return res.status(404).json({ error: "Não encontrada" });
     const c = await prisma.delegationComment.create({
       data: { delegationId: req.params.id, authorId: req.userId, body },
@@ -1141,9 +1157,11 @@ organizationRouter.post("/:orgId/delegations/:id/comments", async (req, res) => 
 organizationRouter.get("/:orgId/delegations/follow-up", async (req, res) => {
   const now = new Date();
   const staleSince = new Date(now.getTime() - 7 * 86400000);
+  const access = await ritualAccess(req.userId!, req.params.orgId);
   const items = await prisma.delegation.findMany({
     where: {
       organizationId: req.params.orgId,
+      AND: [ownDelegationsWhere(access)],
       status: { in: ["open", "in_progress", "blocked"] },
       OR: [{ dueAt: { lt: now } }, { updatedAt: { lt: staleSince } }],
     },
@@ -1175,8 +1193,9 @@ organizationRouter.get("/:orgId/delegations/follow-up", async (req, res) => {
 organizationRouter.post("/:orgId/delegations/:id/nudge", async (req, res) => {
   try {
     const { message } = z.object({ message: z.string().optional() }).parse(req.body ?? {});
-    const d = await findDelegationInOrg(req.params.orgId, req.params.id);
-    if (!d) return res.status(404).json({ error: "Não encontrada" });
+    const found = await findDelegationInOrg(req.params.orgId, req.params.id, req.userId!);
+    if (!found || found.role !== "owner") return res.status(404).json({ error: "Não encontrada" });
+    const { role: _role, ...d } = found;
     if (!d.assigneeId) return res.status(400).json({ error: "Delegação sem responsável" });
     const hist = Array.isArray(d.history) ? (d.history as unknown[]) : [];
     hist.push({
@@ -1373,6 +1392,7 @@ organizationRouter.get("/:orgId/agenda", async (req, res) => {
     prisma.delegation.findMany({
       where: {
         organizationId: req.params.orgId,
+        AND: [visibleDelegationsWhere(access)],
         dueAt: { gte: now, lte: until },
         status: { notIn: ["done", "canceled"] },
       },
@@ -1452,10 +1472,10 @@ organizationRouter.get("/:orgId/health-score", async (req, res) => {
       select: { status: true },
     }),
     prisma.delegation.findMany({
-      where: { organizationId: orgId, status: { notIn: ["done", "canceled"] } },
+      where: { organizationId: orgId, AND: [ownDelegationsWhere(access)], status: { notIn: ["done", "canceled"] } },
       select: { dueAt: true },
     }),
-    prisma.delegation.count({ where: { organizationId: orgId } }),
+    prisma.delegation.count({ where: { organizationId: orgId, AND: [ownDelegationsWhere(access)] } }),
   ]);
 
   // Estrutura (15%)
@@ -1542,6 +1562,7 @@ organizationRouter.get("/:orgId/dashboard", async (req, res) => {
     prisma.delegation.count({
       where: {
         organizationId: orgId,
+        AND: [ownDelegationsWhere(access)],
         status: { notIn: ["done", "canceled"] },
         dueAt: { lt: now },
       },
@@ -1607,7 +1628,7 @@ organizationRouter.get("/:orgId/leadership-room", async (req, res) => {
       select: { status: true },
     }),
     prisma.delegation.findMany({
-      where: { organizationId: orgId, status: { notIn: ["done", "canceled"] } },
+      where: { organizationId: orgId, AND: [visibleDelegationsWhere(access)], status: { notIn: ["done", "canceled"] } },
       orderBy: [{ dueAt: "asc" }],
       take: 20,
     }),

@@ -3377,3 +3377,16 @@ model RitualPolicy {
   @@index([organizationId])
   @@map("ritual_policies")
 }
+
+/// Link de calendário (.ics) de cada pessoa em cada organização.
+model CalendarFeed {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  token          String   @unique
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@unique([organizationId, userId])
+  @@map("calendar_feeds")
+}

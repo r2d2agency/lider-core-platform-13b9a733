@@ -2,6 +2,7 @@ import { Router, type Response } from "express";
 import { prisma } from "../prisma.js";
 import { requireAuth } from "../auth.js";
 import { completeChat } from "../lib/ai-gateway.js";
+import { ownDelegationsWhere, ownRitualsWhere, ritualAccess } from "../lib/ritual-scope.js";
 
 /**
  * Fase 4 · IA Coach preditiva + Lembretes.
@@ -44,13 +45,14 @@ coachRouter.get("/:orgId/coach/predictions", async (req, res) => {
   const twoWeeks = new Date(now.getTime() - 14 * 86400_000);
   const fourWeeks = new Date(now.getTime() - 28 * 86400_000);
 
+  const access = await ritualAccess(req.userId!, orgId);
   const [ritualOcc, delegations, feedbacks, pulses] = await Promise.all([
     prisma.ritualOccurrence.findMany({
-      where: { ritual: { organizationId: orgId }, scheduledAt: { gte: fourWeeks } },
+      where: { ritual: { organizationId: orgId, AND: [ownRitualsWhere(access)] }, scheduledAt: { gte: fourWeeks } },
       select: { status: true, scheduledAt: true },
     }),
     prisma.delegation.findMany({
-      where: { organizationId: orgId },
+      where: { organizationId: orgId, AND: [ownDelegationsWhere(access)] },
       select: { status: true, dueAt: true, doneAt: true, updatedAt: true },
     }),
     prisma.feedbackRecord.findMany({
@@ -151,10 +153,12 @@ coachRouter.get("/:orgId/coach/reminders", async (req, res) => {
   const now = new Date();
   const in3Days = new Date(now.getTime() + 3 * 86400_000);
 
+  const access = await ritualAccess(req.userId!, orgId);
   const [delegations, pulseSends, oneOnOnes] = await Promise.all([
     prisma.delegation.findMany({
       where: {
         organizationId: orgId,
+        AND: [ownDelegationsWhere(access)],
         status: { in: ["open", "in_progress"] },
         dueAt: { lte: in3Days },
       },
@@ -168,7 +172,12 @@ coachRouter.get("/:orgId/coach/reminders", async (req, res) => {
       take: 30,
     }),
     prisma.oneOnOne.findMany({
-      where: { organizationId: orgId, status: "scheduled", scheduledAt: { lte: in3Days } },
+      where: {
+        organizationId: orgId,
+        ...(access.unrestricted ? {} : { leaderId: req.userId! }),
+        status: "scheduled",
+        scheduledAt: { lte: in3Days },
+      },
       orderBy: { scheduledAt: "asc" },
       take: 20,
     }),
@@ -268,14 +277,15 @@ coachRouter.post("/:orgId/coach/ai-recommendations", async (req, res) => {
   const twoWeeks = new Date(now.getTime() - 14 * 86400_000);
 
   try {
+    const access = await ritualAccess(req.userId!, orgId);
     const [org, ritualOcc, delegations, feedbacks, pulses, oneOnOnes, indicators] = await Promise.all([
       prisma.organization.findUnique({ where: { id: orgId }, select: { name: true } }),
       prisma.ritualOccurrence.findMany({
-        where: { ritual: { organizationId: orgId }, scheduledAt: { gte: fourWeeks } },
+        where: { ritual: { organizationId: orgId, AND: [ownRitualsWhere(access)] }, scheduledAt: { gte: fourWeeks } },
         select: { status: true, scheduledAt: true, ritual: { select: { name: true, type: true } } },
       }),
       prisma.delegation.findMany({
-        where: { organizationId: orgId },
+        where: { organizationId: orgId, AND: [ownDelegationsWhere(access)] },
         select: { title: true, status: true, dueAt: true, doneAt: true },
       }),
       prisma.feedbackRecord.findMany({

@@ -273,7 +273,7 @@ function CoachPage() {
         </h2>
         <div className="rounded-2xl border border-border bg-card p-5">
           <p className="text-sm text-muted-foreground">
-            Copie esta URL e adicione no Google Calendar em <em>Outros calendários → A partir de URL</em>. Rituais, 1:1s e delegações com prazo aparecem na sua agenda.
+            Copie esta URL e adicione no Google Calendar em <em>Outros calendários → A partir de URL</em>. O link é só seu: traz os seus rituais, as suas 1:1s e as delegações com prazo que são suas. Não compartilhe.
           </p>
           {feed.data ? (
             <>
