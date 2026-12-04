@@ -84,6 +84,23 @@ function HomeBriefing() {
     refetchInterval: 120_000,
   });
   const pdiPending = (attentionQ.data?.items ?? []).some((i) => i.id === "pdi-none");
+  // Quantos testes o líder já fez (o Quociente Positivo é diário e não entra na conta).
+  const meQ = useQuery({
+    queryKey: ["consciencia", "me", orgId],
+    queryFn: () =>
+      api<{ retests?: Array<{ instrument: string; status: string }> }>(`/organization/${orgId}/consciencia/me`),
+    enabled: !!orgId,
+    staleTime: 60_000,
+  });
+  const tests = (meQ.data?.retests ?? []).filter((r) => r.instrument !== "positividade");
+  const testsDone = tests.filter((r) => r.status !== "never").length;
+  const briefingText = !meQ.data
+    ? "A jornada toda começa pela consciência."
+    : testsDone === 0
+      ? "A jornada toda começa pela consciência. Faça seus assessments e receba seu diagnóstico de liderança — esta é a porta de entrada da metodologia."
+      : testsDone < tests.length
+        ? `Você já fez ${testsDone} de ${tests.length} testes. Termine os que faltam para fechar seu diagnóstico de liderança.`
+        : "Seu diagnóstico está pronto. Agora é levar para a prática: rituais com o time, metas em dia e a evolução de cada liderado.";
   const orgDash = useQuery({
     queryKey: ["org-dashboard", orgId],
     queryFn: () =>
@@ -109,7 +126,7 @@ function HomeBriefing() {
           {data?.greeting ?? "Sala de liderança"}
         </h1>
         <p className="mt-3 max-w-xl text-sm text-muted-foreground">
-          A jornada toda começa pela consciência. Faça seus assessments e receba seu diagnóstico de liderança — esta é a porta de entrada da metodologia.
+          {briefingText}
         </p>
       </header>
 
@@ -319,13 +336,23 @@ function AttentionCard() {
         })}
       </ul>
 
-      <div className="mt-5 flex items-center justify-between border-t border-border pt-4">
-        <span className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
-          CORE Score
-        </span>
-        <span className="font-display text-2xl font-semibold">
-          {q.data?.coreScore ?? "—"}
-        </span>
+      <div className="mt-5 border-t border-border pt-4">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
+            CORE Score
+          </span>
+          <span className="font-display text-2xl font-semibold">
+            {q.data?.coreScore ?? "—"}
+          </span>
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {(q.data?.coreScore ?? 0) === 0
+            ? "Mede a prática dos últimos 30 dias, não os testes. Sobe quando você realiza rituais, delega com prazo e lança indicadores."
+            : "Prática dos últimos 30 dias: rituais realizados (35%), delegações no prazo (35%) e indicadores na meta (30%)."}{" "}
+          <Link to="/app/evolution" className="text-accent hover:underline">
+            Ver detalhes
+          </Link>
+        </p>
       </div>
     </section>
   );

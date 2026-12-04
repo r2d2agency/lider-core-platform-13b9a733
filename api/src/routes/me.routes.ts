@@ -4,6 +4,7 @@ import { prisma } from "../prisma.js";
 import { requireAuth } from "../auth.js";
 import { resolveOrgContext } from "../lib/org-access.js";
 import { computeScoreForUser } from "./evolution.routes.js";
+import { ritualAccess, ownRitualsWhere, visibleRitualsWhere } from "../lib/ritual-scope.js";
 
 /**
  * Rotas do "eu logado" — dados agregados para a Home (Briefing do dia),
@@ -194,20 +195,19 @@ meRouter.get("/home/attention", async (req, res) => {
       })
     ]);
 
-    const upcomingOccurrences = await prisma.ritualOccurrence.findMany({
-      where: {
-        ritual: {
-          organizationId: orgId,
-          OR: [
-            { ownerId: userId },
-            ...(myMembership ? [{ participants: { some: { membershipId: myMembership.id } } }] : []),
-          ],
+    // Mesma regra de visibilidade da tela de rituais; janela de 7 dias.
+    const access = await ritualAccess(userId, orgId);
+    const [upcomingOccurrences, activeRituals] = await Promise.all([
+      prisma.ritualOccurrence.findMany({
+        where: {
+          ritual: { organizationId: orgId, AND: [visibleRitualsWhere(access)] },
+          scheduledAt: { gte: now, lte: new Date(now.getTime() + 7 * DAY) },
+          status: { in: ["scheduled", "in_progress"] },
         },
-        scheduledAt: { gte: now },
-        status: { in: ["scheduled", "in_progress"] }
-      },
-      take: 5
-    });
+        take: 5,
+      }),
+      prisma.ritual.count({ where: { organizationId: orgId, status: "active", AND: [ownRitualsWhere(access)] } }),
+    ]);
 
     const items: AttentionItem[] = [];
 
@@ -312,7 +312,7 @@ meRouter.get("/home/attention", async (req, res) => {
       items.push({
         id: "agenda-empty",
         title: "Agenda",
-        reason: "Agenda sem rituais",
+        reason: activeRituals === 0 ? "Agenda sem rituais" : "Nenhum encontro agendado nos próximos 7 dias",
         severity: "medium",
         kind: "ritual",
         link: "/app/consciencia/agenda"

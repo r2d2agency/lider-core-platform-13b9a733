@@ -85,9 +85,10 @@ type Policy = {
   durationMin: number;
   objective: string | null;
   active: boolean;
+  createdAt: Date;
 };
 
-type ItemStatus = "ok" | "partial" | "low" | "missing" | "no_team";
+type ItemStatus = "ok" | "partial" | "low" | "missing" | "no_team" | "starting";
 
 export type ComplianceItem = {
   policyId: string;
@@ -105,15 +106,24 @@ export type ComplianceItem = {
   status: ItemStatus;
 };
 
-function expectedFor(p: Policy, windowDays: number, teamSize: number) {
+/**
+ * Quantos encontros já eram esperados. Conta só o tempo desde que o ritual
+ * passou a valer (pedido da empresa ou ritual criado, o que vier depois):
+ * ritual criado hoje ainda não deve nada.
+ */
+function expectedFor(p: Policy, windowDays: number, teamSize: number, elapsedDays: number) {
   const period = PERIOD[p.cadence as Cadence] ?? PERIOD.semanal;
   const days = Math.max(windowDays, period.days);
-  const base = Math.max(1, Math.round((days / period.days) * period.per));
+  const base =
+    elapsedDays >= days
+      ? Math.max(1, Math.round((days / period.days) * period.per))
+      : Math.floor((elapsedDays / period.days) * period.per);
   return p.perMember ? base * teamSize : base;
 }
 
-function statusOf(pct: number | null, hasRitual: boolean, expected: number): ItemStatus {
-  if (expected === 0) return "no_team";
+function statusOf(pct: number | null, hasRitual: boolean, expected: number, noTeam: boolean, native: boolean): ItemStatus {
+  if (noTeam) return "no_team";
+  if (expected === 0) return hasRitual || native ? "starting" : "missing";
   if (!hasRitual) return "missing";
   if (pct == null) return "low";
   if (pct >= 80) return "ok";
@@ -203,6 +213,7 @@ async function computeCompliance(orgId: string, leaders: Leader[], policies: Pol
             type: true,
             ownerId: true,
             createdBy: true,
+            createdAt: true,
             occurrences: {
               where: { scheduledAt: { gte: since, lte: now } },
               select: { scheduledAt: true, status: true },
@@ -245,7 +256,11 @@ async function computeCompliance(orgId: string, leaders: Leader[], policies: Pol
         }
         done += native;
         const hasRitual = own.length > 0 || native > 0;
-        const expected = expectedFor(p, windowDays, teamSize);
+        const isNative = p.type === "one_on_one" || p.type === "feedback";
+        const starts = [from.getTime(), new Date(p.createdAt).getTime()];
+        if (!isNative && own.length) starts.push(Math.min(...own.map((r) => r.createdAt.getTime())));
+        const elapsedDays = (now.getTime() - Math.max(...starts)) / DAY;
+        const expected = expectedFor(p, windowDays, teamSize, elapsedDays);
         const pct = expected > 0 ? Math.min(100, Math.round((done / expected) * 100)) : null;
         return {
           policyId: p.id,
@@ -260,10 +275,10 @@ async function computeCompliance(orgId: string, leaders: Leader[], policies: Pol
           done,
           missed,
           pct,
-          status: statusOf(pct, hasRitual, expected),
+          status: statusOf(pct, hasRitual, expected, p.perMember && teamSize === 0, isNative),
         };
       });
-    const counted = items.filter((i) => i.status !== "no_team");
+    const counted = items.filter((i) => i.status !== "no_team" && i.status !== "starting");
     const pct = counted.length ? Math.round(counted.reduce((a, i) => a + (i.pct ?? 0), 0) / counted.length) : null;
     return { ...l, teamSize, pct, missing: items.filter((i) => i.status === "missing").length, items };
   });
@@ -403,7 +418,7 @@ export function registerRitualPolicyRoutes(router: Router) {
 
       const byPolicy = policies.map((p) => {
         const items = rows.flatMap((r) => r.items.filter((i) => i.policyId === p.id));
-        const counted = items.filter((i) => i.status !== "no_team");
+        const counted = items.filter((i) => i.status !== "no_team" && i.status !== "starting");
         return {
           policyId: p.id,
           name: p.name,

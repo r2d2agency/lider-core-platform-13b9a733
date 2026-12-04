@@ -518,7 +518,8 @@ function AssessmentWizard() {
       }),
     onSuccess: async (data: any) => {
       localStorage.removeItem(`assessment_draft_${orgId}`);
-      await queryClient.invalidateQueries({ queryKey: ["consciencia", "me", orgId] });
+      // Atualiza em segundo plano: não segura a navegação.
+      void queryClient.invalidateQueries({ queryKey: ["consciencia", "me", orgId] });
       toast.success("Assessment oficial concluído.");
       // Redireciona para os resultados dentro do assessment com o parâmetro showResults
       if (isIndividualMode) {
@@ -562,6 +563,17 @@ function AssessmentWizard() {
     if (step === 5) return "Responda todas as 30 afirmações do radar para concluir.";
     return "Complete esta etapa para continuar.";
   };
+  // Avisa antes de sair enquanto as respostas estão sendo salvas.
+  useEffect(() => {
+    if (!save.isPending) return;
+    const onLeave = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onLeave);
+    return () => window.removeEventListener("beforeunload", onLeave);
+  }, [save.isPending]);
+
   const goNext = async () => {
     if (!canNext()) {
       const message = nextBlockedMessage();
@@ -1041,10 +1053,17 @@ function AssessmentWizard() {
             Próximo <ArrowRight className="h-4 w-4" />
           </Button>
         ) : (
-          <Button type="button" disabled={save.isPending} onClick={goNext} className="gap-2">
-            {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-            Concluir
-          </Button>
+          <div className="flex items-center gap-3">
+            {save.isPending && (
+              <span className="text-xs text-muted-foreground" role="status">
+                Salvando suas respostas… não feche esta página.
+              </span>
+            )}
+            <Button type="button" disabled={save.isPending} onClick={goNext} className="gap-2">
+              {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+              {save.isPending ? "Salvando…" : "Concluir"}
+            </Button>
+          </div>
         )}
       </footer>
       </>

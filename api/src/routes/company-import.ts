@@ -184,6 +184,9 @@ export function registerCompanyImport(
     for (const a of areas) if (!areaByName.has(strip(a.name))) areaByName.set(strip(a.name), a.id);
     const teamMap = new Map(teams.map((t) => [teamKey(t.areaId, t.name), t.id]));
     const teamResponsible = new Map(teams.map((t) => [t.id, t.responsibleUserId]));
+    // Cargos da Estrutura (OrgRole), por título sem acento/caixa.
+    const orgRoles = await prisma.orgRole.findMany({ where: { organizationId: orgId }, select: { id: true, title: true } });
+    const roleMap = new Map(orgRoles.map((r) => [strip(r.title), r.id]));
 
     // ---------- Validação ----------
     const results: RowResult[] = [];
@@ -277,7 +280,7 @@ export function registerCompanyImport(
     // ---------- Estrutura ----------
     // Na prévia as mesmas funções rodam sem gravar (ids provisórios), então
     // as contagens da prévia batem com o que a gravação faz.
-    const created = { branches: 0, areas: 0, teams: 0 };
+    const created = { branches: 0, areas: 0, teams: 0, roles: 0 };
     let tmp = 0;
     const ensureBranch = async (name: string) => {
       const k = branchKey(name);
@@ -314,6 +317,22 @@ export function registerCompanyImport(
       return id;
     };
 
+    const ensureRole = async (title: string, isLeader: boolean) => {
+      const k = strip(title);
+      const found = roleMap.get(k);
+      if (found) return found;
+      created.roles++;
+      const id = dryRun
+        ? `new-${++tmp}`
+        : (
+            await prisma.orgRole.create({
+              data: { organizationId: orgId, title: title.trim(), isLeader, createdBy: req.userId! },
+            })
+          ).id;
+      roleMap.set(k, id);
+      return id;
+    };
+
     const summary = () => ({
       rows: rows.length,
       valid: valid.length,
@@ -321,6 +340,7 @@ export function registerCompanyImport(
       newBranches: created.branches,
       newAreas: created.areas,
       newTeams: created.teams,
+      newRoles: created.roles,
       newPeople,
       updatedPeople,
       limitErrors,
@@ -331,6 +351,7 @@ export function registerCompanyImport(
         const branchId = r.filial ? await ensureBranch(r.filial) : null;
         const areaId = r.area ? await ensureArea(branchId, r.area) : null;
         if (r.equipe && areaId) await ensureTeam(areaId, r.equipe);
+        if (r.cargo) await ensureRole(r.cargo, r.papel === "leader");
         results.push({
           line: r.line,
           ok: true,
@@ -406,6 +427,16 @@ export function registerCompanyImport(
           });
         }
         placed.set(r.email, { userId, membershipId: m.id, role, teamId });
+        // Cargo da planilha vira o cargo da pessoa na Estrutura (substitui o anterior).
+        if (r.cargo) {
+          const roleId = await ensureRole(r.cargo, role === "leader");
+          await prisma.roleAssignment.deleteMany({ where: { membershipId: m.id, roleId: { not: roleId } } });
+          await prisma.roleAssignment.upsert({
+            where: { roleId_membershipId: { roleId, membershipId: m.id } },
+            create: { roleId, membershipId: m.id },
+            update: {},
+          });
+        }
         const warning =
           prev?.role === "franchise_owner" && r.papel && r.papel !== "franchise_owner"
             ? "Dono mantido como dono (a planilha não rebaixa o dono)."

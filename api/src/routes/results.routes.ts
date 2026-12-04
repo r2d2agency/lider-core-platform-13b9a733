@@ -80,13 +80,37 @@ async function names(userIds: string[]) {
   return new Map(users.map((u) => [u.id, { name: u.profile?.fullName ?? u.email, avatarUrl: u.profile?.avatarUrl ?? null }]));
 }
 
+/**
+ * Ciclo que a Central abre por padrão: entre os ativos, o oficializado
+ * (briefing ratificado), depois o que tem mais metas desdobradas, depois o
+ * mais recente. Assim um ciclo de teste antigo não toma o lugar do oficial.
+ */
 async function defaultCycleId(orgId: string) {
-  const active = await prisma.cycle.findFirst({
+  const active = await prisma.cycle.findMany({
     where: { organizationId: orgId, status: "active" },
-    orderBy: { startAt: "desc" },
-    select: { id: true },
+    select: {
+      id: true,
+      startAt: true,
+      createdAt: true,
+      corporateBriefings: { where: { status: "ratified" }, select: { id: true }, take: 1 },
+    },
   });
-  if (active) return active.id;
+  if (active.length) {
+    const counts = await prisma.goalAssignment.groupBy({
+      by: ["cycleId"],
+      where: { organizationId: orgId, archivedAt: null, cycleId: { in: active.map((c) => c.id) } },
+      _count: { _all: true },
+    });
+    const assigned = new Map(counts.map((c) => [c.cycleId, c._count._all]));
+    active.sort(
+      (a, b) =>
+        Number(b.corporateBriefings.length > 0) - Number(a.corporateBriefings.length > 0) ||
+        (assigned.get(b.id) ?? 0) - (assigned.get(a.id) ?? 0) ||
+        b.startAt.getTime() - a.startAt.getTime() ||
+        b.createdAt.getTime() - a.createdAt.getTime(),
+    );
+    return active[0].id;
+  }
   const latest = await prisma.cycle.findFirst({ where: { organizationId: orgId }, orderBy: { endAt: "desc" }, select: { id: true } });
   return latest?.id ?? null;
 }
@@ -370,11 +394,20 @@ export function registerResults(router: RouterT, canManage: (userId: string, org
     const orgId = req.params.id;
     const requested = typeof req.query.cycleId === "string" ? req.query.cycleId : null;
     const cycleId = requested ?? (await defaultCycleId(orgId));
-    const cycles = await prisma.cycle.findMany({
-      where: { organizationId: orgId },
-      orderBy: [{ startAt: "desc" }],
-      select: { id: true, name: true, startAt: true, endAt: true, status: true },
-    });
+    const cycles = (
+      await prisma.cycle.findMany({
+        where: { organizationId: orgId },
+        orderBy: [{ startAt: "desc" }],
+        select: {
+          id: true,
+          name: true,
+          startAt: true,
+          endAt: true,
+          status: true,
+          corporateBriefings: { where: { status: "ratified" }, select: { id: true }, take: 1 },
+        },
+      })
+    ).map(({ corporateBriefings, ...c }) => ({ ...c, official: corporateBriefings.length > 0 }));
     if (!cycleId) return res.json({ cycles, result: null });
     const result = await loadCycleResults(orgId, cycleId);
     // Evolução semanal (8 semanas): check-ins e confiança média

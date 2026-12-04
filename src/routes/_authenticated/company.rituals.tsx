@@ -360,7 +360,7 @@ function CompanyRitualsPage() {
                         <div className="flex flex-1 flex-wrap gap-1.5">
                           {l.items.map((i) => (
                             <span key={i.policyId} className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${RITUAL_STATUS[i.status].cls}`}>
-                              {i.name}: {i.status === "missing" ? "não criado" : i.status === "no_team" ? "sem equipe" : `${i.done}/${i.expected}`}
+                              {i.name}: {i.status === "missing" ? "não criado" : i.status === "no_team" ? "sem equipe" : i.status === "starting" ? "começando" : `${i.done}/${i.expected}`}
                             </span>
                           ))}
                         </div>

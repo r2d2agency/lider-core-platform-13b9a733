@@ -27,6 +27,7 @@ type ImportResult = {
     newBranches: number;
     newAreas: number;
     newTeams: number;
+    newRoles?: number;
     newPeople: number;
     updatedPeople: number;
     limitErrors: string[];
@@ -223,10 +224,11 @@ function CompanyImportPage() {
                 )}
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              <div className="grid gap-3 sm:grid-cols-4 lg:grid-cols-7">
                 <Stat label="Filiais novas" value={s.newBranches} />
                 <Stat label="Áreas novas" value={s.newAreas} />
                 <Stat label="Equipes novas" value={s.newTeams} />
+                <Stat label="Cargos novos" value={s.newRoles ?? 0} />
                 <Stat label="Pessoas novas" value={s.newPeople} />
                 <Stat label="Já cadastradas" value={s.updatedPeople} />
                 <Stat label="Linhas com erro" value={s.invalid} tone={s.invalid ? "bad" : undefined} />

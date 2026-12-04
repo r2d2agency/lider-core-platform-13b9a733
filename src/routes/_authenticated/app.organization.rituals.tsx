@@ -508,17 +508,21 @@ function CompanyRequired({
               <div className="truncate text-sm font-medium">{i.name}</div>
               <div className="text-xs text-muted-foreground">
                 {cadenceText(i.cadence, i.perMember)}
-                {i.status !== "missing" && i.status !== "no_team" ? ` · ${i.done} de ${i.expected} realizados` : ""}
+                {i.status === "starting"
+                  ? " · começou agora, entra na conta no próximo período"
+                  : i.status !== "missing" && i.status !== "no_team"
+                    ? ` · ${i.done} de ${i.expected} realizados`
+                    : ""}
               </div>
             </div>
-            {i.type === "one_on_one" && i.status !== "ok" && i.status !== "no_team" ? (
+            {i.type === "one_on_one" && i.status !== "ok" && i.status !== "no_team" && i.status !== "starting" ? (
               // 1:1 é registrada por liderado na tela de 1:1, não como ritual.
               <Button size="sm" asChild>
                 <Link to="/app/one-on-ones">
                   <Plus className="h-3.5 w-3.5" /> Agendar 1:1
                 </Link>
               </Button>
-            ) : i.type === "feedback" && i.status !== "ok" && i.status !== "no_team" ? (
+            ) : i.type === "feedback" && i.status !== "ok" && i.status !== "no_team" && i.status !== "starting" ? (
               <Button size="sm" asChild>
                 <Link to="/app/feedbacks">
                   <Plus className="h-3.5 w-3.5" /> Registrar

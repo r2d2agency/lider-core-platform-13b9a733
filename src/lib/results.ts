@@ -114,7 +114,7 @@ export type CycleResults = {
 };
 
 export type CompanyResultsResponse = {
-  cycles: Array<{ id: string; name: string; startAt: string; endAt: string; status: string }>;
+  cycles: Array<{ id: string; name: string; startAt: string; endAt: string; status: string; official?: boolean }>;
   cycleId?: string | null;
   result: CycleResults | null;
   weeks?: Array<{ week: string; checkins: number; avgConfidence: number | null; needHelp: number }>;

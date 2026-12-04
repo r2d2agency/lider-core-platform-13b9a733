@@ -199,6 +199,16 @@ const NR1_FACTOR_CHOICES: Array<[string, string]> = [
   ["trabalho_remoto", "Trabalho remoto/isolado"],
 ];
 
+/** Data (yyyy-mm-dd) no fuso do navegador. O prazo é gravado às 23:59 locais; ler a parte
+ * UTC da data mostrava o dia seguinte no Brasil. */
+function localDateInput(iso: string | null | undefined) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
 function nr1FactorLabel(factorId: string | null | undefined) {
   return NR1_FACTOR_CHOICES.find(([id]) => id === factorId)?.[1] ?? null;
 }
@@ -604,6 +614,7 @@ export function RiskWorkspace({ orgId }: { orgId: string }) {
   const [editDescription, setEditDescription] = useState("");
   const [editResponsible, setEditResponsible] = useState("");
   const [editDueDate, setEditDueDate] = useState("");
+  const [editFactorId, setEditFactorId] = useState("");
   const [editFollowUp, setEditFollowUp] = useState("");
   const [editResult, setEditResult] = useState("");
   const [editOutcome, setEditOutcome] = useState<NR1Action["outcome"]>(null);
@@ -670,13 +681,14 @@ export function RiskWorkspace({ orgId }: { orgId: string }) {
     setEditSituation(action.situation);
     setEditDescription(action.description);
     setEditResponsible(action.responsibleLabel ?? "");
-    setEditDueDate(action.dueDate?.slice(0, 10) ?? "");
+    setEditDueDate(localDateInput(action.dueDate));
+    setEditFactorId(action.factorId ?? "");
     setEditFollowUp(action.followUpMethod ?? "");
     setEditResult(action.result ?? "");
     setEditOutcome(action.outcome ?? null);
     setEditSufficiency(action.sufficiency ?? "pending");
     setEditSufficiencyNote(action.sufficiencyNote ?? "");
-    setEditNextCheckAt(action.nextCheckAt?.slice(0, 10) ?? "");
+    setEditNextCheckAt(localDateInput(action.nextCheckAt));
     setCancelReason(action.cancelReason ?? "");
     setEvidenceFile(null);
     setProgressKind("progress");
@@ -700,7 +712,7 @@ export function RiskWorkspace({ orgId }: { orgId: string }) {
       {creating && <div className="space-y-3 rounded-xl border border-border bg-background p-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <div><Label>Situação / risco identificado</Label><Input className="mt-1" value={situation} onChange={(e) => setSituation(e.target.value)} placeholder="Ex.: Excesso de demandas na equipe" /></div>
-          <div><Label>Fator relacionado</Label><Select value={factorId} onValueChange={setFactorId}><SelectTrigger className="mt-1"><SelectValue placeholder="Selecione um fator" /></SelectTrigger><SelectContent>{NR1_FACTOR_CHOICES.map(([id, label]) => <SelectItem key={id} value={id}>{label}</SelectItem>)}</SelectContent></Select></div>
+          <div><Label>Fator relacionado</Label><select className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={factorId} onChange={(e) => setFactorId(e.target.value)}><option value="">Selecione um fator</option>{NR1_FACTOR_CHOICES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></div>
         </div>
         <div><Label>O que será feito?</Label><Textarea className="mt-1 resize-none" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descreva a medida ou ação preventiva." /></div>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -726,12 +738,13 @@ export function RiskWorkspace({ orgId }: { orgId: string }) {
             {editingAction ? <div className="space-y-3">
               <div><Label>Situação / risco identificado</Label><Input className="mt-1" value={editSituation} onChange={(e) => setEditSituation(e.target.value)} /></div>
               <div><Label>O que será feito?</Label><Textarea className="mt-1 resize-none" rows={4} value={editDescription} onChange={(e) => setEditDescription(e.target.value)} /></div>
+              <div><Label>Fator relacionado</Label><select className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={editFactorId} onChange={(e) => setEditFactorId(e.target.value)}><option value="">Selecione um fator</option>{NR1_FACTOR_CHOICES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></div>
               <div className="grid gap-3 sm:grid-cols-3"><div><Label>Responsável</Label><Input className="mt-1" value={editResponsible} onChange={(e) => setEditResponsible(e.target.value)} /></div><div><Label>Prazo</Label><Input className="mt-1" type="date" value={editDueDate} onChange={(e) => setEditDueDate(e.target.value)} /></div><div><Label>Acompanhamento</Label><Input className="mt-1" value={editFollowUp} onChange={(e) => setEditFollowUp(e.target.value)} /></div></div>
               <div><Label>Resultado observado</Label><Textarea className="mt-1 resize-none" rows={3} value={editResult} onChange={(e) => setEditResult(e.target.value)} placeholder="O que mudou após a execução da ação?" /></div>
               <div className="grid gap-3 sm:grid-cols-3"><div><Label>O que mudou?</Label><Select value={editOutcome ?? ""} onValueChange={(value) => setEditOutcome(value ? value as NR1Action["outcome"] : null)}><SelectTrigger className="mt-1"><SelectValue placeholder="Avaliar resultado" /></SelectTrigger><SelectContent><SelectItem value="improved">Melhorou</SelectItem><SelectItem value="partially_improved">Melhorou parcialmente</SelectItem><SelectItem value="unchanged">Não mudou</SelectItem><SelectItem value="worsened">Piorou</SelectItem><SelectItem value="not_assessable">Não avaliável</SelectItem></SelectContent></Select></div><div><Label>Ação foi suficiente?</Label><Select value={editSufficiency || undefined} onValueChange={(value) => setEditSufficiency(value as NR1Action["sufficiency"] | "")}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="pending">Pendente</SelectItem><SelectItem value="sufficient">Suficiente</SelectItem><SelectItem value="partial">Parcialmente suficiente</SelectItem><SelectItem value="insufficient">Insuficiente</SelectItem></SelectContent></Select></div><div><Label>Próxima verificação</Label><Input className="mt-1" type="date" value={editNextCheckAt} onChange={(e) => setEditNextCheckAt(e.target.value)} /></div></div>
               <div><Label>Observações de suficiência</Label><Textarea className="mt-1 resize-none" rows={2} value={editSufficiencyNote} onChange={(e) => setEditSufficiencyNote(e.target.value)} placeholder="Explique o que ainda é necessário para resolver a situação." /></div>
               {selectedAction.status === "cancelled" && <div><Label>Justificativa do cancelamento</Label><Textarea className="mt-1 resize-none" rows={2} value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} /></div>}
-              <div className="flex justify-end gap-2"><Button variant="ghost" onClick={() => setEditingAction(false)}>Cancelar</Button><Button onClick={() => update.mutate({ id: selectedAction.id, next: { situation: editSituation, description: editDescription, responsibleLabel: editResponsible || null, dueDate: editDueDate ? new Date(`${editDueDate}T23:59:59`).toISOString() : null, followUpMethod: editFollowUp || null, result: editResult || null, outcome: editOutcome, sufficiency: editSufficiency || null, sufficiencyNote: editSufficiencyNote || null, nextCheckAt: editNextCheckAt ? new Date(`${editNextCheckAt}T23:59:59`).toISOString() : null, cancelReason: cancelReason || null } })} disabled={update.isPending}>{update.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar alterações"}</Button></div>
+              <div className="flex justify-end gap-2"><Button variant="ghost" onClick={() => setEditingAction(false)}>Cancelar</Button><Button onClick={() => update.mutate({ id: selectedAction.id, next: { situation: editSituation, description: editDescription, factorId: editFactorId || null, responsibleLabel: editResponsible || null, dueDate: editDueDate ? new Date(`${editDueDate}T23:59:59`).toISOString() : null, followUpMethod: editFollowUp || null, result: editResult || null, outcome: editOutcome, sufficiency: editSufficiency || null, sufficiencyNote: editSufficiencyNote || null, nextCheckAt: editNextCheckAt ? new Date(`${editNextCheckAt}T23:59:59`).toISOString() : null, cancelReason: cancelReason || null } })} disabled={update.isPending}>{update.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar alterações"}</Button></div>
             </div> : <div className="space-y-4">
               <div className="flex flex-wrap gap-2"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${selectedAction.status === "completed" ? "bg-emerald-500/10 text-emerald-700" : selectedAction.status === "cancelled" ? "bg-muted text-muted-foreground" : "bg-amber-500/10 text-amber-700"}`}>{statusLabels[selectedAction.status]}</span><span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">{originLabels[selectedAction.origin] ?? selectedAction.origin}</span></div>
               <p className="text-sm leading-relaxed text-muted-foreground">{selectedAction.description}</p>
@@ -1012,6 +1025,8 @@ function GuidedEntryDialog({
   const [step, setStep] = useState(0);
   const [hasDocument, setHasDocument] = useState<string | null>(null);
   const [selectedFactors, setSelectedFactors] = useState<string[]>([]);
+  // Fator desta ação: o da sugestão usada ou o escolhido no passo 3.
+  const [actionFactor, setActionFactor] = useState("");
   const [suggestions, setSuggestions] = useState<Record<string, NR1FactorSuggestion>>({});
   const [situation, setSituation] = useState("");
   const [description, setDescription] = useState("");
@@ -1031,7 +1046,7 @@ function GuidedEntryDialog({
           origin: "leader_identification",
           situation,
           description,
-          factorId: selectedFactors[0] ?? null,
+          factorId: (actionFactor && selectedFactors.includes(actionFactor) ? actionFactor : selectedFactors[0]) ?? null,
           dueDate: dueDate ? new Date(`${dueDate}T23:59:59`).toISOString() : null,
         },
       }),
@@ -1047,6 +1062,7 @@ function GuidedEntryDialog({
     setStep(0);
     setHasDocument(null);
     setSelectedFactors([]);
+    setActionFactor("");
     setSituation("");
     setDescription("");
     setDueDate("");
@@ -1061,11 +1077,12 @@ function GuidedEntryDialog({
   const useSuggestion = (factorId: string) => {
     const suggestion = suggestions[factorId];
     if (!suggestion) return;
+    setActionFactor(factorId);
     setSituation(suggestion.situation);
     setDescription(suggestion.description);
     const in30 = new Date();
     in30.setDate(in30.getDate() + 30);
-    setDueDate(in30.toISOString().slice(0, 10));
+    setDueDate(localDateInput(in30.toISOString()));
   };
 
   const stepTitles = ["O que você já tem?", "O que mais preocupa?", "Seu primeiro passo"];
@@ -1177,6 +1194,20 @@ function GuidedEntryDialog({
                   </div>
 
                   <div className="space-y-3 rounded-xl border border-border bg-background p-3">
+                    {selectedFactors.length > 1 && (
+                      <div>
+                        <Label>Fator desta ação</Label>
+                        <select
+                          className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                          value={actionFactor && selectedFactors.includes(actionFactor) ? actionFactor : selectedFactors[0]}
+                          onChange={(e) => setActionFactor(e.target.value)}
+                        >
+                          {selectedFactors.map((id) => (
+                            <option key={id} value={id}>{nr1FactorLabel(id) ?? id}</option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
                     <div>
                       <Label>Situação / risco identificado</Label>
                       <Input className="mt-1" value={situation} onChange={(e) => setSituation(e.target.value)} />

@@ -40,7 +40,7 @@ export type ComplianceItem = {
   done: number;
   missed: number;
   pct: number | null;
-  status: "ok" | "partial" | "low" | "missing" | "no_team";
+  status: "ok" | "partial" | "low" | "missing" | "no_team" | "starting";
 };
 
 export const RITUAL_STATUS: Record<ComplianceItem["status"], { label: string; cls: string }> = {
@@ -49,4 +49,5 @@ export const RITUAL_STATUS: Record<ComplianceItem["status"], { label: string; cl
   low: { label: "Muito abaixo", cls: "bg-red-500/10 text-red-600 dark:text-red-400" },
   missing: { label: "Não criado", cls: "bg-red-500/10 text-red-600 dark:text-red-400" },
   no_team: { label: "Sem equipe", cls: "bg-muted text-muted-foreground" },
+  starting: { label: "Começando", cls: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
 };

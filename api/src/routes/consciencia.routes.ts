@@ -384,13 +384,13 @@ conscienciaRouter.put("/:orgId/consciencia/me", async (req, res) => {
       },
     });
 
-    // Guarda no histórico cada avaliação feita (para a evolução)
-    await recordAssessmentHistory(orgId, userId).catch((e) => console.error("[assessment-history]", e));
-
-    // Recomputa sinais cruzados assim que o perfil muda
-    await computeCrossSignals(orgId, userId).catch((e) => console.error("[cross-signals]", e));
-
+    // Responde já; histórico e sinais cruzados rodam depois (os sinais
+    // percorrem a organização e deixavam o "Concluir" parado por segundos).
     res.json(saved);
+    void recordAssessmentHistory(orgId, userId)
+      .catch((e) => console.error("[assessment-history]", e))
+      .then(() => computeCrossSignals(orgId, userId))
+      .catch((e) => console.error("[cross-signals]", e));
   } catch (err) {
     badReq(res, err);
   }

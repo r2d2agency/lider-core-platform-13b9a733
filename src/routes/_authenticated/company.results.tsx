@@ -147,6 +147,7 @@ function ResultsCenter() {
                   {data.cycles.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
                       {c.name} {c.status === "active" ? "· ativo" : c.status === "closed" ? "· encerrado" : "· planejamento"}
+                      {c.official ? " · oficial" : ""}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -154,6 +155,7 @@ function ResultsCenter() {
             </div>
           )}
         </div>
+        {data && <ExtraActiveCycles orgId={orgId} cycles={data.cycles} current={data.cycleId ?? null} />}
         {r && (
           <div className="relative mt-5">
             <div className="mb-1.5 flex justify-between text-[11px] text-muted-foreground">
@@ -1074,6 +1076,54 @@ const SUGGESTIONS = [
   "O que os bloqueios relatados têm em comum?",
   "Se nada mudar, onde vamos fechar o ciclo?",
 ];
+
+/** Mais de um ciclo ativo confunde líderes e a Central: avisa e deixa encerrar os outros. */
+function ExtraActiveCycles({
+  orgId,
+  cycles,
+  current,
+}: {
+  orgId: string;
+  cycles: CompanyResultsResponse["cycles"];
+  current: string | null;
+}) {
+  const qc = useQueryClient();
+  const close = useMutation({
+    mutationFn: (id: string) =>
+      api(`/organization/${orgId}/cycles/${id}`, { method: "PATCH", body: { status: "closed" } }),
+    onSuccess: () => {
+      toast.success("Ciclo encerrado");
+      qc.invalidateQueries({ queryKey: ["company", "results", orgId] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const active = cycles.filter((c) => c.status === "active");
+  if (active.length < 2) return null;
+  const others = active.filter((c) => c.id !== current);
+  return (
+    <div className="relative mt-4 rounded-2xl border border-amber-300/60 bg-amber-500/10 p-3 text-sm">
+      <div className="font-medium">Há {active.length} ciclos ativos ao mesmo tempo.</div>
+      <p className="mt-0.5 text-xs text-muted-foreground">
+        A Central abre no oficializado. Encerre os que não valem mais (por exemplo, ciclos de teste).
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {others.map((c) => (
+          <Button
+            key={c.id}
+            size="sm"
+            variant="outline"
+            disabled={close.isPending}
+            onClick={() => {
+              if (confirm(`Encerrar o ciclo "${c.name}"? Ele deixa de aparecer como ativo.`)) close.mutate(c.id);
+            }}
+          >
+            Encerrar “{c.name}”
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function AiPanel({ orgId, cycleId, hasAssignments }: { orgId: string; cycleId: string; hasAssignments: boolean }) {
   const qc = useQueryClient();
