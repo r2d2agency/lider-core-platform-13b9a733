@@ -289,7 +289,7 @@ organizationRouter.get("/:orgId/map", async (req, res) => {
     email: m.user.email,
     avatar: m.user.profile?.avatarUrl ?? null,
     role: m.role,
-    roleTitle: roleTitleByMembership.get(m.id) ?? null,
+    roleTitle: roleTitleByMembership.get(m.id) ?? m.user.profile?.jobTitle ?? null,
     directLeaderId: m.directLeaderId,
   });
 
