@@ -44,6 +44,9 @@ type Dashboard = {
   docsCount: number;
   areasCount: number;
   teamsCount: number;
+  openDelegations: number;
+  ritualsDonePct: number | null;
+  ritualsDonePrevPct: number | null;
 };
 
 type HealthScore = { score: number; breakdown: Record<string, { weight: number; score: number }> };
@@ -143,8 +146,6 @@ function OrganizationDashboard() {
           label="Áreas"
           value={d?.areasCount}
           sub="ativas"
-          delta="+1 esta semana"
-          trend="up"
         />
         <KpiCard
           tint="orange"
@@ -152,17 +153,13 @@ function OrganizationDashboard() {
           label="Equipes"
           value={d?.teamsCount}
           sub="ativas"
-          delta="0 esta semana"
-          trend="flat"
         />
         <KpiCard
           tint="emerald"
           icon={Calendar}
           label="Rituais ativos"
           value={d?.ritualsCount}
-          sub="na semana"
-          delta="+2 esta semana"
-          trend="up"
+          sub="que você vê"
         />
         <KpiCard
           tint="rose"
@@ -170,8 +167,6 @@ function OrganizationDashboard() {
           label="Decisões abertas"
           value={d?.openDecisions}
           sub="pendentes"
-          delta="-2 esta semana"
-          trend="down"
         />
       </section>
 
@@ -181,19 +176,16 @@ function OrganizationDashboard() {
           tint="sky"
           icon={ClipboardList}
           label="Delegações abertas"
-          value={15}
-          sub="sendo executadas"
-          delta="-3 esta semana"
-          trend="down"
+          value={d?.openDelegations}
+          sub="que você delegou"
         />
         <KpiCard
           tint="emerald"
           icon={CheckCircle2}
           label="Rituais concluídos"
-          value={"82%"}
-          sub="adesão da equipe"
-          delta="+6% vs sem. ant."
-          trend="up"
+          value={d ? (d.ritualsDonePct == null ? "—" : `${d.ritualsDonePct}%`) : undefined}
+          sub={d && d.ritualsDonePct == null ? "nenhum encontro nos últimos 7 dias" : "nos últimos 7 dias"}
+          {...ritualDelta(d?.ritualsDonePct ?? null, d?.ritualsDonePrevPct ?? null)}
         />
         <KpiCard
           tint="rose"
@@ -201,17 +193,13 @@ function OrganizationDashboard() {
           label="Health Score"
           value={score ?? "—"}
           sub="de 100"
-          delta="+8 pontos"
-          trend="up"
         />
         <KpiCard
           tint="orange"
           icon={AlertTriangle}
           label="Pendências críticas"
           value={d?.overdueDelegations ?? 0}
-          sub="precisam de atenção"
-          delta="-1 esta semana"
-          trend="down"
+          sub="delegações atrasadas"
         />
       </section>
 
@@ -370,6 +358,16 @@ const TINTS: Record<Tint, { iconBg: string; iconFg: string }> = {
   slate: { iconBg: "bg-secondary", iconFg: "text-foreground" },
 };
 
+/** Variação real da adesão contra a semana anterior (só quando há as duas). */
+function ritualDelta(now: number | null, prev: number | null): { delta?: string; trend?: "up" | "down" | "flat" } {
+  if (now == null || prev == null) return {};
+  const diff = now - prev;
+  return {
+    delta: `${diff > 0 ? "+" : ""}${diff} p.p. vs semana anterior`,
+    trend: diff > 0 ? "up" : diff < 0 ? "down" : "flat",
+  };
+}
+
 function KpiCard({
   tint,
   icon: Icon,
@@ -384,8 +382,8 @@ function KpiCard({
   label: string;
   value: number | string | undefined;
   sub: string;
-  delta: string;
-  trend: "up" | "down" | "flat";
+  delta?: string;
+  trend?: "up" | "down" | "flat";
 }) {
   const s = TINTS[tint];
   const TrendIcon = trend === "up" ? TrendingUp : trend === "down" ? TrendingDown : Clock3;
@@ -406,9 +404,11 @@ function KpiCard({
       </div>
       <div className="mt-2 font-display text-3xl leading-none tabular-nums">{value ?? "—"}</div>
       <div className="mt-1 text-xs text-muted-foreground">{sub}</div>
-      <div className={"mt-3 inline-flex items-center gap-1 text-[11px] font-semibold " + trendCls}>
-        <TrendIcon className="h-3 w-3" /> {delta}
-      </div>
+      {delta && (
+        <div className={"mt-3 inline-flex items-center gap-1 text-[11px] font-semibold " + trendCls}>
+          <TrendIcon className="h-3 w-3" /> {delta}
+        </div>
+      )}
     </div>
   );
 }

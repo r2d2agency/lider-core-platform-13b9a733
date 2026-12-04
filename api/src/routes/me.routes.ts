@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "../prisma.js";
 import { requireAuth } from "../auth.js";
 import { resolveOrgContext } from "../lib/org-access.js";
+import { computeScoreForUser } from "./evolution.routes.js";
 
 /**
  * Rotas do "eu logado" — dados agregados para a Home (Briefing do dia),
@@ -402,7 +403,12 @@ meRouter.get("/home/attention", async (req, res) => {
       generatedAt: now.toISOString(),
       items: items.slice(0, 6),
       total: items.length,
-      coreScore: snapshot?.score ?? null,
+      // Sem foto do mês, calcula na hora (a foto só é gravada quando alguém abre Evolução).
+      coreScore:
+        snapshot?.score ??
+        (await computeScoreForUser(orgId, userId)
+          .then((r) => r.score)
+          .catch(() => null)),
     });
   } catch (err) {
     console.error("[me] attention error", err);

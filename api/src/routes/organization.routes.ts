@@ -1575,6 +1575,29 @@ organizationRouter.get("/:orgId/dashboard", async (req, res) => {
     prisma.team.count({ where: { organizationId: orgId } }),
   ]);
 
+  // Delegações em aberto e adesão aos rituais (7 dias vs 7 dias anteriores).
+  const ago7 = new Date(now.getTime() - 7 * 86400_000);
+  const ago14 = new Date(now.getTime() - 14 * 86400_000);
+  const [openDelegations, pastOcc] = await Promise.all([
+    prisma.delegation.count({
+      where: { organizationId: orgId, AND: [ownDelegationsWhere(access)], status: { notIn: ["done", "canceled"] } },
+    }),
+    prisma.ritualOccurrence.findMany({
+      where: {
+        ritual: { organizationId: orgId, AND: [visibleRitualsWhere(access)] },
+        scheduledAt: { gte: ago14, lt: now },
+        status: { not: "canceled" },
+      },
+      select: { scheduledAt: true, status: true },
+    }),
+  ]);
+  const rate = (from: Date, to: Date) => {
+    const list = pastOcc.filter((o) => o.scheduledAt >= from && o.scheduledAt < to);
+    return list.length ? Math.round((list.filter((o) => o.status === "done").length / list.length) * 100) : null;
+  };
+  const ritualsDonePct = rate(ago7, now);
+  const ritualsDonePrevPct = rate(ago14, ago7);
+
   res.json({
     ritualsCount,
     upcomingOccurrences,
@@ -1583,6 +1606,9 @@ organizationRouter.get("/:orgId/dashboard", async (req, res) => {
     docsCount,
     areasCount,
     teamsCount,
+    openDelegations,
+    ritualsDonePct,
+    ritualsDonePrevPct,
   });
 });
 

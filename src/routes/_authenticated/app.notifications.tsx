@@ -57,7 +57,13 @@ function NotificationsPage() {
               (n.readAt ? "bg-card" : "bg-accent/5")
             }
           >
-            <div className="text-sm font-medium">{n.title}</div>
+            {n.linkUrl ? (
+              <a href={n.linkUrl} className="block hover:underline">
+                <div className="text-sm font-medium">{n.title}</div>
+              </a>
+            ) : (
+              <div className="text-sm font-medium">{n.title}</div>
+            )}
             {n.body && <div className="mt-1 text-sm text-muted-foreground">{n.body}</div>}
             <div className="mt-2 text-[11px] uppercase tracking-widest text-muted-foreground">
               {new Date(n.createdAt).toLocaleString("pt-BR")}

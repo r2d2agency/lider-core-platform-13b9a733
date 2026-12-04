@@ -55,16 +55,42 @@ export async function orgPolicies(orgId: string) {
   };
 }
 
-export async function retestsFor(orgId: string, userId: string, profile?: { assessmentTakenAt: unknown; assessmentAt: Date | null } | null) {
-  const p =
-    profile !== undefined
-      ? profile
-      : await prisma.leaderProfile.findUnique({
-          where: { organizationId_userId: { organizationId: orgId, userId } },
-          select: { assessmentTakenAt: true, assessmentAt: true },
-        });
+export const SUMMARY_SELECT = {
+  assessmentTakenAt: true,
+  assessmentAt: true,
+  hardSelfScore: true,
+  softSelfScore: true,
+  heartSelfScore: true,
+  discPrimary: true,
+  discProfile: true,
+  cerebralPrimary: true,
+  cerebralProfile: true,
+  sabotageScores: true,
+  sabotages: true,
+  qpScore: true,
+} as const;
+
+/**
+ * Datas por instrumento só valem quando há resultado salvo daquele
+ * instrumento. Evita "Em dia" para teste que nunca foi feito.
+ */
+export function effectiveTakenAt(p: (ProfileForSummary & { assessmentTakenAt: unknown }) | null | undefined) {
+  if (!p) return {};
+  const taken = parseTakenAt(p.assessmentTakenAt);
+  for (const key of Object.keys(taken) as Instrument[]) {
+    if (!summarize(key, p)) delete taken[key];
+  }
+  return taken;
+}
+
+export async function retestsFor(orgId: string, userId: string, _profile?: unknown) {
+  const p = await prisma.leaderProfile.findUnique({
+    where: { organizationId_userId: { organizationId: orgId, userId } },
+    select: SUMMARY_SELECT,
+  });
   const intervals = await policyDays(orgId, userId);
-  return evaluateRetests(p?.assessmentTakenAt, p?.assessmentAt ?? null, new Date(), intervals);
+  const hasRadar = !!p && summarize("radar_hsh", p) !== null;
+  return evaluateRetests(effectiveTakenAt(p), hasRadar ? p?.assessmentAt ?? null : null, new Date(), intervals);
 }
 
 type ProfileForSummary = {

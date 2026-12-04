@@ -445,16 +445,29 @@ function AssessmentWizard() {
       const c = cerAns[b.id];
       if (c) counts[c] += 1;
     }
-    const total = counts.aguia + counts.lobo + counts.gato + counts.tubarao || 1;
+    const answered = counts.aguia + counts.lobo + counts.gato + counts.tubarao;
+    const total = answered || 1;
     const pct: Record<CerebralMode, number> = {
       aguia: Math.round((counts.aguia / total) * 100),
       lobo: Math.round((counts.lobo / total) * 100),
       gato: Math.round((counts.gato / total) * 100),
       tubarao: Math.round((counts.tubarao / total) * 100),
     };
-    const primary = (Object.keys(pct) as CerebralMode[]).sort((a, b) => pct[b] - pct[a])[0];
+    // Sem respostas nesta sessão não há resultado novo: mantém o que já estava salvo.
+    const primary = answered
+      ? (Object.keys(pct) as CerebralMode[]).sort((a, b) => pct[b] - pct[a])[0]
+      : null;
     return { pct, primary };
   }, [cerAns]);
+
+  const sameList = (a: number[], b?: number[] | null) => JSON.stringify(a) === JSON.stringify(b ?? []);
+  const radarAnsweredNow =
+    (hard.length > 0 || soft.length > 0 || heart.length > 0) &&
+    (!sameList(hard, initial?.hardAnswers as number[] | null) ||
+      !sameList(soft, initial?.softAnswers as number[] | null) ||
+      !sameList(heart, initial?.heartAnswers as number[] | null));
+  const discAnsweredNow =
+    !!discPrimary && (discPrimary !== initial?.discPrimary || discSecondary !== (initial?.discSecondary ?? null));
 
   const save = useMutation({
     mutationFn: () =>
@@ -489,14 +502,18 @@ function AssessmentWizard() {
           hardSelfScore: hard.length > 0 ? hardScore : initial?.hardSelfScore || 0,
           softSelfScore: soft.length > 0 ? softScore : initial?.softSelfScore || 0,
           heartSelfScore: heart.length > 0 ? heartScore : initial?.heartSelfScore || 0,
-          markAssessedNow: true,
-          assessmentTakenAt: {
-            radar_hsh: new Date().toISOString(),
-            disc: new Date().toISOString(),
-            herrmann: new Date().toISOString(),
-            autogestao: new Date().toISOString(),
-            positividade: new Date().toISOString(),
-          },
+          markAssessedNow: radarAnsweredNow,
+          // Só data os instrumentos respondidos agora; os outros mantêm a data anterior.
+          assessmentTakenAt: Object.fromEntries(
+            ([
+              ["radar_hsh", radarAnsweredNow],
+              ["disc", discAnsweredNow],
+              ["herrmann", Object.keys(cerAns).length > 0],
+              ["autogestao", Object.keys(sabAns).length > 0],
+            ] as const)
+              .filter(([, done]) => done)
+              .map(([k]) => [k, new Date().toISOString()]),
+          ),
         },
       }),
     onSuccess: async (data: any) => {

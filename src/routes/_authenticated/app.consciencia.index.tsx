@@ -146,7 +146,7 @@ const SABOTAGE_OPTIONS = [
   "Agradador",
   "Hiper-realizador",
   "Hiper-racional",
-  "Vitimia",
+  "Vítima",
   "Esquivo",
   "Controlador",
   "Alerta",

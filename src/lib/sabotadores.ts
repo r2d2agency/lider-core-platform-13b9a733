@@ -142,7 +142,7 @@ export const SABOTAGEM_PATTERNS: SabotadorPattern[] = [
     items: [7, 17, 27, 37, 47],
   },
   {
-    id: "Vitimia",
+    id: "Vítima",
     mechanism: "Transforma sofrimento em pedido indireto de reconhecimento ou proteção.",
     strength: "Sensibilidade e percepção emocional.",
     cost: "Passividade, dramatização e perda de agência.",

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { RITUAL_STATUS, cadenceText, type ComplianceItem } from "@/lib/ritual-policies";
@@ -511,7 +511,20 @@ function CompanyRequired({
                 {i.status !== "missing" && i.status !== "no_team" ? ` · ${i.done} de ${i.expected} realizados` : ""}
               </div>
             </div>
-            {i.status === "missing" && i.type !== "one_on_one" && i.type !== "feedback" ? (
+            {i.type === "one_on_one" && i.status !== "ok" && i.status !== "no_team" ? (
+              // 1:1 é registrada por liderado na tela de 1:1, não como ritual.
+              <Button size="sm" asChild>
+                <Link to="/app/one-on-ones">
+                  <Plus className="h-3.5 w-3.5" /> Agendar 1:1
+                </Link>
+              </Button>
+            ) : i.type === "feedback" && i.status !== "ok" && i.status !== "no_team" ? (
+              <Button size="sm" asChild>
+                <Link to="/app/feedbacks">
+                  <Plus className="h-3.5 w-3.5" /> Registrar
+                </Link>
+              </Button>
+            ) : i.status === "missing" ? (
               <Button size="sm" disabled={creating} onClick={() => onCreate(i)}>
                 <Plus className="h-3.5 w-3.5" /> Criar
               </Button>

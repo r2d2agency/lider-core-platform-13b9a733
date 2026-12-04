@@ -147,14 +147,14 @@ async function teamSizes(orgId: string, leaderIds: string[]) {
     if (leader && out.has(leader)) teamLeader.set(t.id, leader);
   }
   if (teamLeader.size) {
-    const loose = await prisma.membership.groupBy({
-      by: ["teamId"],
+    const loose = await prisma.membership.findMany({
       where: { organizationId: orgId, status: "active", directLeaderId: null, teamId: { in: [...teamLeader.keys()] } },
-      _count: { _all: true },
+      select: { teamId: true, userId: true },
     });
     for (const l of loose) {
       const leader = l.teamId ? teamLeader.get(l.teamId) : undefined;
-      if (leader) out.set(leader, (out.get(leader) ?? 0) + l._count._all);
+      // O próprio líder costuma estar na equipe que lidera: não conta como liderado.
+      if (leader && l.userId !== leader) out.set(leader, (out.get(leader) ?? 0) + 1);
     }
   }
   return out;

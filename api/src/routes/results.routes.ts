@@ -105,6 +105,32 @@ async function notifyMany(userIds: string[], orgId: string, title: string, body:
   );
 }
 
+/** Avisos que pedem aceite da meta. */
+const ACCEPT_TITLES = ["Nova meta da empresa para você", "Meta ajustada pela empresa", "A empresa aguarda seu aceite da meta"];
+
+/**
+ * Depois que o líder responde (ou faz check-in), os avisos pedindo aceite
+ * daquela meta saem da caixa. Se não sobrou nenhuma meta pendente, saem todos.
+ */
+async function clearAcceptNotices(userId: string, orgId: string, goalTitle: string) {
+  const pending = await prisma.goalAssignment.count({
+    where: { organizationId: orgId, leaderUserId: userId, archivedAt: null, status: "pending" },
+  });
+  await prisma.notificationLog
+    .updateMany({
+      where: {
+        userId,
+        channel: "in_app",
+        readAt: null,
+        organizationId: orgId,
+        title: { in: ACCEPT_TITLES },
+        ...(pending ? { body: { contains: goalTitle } } : {}),
+      },
+      data: { readAt: new Date() },
+    })
+    .catch(() => null);
+}
+
 const fmt = (v: number | null | undefined, unit?: string | null) =>
   v == null ? "—" : `${Number.isInteger(v) ? v : v.toFixed(2)}${unit ? ` ${unit}` : ""}`;
 const pctTxt = (v: number | null | undefined) => (v == null ? "—" : `${Math.round(v * 100)}%`);
@@ -675,6 +701,7 @@ myResultsRouter.post("/:orgId/my-results/:aid/respond", async (req, res) => {
     where: { id: a.id },
     data: { status: parsed.data.status, leaderNote: parsed.data.note || null, respondedAt: new Date() },
   });
+  await clearAcceptNotices(req.userId!, req.params.orgId, a.corporateGoal.title);
   if (parsed.data.status === "questioned") {
     const n = await names([req.userId!]);
     await notifyMany(
@@ -723,6 +750,7 @@ myResultsRouter.post("/:orgId/my-results/:aid/checkins", async (req, res) => {
       data: { current: d.value, lastCheckinAt: now, ...(a.status === "pending" ? { status: "accepted", respondedAt: now } : {}) },
     }),
   ]);
+  if (a.status === "pending") await clearAcceptNotices(req.userId!, orgId, a.corporateGoal.title);
   const cycle = await prisma.cycle.findUnique({ where: { id: a.cycleId } });
   if (cycle) {
     const ev = evaluate({ ...a, current: d.value, lastCheckinAt: now }, cycle, d.confidence, true, now);

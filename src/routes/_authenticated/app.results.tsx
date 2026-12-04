@@ -205,6 +205,7 @@ function ResultsPage() {
     return (
       <div className="space-y-8">
         <ResultsHeader />
+        <CompanyGoalsBanner orgId={orgId} />
         <ResultsSetup orgId={orgId} overview={data} />
       </div>
     );
@@ -213,6 +214,7 @@ function ResultsPage() {
   return (
     <div className="space-y-8">
       <ResultsHeader />
+      <CompanyGoalsBanner orgId={orgId} />
 
       <section className="grid gap-3 md:grid-cols-4">
         <StatTile label="Indicadores" value={total} icon={<Target className="h-4 w-4" />} />
@@ -524,6 +526,41 @@ function ResultsPage() {
         )}
       </section>
     </div>
+  );
+}
+
+/** Atalho para as metas que a empresa desdobrou para o líder. */
+function CompanyGoalsBanner({ orgId }: { orgId: string }) {
+  const q = useQuery({
+    queryKey: ["my-results", orgId],
+    queryFn: () =>
+      api<Array<{ status: string; stale?: boolean; lastCheckinAt: string | null; cycle: { status: string } }>>(
+        `/organization/${orgId}/my-results`,
+      ),
+    staleTime: 60_000,
+  });
+  const open = (q.data ?? []).filter((a) => a.cycle.status !== "closed");
+  if (open.length === 0) return null;
+  const pending = open.filter((a) => a.status === "pending").length;
+  const due = open.filter((a) => a.status !== "pending" && (a.stale || !a.lastCheckinAt)).length;
+  return (
+    <Link
+      to="/app/goals/results"
+      className="flex items-center justify-between gap-3 rounded-2xl border border-accent/30 bg-accent/5 p-4 text-sm transition hover:bg-accent/10"
+    >
+      <div className="flex items-center gap-3">
+        <Target className="h-5 w-5 text-accent" />
+        <div>
+          <div className="font-medium">Check-in de metas da empresa</div>
+          <div className="text-xs text-muted-foreground">
+            {open.length} meta{open.length > 1 ? "s" : ""} para você
+            {pending ? ` · ${pending} aguardando seu aceite` : ""}
+            {due ? ` · ${due} sem check-in recente` : ""}
+          </div>
+        </div>
+      </div>
+      <ChevronRight className="h-4 w-4 text-muted-foreground" />
+    </Link>
   );
 }
 

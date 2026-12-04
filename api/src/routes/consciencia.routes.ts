@@ -8,6 +8,7 @@ import { neoContextMessage } from "../lib/neo-context.js";
 import { DISC_FACTORS, type DiscFactor } from "../lib/disc.js";
 import { canValidateGoals, retestMessage, parseTakenAt } from "../lib/retest.js";
 import { recordAssessmentHistory, retestsFor } from "../lib/reassessment.js";
+import { directTeam } from "../lib/direct-team.js";
 import { registerGrowthRoutes } from "./growth.js";
 
 /**
@@ -1500,15 +1501,24 @@ conscienciaRouter.delete("/:orgId/consciencia/agenda/:id", asyncRoute(async (req
 // -------- Mapa comportamental dos liderados --------
 conscienciaRouter.get("/:orgId/consciencia/subordinate-map", asyncRoute(async (req, res) => {
   const orgId = req.params.orgId;
+  // Em empresa, o mapa é da equipe direta do líder (mesma regra de Minha equipe)
+  // e só usa as avaliações que ele mesmo fez.
+  const org = await prisma.organization.findUnique({ where: { id: orgId }, select: { kind: true } });
+  const corporate = org?.kind === "corporate";
+  const team = corporate ? await directTeam(req.userId!, orgId) : null;
 
   const [memberships, assessments, profiles] = await Promise.all([
     prisma.membership.findMany({
-      where: { organizationId: orgId, userId: { not: req.userId! } },
+      where: {
+        organizationId: orgId,
+        userId: { not: req.userId! },
+        ...(team ? { id: { in: [...team] } } : {}),
+      },
       include: { user: { include: { profile: true } }, team: true, area: true },
       orderBy: { createdAt: "asc" },
     }),
     prisma.subordinateAssessment.findMany({
-      where: { organizationId: orgId },
+      where: { organizationId: orgId, ...(corporate ? { leaderId: req.userId! } : {}) },
       orderBy: { updatedAt: "desc" },
     }),
     prisma.teamMemberProfile.findMany({ where: { organizationId: orgId } }),

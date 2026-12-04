@@ -10,6 +10,9 @@ import {
   orgPolicies,
   recordAssessmentHistory,
   retestsFor,
+  SUMMARY_SELECT,
+  effectiveTakenAt,
+  summarize,
 } from "../lib/reassessment.js";
 import { evaluateRetests } from "../lib/retest.js";
 
@@ -412,13 +415,14 @@ export function registerGrowthRoutes(router: Router) {
       const [leaders, policies] = await Promise.all([leadersOf(orgId), orgPolicies(orgId)]);
       const profiles = await prisma.leaderProfile.findMany({
         where: { organizationId: orgId, userId: { in: leaders.map((l) => l.userId) } },
-        select: { userId: true, assessmentTakenAt: true, assessmentAt: true },
+        select: { userId: true, ...SUMMARY_SELECT },
       });
       const byUser = new Map(profiles.map((p) => [p.userId, p]));
       const now = new Date();
       const rows = leaders.map((l) => {
         const p = byUser.get(l.userId);
-        const statuses = evaluateRetests(p?.assessmentTakenAt, p?.assessmentAt ?? null, now, policies.forUser(l.userId))
+        const hasRadar = !!p && summarize("radar_hsh", p) !== null;
+        const statuses = evaluateRetests(effectiveTakenAt(p), hasRadar ? p?.assessmentAt ?? null : null, now, policies.forUser(l.userId))
           .filter((s) => CONFIGURABLE.includes(s.instrument))
           .map((s) => ({
             instrument: s.instrument,

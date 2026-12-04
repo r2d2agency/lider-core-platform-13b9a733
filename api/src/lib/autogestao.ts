@@ -89,7 +89,7 @@ export const AUTOGESTAO_PATTERNS: Record<
     items: [7, 17, 27, 37, 47],
   },
   vitimia: {
-    name: "Vitimia",
+    name: "Vítima",
     mechanism: "Transforma sofrimento em pedido indireto de reconhecimento ou proteção.",
     strength: "Sensibilidade e percepção emocional.",
     cost: "Passividade, dramatização e perda de agência.",

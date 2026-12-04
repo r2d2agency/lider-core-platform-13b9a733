@@ -84,6 +84,20 @@ function HomeBriefing() {
     refetchInterval: 120_000,
   });
   const pdiPending = (attentionQ.data?.items ?? []).some((i) => i.id === "pdi-none");
+  const orgDash = useQuery({
+    queryKey: ["org-dashboard", orgId],
+    queryFn: () =>
+      api<{ ritualsCount: number; upcomingOccurrences: Array<{ id: string }> }>(`/organization/${orgId}/dashboard`),
+    enabled: !!orgId,
+    staleTime: 60_000,
+  });
+  const ritualsDesc = !orgDash.data
+    ? "Rituais, agenda e delegações"
+    : orgDash.data.ritualsCount === 0
+      ? "Agenda sem rituais — organize sua semana"
+      : `${orgDash.data.ritualsCount} ritua${orgDash.data.ritualsCount === 1 ? "l ativo" : "is ativos"} · ${
+          orgDash.data.upcomingOccurrences.length
+        } encontro${orgDash.data.upcomingOccurrences.length === 1 ? "" : "s"} nos próximos 7 dias`;
 
   return (
     <div className="mx-auto max-w-4xl space-y-8">
@@ -129,7 +143,7 @@ function HomeBriefing() {
       <section className="grid gap-3 md:grid-cols-2">
         {/* Módulo C (ativo hoje) */}
         <Tile icon={Brain} label="1. Consciência" desc={!data?.profile?.onboardingCompletedAt ? "Perfil incompleto — clique para finalizar" : "Diagnóstico C.O.R.E. e CORE DNA"} to="/app/consciencia" enabled={hasC} pilar="c" />
-        <Tile icon={Compass} label="2. Organização" desc="Agenda sem rituais — organize sua semana" to="/app/organization" enabled={hasC} pilar="o" />
+        <Tile icon={Compass} label="2. Organização" desc={ritualsDesc} to="/app/organization" enabled={hasC} pilar="o" />
         <Tile icon={Target} label="3. Resultados" desc="Indicadores e metas do time" to="/app/indicators" enabled={hasC} pilar="r" />
         <EvolucaoTile hasC={hasC} pdiPending={pdiPending} />
 
@@ -161,9 +175,15 @@ function HomeBriefing() {
         </div>
         <ul className="space-y-2">
           {(data?.notifications ?? []).slice(0, 4).map((n) => (
-            <li key={n.id} className="rounded-xl border border-border bg-card p-3 text-sm shadow-sm">
-              <div className="font-medium">{n.title}</div>
-              {n.body && <div className="mt-0.5 text-xs text-muted-foreground">{n.body}</div>}
+            <li key={n.id}>
+              {/* linkUrl vem do servidor (rotas do app); <a> evita amarrar a tipagem das rotas. */}
+              <a
+                href={n.linkUrl ?? "/app/notifications"}
+                className="block rounded-xl border border-border bg-card p-3 text-sm shadow-sm transition hover:border-accent/50 hover:bg-secondary/40"
+              >
+                <div className="font-medium">{n.title}</div>
+                {n.body && <div className="mt-0.5 text-xs text-muted-foreground">{n.body}</div>}
+              </a>
             </li>
           ))}
           {!q.isLoading && (data?.notifications ?? []).length === 0 && (
