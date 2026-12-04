@@ -427,11 +427,12 @@ function RitualDetail({ id, orgId }: { id: string; orgId: string }) {
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: ["org", "ritual", id],
-    queryFn: () => api<Ritual & { participants: unknown[]; occurrences: Array<{ id: string; scheduledAt: string; status: string; minutes: string | null }> }>(`/organization/${orgId}/rituals/${id}`),
+    queryFn: () => api<Ritual & { canEdit?: boolean; participants: unknown[]; occurrences: Array<{ id: string; scheduledAt: string; status: string; minutes: string | null }> }>(`/organization/${orgId}/rituals/${id}`),
   });
   const open = useMutation({
     mutationFn: () => api(`/organization/${orgId}/rituals/${id}/occurrences`, { method: "POST", body: { scheduledAt: new Date().toISOString() } }),
     onSuccess: () => { toast.success("Ocorrência aberta."); qc.invalidateQueries({ queryKey: ["org", "ritual", id] }); },
+    onError: (e: Error) => toast.error(e.message),
   });
 
   const r = q.data;
@@ -451,9 +452,13 @@ function RitualDetail({ id, orgId }: { id: string; orgId: string }) {
 
         <div className="flex items-center justify-between border-t border-border pt-4">
           <div className="text-sm font-medium">Ocorrências</div>
-          <Button size="sm" variant="outline" onClick={() => open.mutate()} disabled={open.isPending}>
-            <Play className="h-3 w-3" /> Abrir agora
-          </Button>
+          {r.canEdit !== false ? (
+            <Button size="sm" variant="outline" onClick={() => open.mutate()} disabled={open.isPending}>
+              <Play className="h-3 w-3" /> Abrir agora
+            </Button>
+          ) : (
+            <span className="text-xs text-muted-foreground">Você participa; quem conduz abre o encontro.</span>
+          )}
         </div>
         <ul className="space-y-1.5">
           {r.occurrences.map((o) => (

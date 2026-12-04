@@ -9,6 +9,13 @@ import { assertOrgAccess } from "../lib/org-access.js";
 import { parseCsv } from "../lib/csv.js";
 import { registerDocumentRoutes } from "./documents.js";
 import { registerRitualPolicyRoutes } from "./ritual-policies.js";
+import {
+  canEditDecision,
+  canEditRitual,
+  ritualAccess,
+  visibleDecisionsWhere,
+  visibleRitualsWhere,
+} from "../lib/ritual-scope.js";
 import bcrypt from "bcryptjs";
 import { completeChat, extractDocumentText } from "../lib/ai-gateway.js";
 
@@ -65,22 +72,39 @@ async function findRoleInOrg(orgId: string, id: string) {
   return prisma.orgRole.findFirst({ where: { id, organizationId: orgId } });
 }
 
-async function findRitualInOrg(orgId: string, id: string) {
-  return prisma.ritual.findFirst({ where: { id, organizationId: orgId } });
+/** Ritual da org que a pessoa pode alterar (rituais são de cada líder). */
+async function findRitualInOrg(orgId: string, id: string, userId: string) {
+  const a = await ritualAccess(userId, orgId);
+  const r = await prisma.ritual.findFirst({ where: { id, organizationId: orgId } });
+  return r && canEditRitual(a, r) ? r : null;
 }
 
-async function findOccurrenceInOrg(orgId: string, id: string) {
-  return prisma.ritualOccurrence.findFirst({
+/** Encontro de um ritual que a pessoa pode alterar. */
+async function findOccurrenceInOrg(orgId: string, id: string, userId: string) {
+  const a = await ritualAccess(userId, orgId);
+  const o = await prisma.ritualOccurrence.findFirst({
     where: { id, ritual: { organizationId: orgId } },
+    include: { ritual: { select: { ownerId: true, createdBy: true } } },
   });
+  if (!o || !canEditRitual(a, o.ritual)) return null;
+  const { ritual: _r, ...occ } = o;
+  return occ;
 }
 
 async function findDelegationInOrg(orgId: string, id: string) {
   return prisma.delegation.findFirst({ where: { id, organizationId: orgId } });
 }
 
-async function findDecisionInOrg(orgId: string, id: string) {
-  return prisma.decision.findFirst({ where: { id, organizationId: orgId } });
+/** Decisão que a pessoa pode alterar. */
+async function findDecisionInOrg(orgId: string, id: string, userId: string) {
+  const a = await ritualAccess(userId, orgId);
+  const d = await prisma.decision.findFirst({
+    where: { id, organizationId: orgId },
+    include: { ritualOccurrence: { select: { ritual: { select: { ownerId: true, createdBy: true } } } } },
+  });
+  if (!d || !canEditDecision(a, d, d.ritualOccurrence?.ritual ?? null)) return null;
+  const { ritualOccurrence: _o, ...dec } = d;
+  return dec;
 }
 
 async function findDocumentInOrg(orgId: string, id: string) {
@@ -832,11 +856,13 @@ const ritualSchema = z.object({
 organizationRouter.get("/:orgId/rituals", async (req, res) => {
   const scope = req.query.scope as string | undefined;
   const scopeId = req.query.scopeId as string | undefined;
+  const access = await ritualAccess(req.userId!, req.params.orgId);
   const rituals = await prisma.ritual.findMany({
     where: {
       organizationId: req.params.orgId,
       ...(scope ? { scope: scope as never } : {}),
       ...(scopeId ? { scopeId } : {}),
+      AND: [visibleRitualsWhere(access)],
     },
     orderBy: { createdAt: "desc" },
     include: {
@@ -851,8 +877,9 @@ organizationRouter.get("/:orgId/rituals", async (req, res) => {
 });
 
 organizationRouter.get("/:orgId/rituals/:id", async (req, res) => {
+  const access = await ritualAccess(req.userId!, req.params.orgId);
   const r = await prisma.ritual.findFirst({
-    where: { id: req.params.id, organizationId: req.params.orgId },
+    where: { id: req.params.id, organizationId: req.params.orgId, AND: [visibleRitualsWhere(access)] },
     include: {
       participants: {
         include: { membership: { include: { user: { include: { profile: true } } } } },
@@ -861,7 +888,7 @@ organizationRouter.get("/:orgId/rituals/:id", async (req, res) => {
     },
   });
   if (!r) return res.status(404).json({ error: "Ritual não encontrado" });
-  res.json(r);
+  res.json({ ...r, canEdit: canEditRitual(access, r) });
 });
 
 organizationRouter.post("/:orgId/rituals", async (req, res) => {
@@ -892,7 +919,7 @@ organizationRouter.post("/:orgId/rituals", async (req, res) => {
 organizationRouter.patch("/:orgId/rituals/:id", async (req, res) => {
   try {
     const { participantMembershipIds, checklist, ...data } = ritualSchema.partial().parse(req.body);
-    const existing = await findRitualInOrg(req.params.orgId, req.params.id);
+    const existing = await findRitualInOrg(req.params.orgId, req.params.id, req.userId!);
     if (!existing) return res.status(404).json({ error: "Ritual não encontrado" });
     const r = await prisma.ritual.update({
       where: { id: req.params.id },
@@ -919,7 +946,7 @@ organizationRouter.patch("/:orgId/rituals/:id", async (req, res) => {
 });
 
 organizationRouter.delete("/:orgId/rituals/:id", async (req, res) => {
-  const existing = await findRitualInOrg(req.params.orgId, req.params.id);
+  const existing = await findRitualInOrg(req.params.orgId, req.params.id, req.userId!);
   if (!existing) return res.status(404).json({ error: "Ritual não encontrado" });
   await prisma.ritual.delete({ where: { id: req.params.id } }).catch(() => null);
   await audit(req.userId, "ritual.delete", "ritual", req.params.id);
@@ -935,7 +962,7 @@ const occurrenceSchema = z.object({
 organizationRouter.post("/:orgId/rituals/:id/occurrences", async (req, res) => {
   try {
     const data = occurrenceSchema.parse(req.body);
-    const ritual = await findRitualInOrg(req.params.orgId, req.params.id);
+    const ritual = await findRitualInOrg(req.params.orgId, req.params.id, req.userId!);
     if (!ritual) return res.status(404).json({ error: "Ritual não encontrado" });
     const o = await prisma.ritualOccurrence.create({
       data: {
@@ -953,7 +980,7 @@ organizationRouter.post("/:orgId/rituals/:id/occurrences", async (req, res) => {
 
 organizationRouter.patch("/:orgId/occurrences/:id", async (req, res) => {
   try {
-    const existing = await findOccurrenceInOrg(req.params.orgId, req.params.id);
+    const existing = await findOccurrenceInOrg(req.params.orgId, req.params.id, req.userId!);
     if (!existing) return res.status(404).json({ error: "Ocorrência não encontrada" });
     const body = z
       .object({
@@ -1181,7 +1208,7 @@ organizationRouter.post("/:orgId/delegations/:id/nudge", async (req, res) => {
 // Check-in rápido de ocorrência (1 clique: feita ou perdida)
 organizationRouter.post("/:orgId/occurrences/:id/quick-checkin", async (req, res) => {
   try {
-    const existing = await findOccurrenceInOrg(req.params.orgId, req.params.id);
+    const existing = await findOccurrenceInOrg(req.params.orgId, req.params.id, req.userId!);
     if (!existing) return res.status(404).json({ error: "Ocorrência não encontrada" });
     const { status, note } = z
       .object({
@@ -1254,8 +1281,9 @@ const decisionSchema = z.object({
 });
 
 organizationRouter.get("/:orgId/decisions", async (req, res) => {
+  const access = await ritualAccess(req.userId!, req.params.orgId);
   const d = await prisma.decision.findMany({
-    where: { organizationId: req.params.orgId },
+    where: { organizationId: req.params.orgId, AND: [visibleDecisionsWhere(access)] },
     orderBy: { createdAt: "desc" },
   });
   res.json(d);
@@ -1264,6 +1292,10 @@ organizationRouter.get("/:orgId/decisions", async (req, res) => {
 organizationRouter.post("/:orgId/decisions", async (req, res) => {
   try {
     const data = decisionSchema.parse(req.body);
+    if (data.ritualOccurrenceId) {
+      const occ = await findOccurrenceInOrg(req.params.orgId, data.ritualOccurrenceId, req.userId!);
+      if (!occ) return res.status(404).json({ error: "Encontro não encontrado" });
+    }
     const d = await prisma.decision.create({
       data: {
         ...data,
@@ -1284,7 +1316,7 @@ organizationRouter.post("/:orgId/decisions", async (req, res) => {
 organizationRouter.patch("/:orgId/decisions/:id", async (req, res) => {
   try {
     const data = decisionSchema.partial().parse(req.body);
-    const existing = await findDecisionInOrg(req.params.orgId, req.params.id);
+    const existing = await findDecisionInOrg(req.params.orgId, req.params.id, req.userId!);
     if (!existing) return res.status(404).json({ error: "Não encontrada" });
     const hist = Array.isArray(existing.history) ? (existing.history as unknown[]) : [];
     hist.push({ at: new Date().toISOString(), by: req.userId, changes: data });
@@ -1305,7 +1337,7 @@ organizationRouter.patch("/:orgId/decisions/:id", async (req, res) => {
 });
 
 organizationRouter.delete("/:orgId/decisions/:id", async (req, res) => {
-  const existing = await findDecisionInOrg(req.params.orgId, req.params.id);
+  const existing = await findDecisionInOrg(req.params.orgId, req.params.id, req.userId!);
   if (!existing) return res.status(404).json({ error: "Não encontrada" });
   await prisma.decision.delete({ where: { id: req.params.id } }).catch(() => null);
   await audit(req.userId, "decision.delete", "decision", req.params.id);
@@ -1328,10 +1360,11 @@ organizationRouter.get("/:orgId/agenda", async (req, res) => {
   const days = range === "day" ? 1 : range === "month" ? 30 : 7;
   const until = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
 
+  const access = await ritualAccess(req.userId!, req.params.orgId);
   const [occurrences, delegations, decisions, agreements] = await Promise.all([
     prisma.ritualOccurrence.findMany({
       where: {
-        ritual: { organizationId: req.params.orgId },
+        ritual: { organizationId: req.params.orgId, AND: [visibleRitualsWhere(access)] },
         scheduledAt: { gte: now, lte: until },
       },
       include: { ritual: { select: { name: true, type: true, durationMin: true } } },
@@ -1348,6 +1381,7 @@ organizationRouter.get("/:orgId/agenda", async (req, res) => {
     prisma.decision.findMany({
       where: {
         organizationId: req.params.orgId,
+        AND: [visibleDecisionsWhere(access)],
         dueAt: { gte: now, lte: until },
         status: { notIn: ["done", "reverted"] },
       },
@@ -1408,12 +1442,13 @@ organizationRouter.get("/:orgId/health-score", async (req, res) => {
   const orgId = req.params.orgId;
   const since30 = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
+  const access = await ritualAccess(req.userId!, orgId);
   const [areas, teams, rituals, occurrences, delegations, allDelegations] = await Promise.all([
     prisma.area.findMany({ where: { organizationId: orgId } }),
     prisma.team.findMany({ where: { organizationId: orgId } }),
-    prisma.ritual.count({ where: { organizationId: orgId, status: "active" } }),
+    prisma.ritual.count({ where: { organizationId: orgId, status: "active", AND: [visibleRitualsWhere(access)] } }),
     prisma.ritualOccurrence.findMany({
-      where: { ritual: { organizationId: orgId }, scheduledAt: { gte: since30 } },
+      where: { ritual: { organizationId: orgId, AND: [visibleRitualsWhere(access)] }, scheduledAt: { gte: since30 } },
       select: { status: true },
     }),
     prisma.delegation.findMany({
@@ -1480,6 +1515,7 @@ function round2(n: number) {
 // ============================================================
 organizationRouter.get("/:orgId/dashboard", async (req, res) => {
   const orgId = req.params.orgId;
+  const access = await ritualAccess(req.userId!, orgId);
   const now = new Date();
   const in7 = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
 
@@ -1492,10 +1528,10 @@ organizationRouter.get("/:orgId/dashboard", async (req, res) => {
     areasCount,
     teamsCount,
   ] = await Promise.all([
-    prisma.ritual.count({ where: { organizationId: orgId, status: "active" } }),
+    prisma.ritual.count({ where: { organizationId: orgId, status: "active", AND: [visibleRitualsWhere(access)] } }),
     prisma.ritualOccurrence.findMany({
       where: {
-        ritual: { organizationId: orgId },
+        ritual: { organizationId: orgId, AND: [visibleRitualsWhere(access)] },
         scheduledAt: { gte: now, lte: in7 },
         status: "scheduled",
       },
@@ -1511,7 +1547,7 @@ organizationRouter.get("/:orgId/dashboard", async (req, res) => {
       },
     }),
     prisma.decision.count({
-      where: { organizationId: orgId, status: { in: ["open", "in_progress"] } },
+      where: { organizationId: orgId, status: { in: ["open", "in_progress"] }, AND: [visibleDecisionsWhere(access)] },
     }),
     prisma.orgDocument.count({ where: { organizationId: orgId } }),
     prisma.area.count({ where: { organizationId: orgId } }),
@@ -1534,6 +1570,7 @@ organizationRouter.get("/:orgId/dashboard", async (req, res) => {
 // ============================================================
 organizationRouter.get("/:orgId/leadership-room", async (req, res) => {
   const orgId = req.params.orgId;
+  const access = await ritualAccess(req.userId!, orgId);
   const now = new Date();
   const in7 = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
   const since30 = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
@@ -1555,7 +1592,7 @@ organizationRouter.get("/:orgId/leadership-room", async (req, res) => {
     }),
     prisma.ritualOccurrence.findMany({
       where: {
-        ritual: { organizationId: orgId },
+        ritual: { organizationId: orgId, AND: [visibleRitualsWhere(access)] },
         scheduledAt: { gte: now, lte: in7 },
       },
       include: { ritual: { select: { name: true, type: true } } },
@@ -1564,7 +1601,7 @@ organizationRouter.get("/:orgId/leadership-room", async (req, res) => {
     }),
     prisma.ritualOccurrence.findMany({
       where: {
-        ritual: { organizationId: orgId },
+        ritual: { organizationId: orgId, AND: [visibleRitualsWhere(access)] },
         scheduledAt: { gte: since30, lt: now },
       },
       select: { status: true },
@@ -1575,11 +1612,11 @@ organizationRouter.get("/:orgId/leadership-room", async (req, res) => {
       take: 20,
     }),
     prisma.decision.findMany({
-      where: { organizationId: orgId },
+      where: { organizationId: orgId, AND: [visibleDecisionsWhere(access)] },
       orderBy: { updatedAt: "desc" },
       take: 10,
     }),
-    prisma.ritual.count({ where: { organizationId: orgId, status: "active" } }),
+    prisma.ritual.count({ where: { organizationId: orgId, status: "active", AND: [visibleRitualsWhere(access)] } }),
     prisma.area.findMany({
       where: { organizationId: orgId },
       select: {
