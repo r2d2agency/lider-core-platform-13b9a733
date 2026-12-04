@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -18,6 +19,7 @@ import { api } from "@/lib/api";
 import { useCurrentOrg } from "@/lib/use-current-org";
 import { MetricCard, SectionHeader } from "@/components/ui/metric-card";
 import { RankBars } from "@/components/charts";
+import { LeaderGrowthSheet } from "@/components/growth/GrowthView";
 import { FadeIn, StaggerItem, StaggerList } from "@/components/motion";
 
 export const Route = createFileRoute("/_authenticated/company/leadership")({
@@ -72,6 +74,7 @@ type PrivacyAudit = {
 
 function LeadershipDashboardPage() {
   const { orgId } = useCurrentOrg();
+  const [openLeader, setOpenLeader] = useState<{ userId: string; name: string } | null>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["evolution", "dashboard", orgId],
@@ -100,6 +103,7 @@ function LeadershipDashboardPage() {
 
   return (
     <div className="space-y-8">
+      <LeaderGrowthSheet orgId={orgId} leader={openLeader} onClose={() => setOpenLeader(null)} />
       <FadeIn>
         <SectionHeader
           eyebrow="Liderança da empresa"
@@ -261,7 +265,12 @@ function LeadershipDashboardPage() {
                 </thead>
                 <tbody>
                   {data.leaders.map((l) => (
-                    <tr key={l.userId} className="border-t border-border">
+                    <tr
+                      key={l.userId}
+                      onClick={() => setOpenLeader({ userId: l.userId, name: l.name })}
+                      title="Ver evolução"
+                      className="cursor-pointer border-t border-border hover:bg-muted/40"
+                    >
                       <td className="px-4 py-3 font-medium">{l.name}</td>
                       <td className="px-4 py-3 text-muted-foreground">{l.areaName ?? "—"}</td>
                       <td className="px-4 py-3 text-right">

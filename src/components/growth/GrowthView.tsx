@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, CheckCircle2, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   CartesianGrid,
@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export type RetestRow = {
@@ -603,5 +604,47 @@ function CareerPlan({
         </DialogContent>
       </Dialog>
     </Card>
+  );
+}
+
+/** Detalhe da evolução de um líder para a empresa (só números e tendências). */
+export function LeaderGrowthSheet({
+  orgId,
+  leader,
+  onClose,
+}: {
+  orgId: string;
+  leader: { userId: string; name: string } | null;
+  onClose: () => void;
+}) {
+  return (
+    <Sheet open={!!leader} onOpenChange={(o) => !o && onClose()}>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-3xl">
+        <SheetHeader>
+          <SheetTitle>Evolução · {leader?.name}</SheetTitle>
+        </SheetHeader>
+        {leader && <LeaderGrowth orgId={orgId} userId={leader.userId} />}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function LeaderGrowth({ orgId, userId }: { orgId: string; userId: string }) {
+  const q = useQuery({
+    queryKey: ["growth", "leader", orgId, userId],
+    queryFn: () => api<Growth>(`/organization/${orgId}/growth/leaders/${userId}`),
+  });
+  if (q.isLoading)
+    return (
+      <div className="flex justify-center py-10">
+        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+      </div>
+    );
+  if (q.error) return <p className="mt-4 text-sm text-destructive">{(q.error as Error).message}</p>;
+  if (!q.data) return null;
+  return (
+    <div className="mt-4">
+      <GrowthView data={q.data} orgId={orgId} intimate={false} />
+    </div>
   );
 }

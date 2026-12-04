@@ -10,7 +10,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { api } from "@/lib/api";
 import { useCurrentOrg } from "@/lib/use-current-org";
-import { GrowthView, RETEST_STATUS, intervalLabel, type Growth, type RetestRow } from "@/components/growth/GrowthView";
+import { LeaderGrowthSheet, RETEST_STATUS, intervalLabel, type RetestRow } from "@/components/growth/GrowthView";
 
 export const Route = createFileRoute("/_authenticated/company/reassessment")({
   ssr: false,
@@ -173,14 +173,7 @@ function ReassessmentPage() {
         </SheetContent>
       </Sheet>
 
-      <Sheet open={!!growth} onOpenChange={(o) => !o && setGrowth(null)}>
-        <SheetContent className="w-full overflow-y-auto sm:max-w-3xl">
-          <SheetHeader>
-            <SheetTitle>Evolução · {growth?.name}</SheetTitle>
-          </SheetHeader>
-          {growth && <LeaderGrowth orgId={orgId} userId={growth.userId} />}
-        </SheetContent>
-      </Sheet>
+      <LeaderGrowthSheet orgId={orgId} leader={growth} onClose={() => setGrowth(null)} />
     </>
   );
 }
@@ -335,26 +328,6 @@ function LeaderPolicy({
           {save.isPending && <Loader2 className="h-4 w-4 animate-spin" />} Salvar
         </Button>
       </div>
-    </div>
-  );
-}
-
-function LeaderGrowth({ orgId, userId }: { orgId: string; userId: string }) {
-  const q = useQuery({
-    queryKey: ["growth", "leader", orgId, userId],
-    queryFn: () => api<Growth>(`/organization/${orgId}/growth/leaders/${userId}`),
-  });
-  if (q.isLoading)
-    return (
-      <div className="flex justify-center py-10">
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-      </div>
-    );
-  if (q.error) return <p className="mt-4 text-sm text-destructive">{(q.error as Error).message}</p>;
-  if (!q.data) return null;
-  return (
-    <div className="mt-4">
-      <GrowthView data={q.data} orgId={orgId} intimate={false} />
     </div>
   );
 }

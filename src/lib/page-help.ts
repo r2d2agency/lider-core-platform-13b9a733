@@ -395,6 +395,16 @@ const HELP: Record<string, PageHelpEntry> = {
       "A IA usa só os números e o que os líderes escrevem nos check-ins — nunca conversas de 1:1 ou feedbacks.",
     ],
   },
+  "/company/evolution": {
+    title: "Evolução dos líderes",
+    what: "Como os líderes estão evoluindo: o Radar Hard · Soft · Heart a cada reavaliação e o score de liderança mês a mês, por empresa, por área e por líder.",
+    steps: [
+      "Veja a tendência da empresa no gráfico de linhas.",
+      "Clique numa área ou num dos contadores (evoluiu, parado, caiu) para filtrar os líderes.",
+      "Clique num líder para ver o detalhe: radar ao longo do tempo, score, metas por ciclo e plano de carreira.",
+    ],
+    tips: ["Evoluiu ou caiu conta a partir de 3 pontos de mudança. Perfil e sabotadores não aparecem para a empresa."],
+  },
   "/company/reassessment": {
     title: "Reavaliação dos líderes",
     what: "De quanto em quanto tempo cada líder refaz as avaliações, e quem está em dia ou atrasado.",

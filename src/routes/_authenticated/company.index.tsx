@@ -38,6 +38,7 @@ import {
   YAxis,
 } from "recharts";
 import { useCurrentOrg } from "@/lib/use-current-org";
+import { EvolutionSummaryPanel } from "@/components/growth/evolution";
 import { api } from "@/lib/api";
 import { MetricCard, SectionHeader } from "@/components/ui/metric-card";
 import { useCompanyProfile } from "@/lib/company-profile";
@@ -418,6 +419,19 @@ function CompanyDashboard() {
           </Panel>
         </div>
       </section>
+
+      {/* Evolução dos líderes */}
+      {orgId && (
+        <section className="space-y-4">
+          <SectionHeader
+            eyebrow="Evolução"
+            title="Evolução dos líderes"
+            description="Radar Hard · Soft · Heart a cada reavaliação e score de liderança mês a mês. Só números, sem perfil."
+            right={<SectionLink to="/company/evolution" label="Ver painel de evolução" />}
+          />
+          <EvolutionSummaryPanel orgId={orgId} />
+        </section>
+      )}
 
       {/* Pessoas e metas */}
       <section className="space-y-4">

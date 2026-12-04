@@ -446,6 +446,18 @@ export function registerGrowthRoutes(router: Router) {
     }
   });
 
+  // Painel da empresa: como os líderes estão evoluindo (só números)
+  router.get("/:orgId/growth/dashboard", async (req, res) => {
+    try {
+      const { orgId } = req.params;
+      const w = await who(req.userId!, orgId);
+      if (!w.exec) return deny(res, "Só o dono ou o RH veem o painel de evolução.");
+      res.json(await buildDashboard(orgId));
+    } catch (err) {
+      badReq(res, err);
+    }
+  });
+
   // Evolução de um líder vista pela empresa (só números e tendências)
   router.get("/:orgId/growth/leaders/:userId", async (req, res) => {
     try {
@@ -459,4 +471,148 @@ export function registerGrowthRoutes(router: Router) {
       badReq(res, err);
     }
   });
+}
+
+// ------------------------------------------------------------
+// Painel de evolução da empresa
+// ------------------------------------------------------------
+type Trend = "up" | "down" | "flat" | "none";
+const STEP = 3; // pontos para contar como evolução ou queda
+
+function trendOf(delta: number | null): Trend {
+  if (delta == null) return "none";
+  if (delta >= STEP) return "up";
+  if (delta <= -STEP) return "down";
+  return "flat";
+}
+
+function hshAvg(summary: unknown): number | null {
+  const o = summary && typeof summary === "object" ? (summary as Record<string, unknown>) : {};
+  const vals = ["hard", "soft", "heart"].map((k) => o[k]).filter((v): v is number => typeof v === "number");
+  return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
+}
+
+const avg = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
+const monthKey = (d: Date) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+const monthLabel = (k: string) => `${k.slice(5)}/${k.slice(2, 4)}`;
+
+async function buildDashboard(orgId: string) {
+  const leaders = await leadersOf(orgId);
+  const ids = leaders.map((l) => l.userId);
+  // garante que o histórico já tenha o resultado atual de cada líder
+  await Promise.all(ids.map((id) => recordAssessmentHistory(orgId, id).catch(() => undefined)));
+
+  const since = new Date();
+  since.setUTCMonth(since.getUTCMonth() - 12, 1);
+  const [records, snaps] = await Promise.all([
+    prisma.leaderAssessmentRecord.findMany({
+      where: { organizationId: orgId, userId: { in: ids }, instrument: "radar_hsh" },
+      orderBy: { takenAt: "asc" },
+      select: { userId: true, takenAt: true, summary: true },
+    }),
+    prisma.leadershipScoreSnapshot.findMany({
+      where: { organizationId: orgId, userId: { in: ids } },
+      orderBy: [{ periodYear: "asc" }, { periodMonth: "asc" }],
+      select: { userId: true, periodYear: true, periodMonth: true, score: true, ritualsScore: true, delegScore: true, indicatorsScore: true },
+    }),
+  ]);
+
+  // ---- por líder
+  const rows = leaders.map((l) => {
+    const radar = records.filter((r) => r.userId === l.userId).map((r) => ({ at: r.takenAt, v: hshAvg(r.summary) })).filter((r) => r.v != null) as Array<{ at: Date; v: number }>;
+    const sc = snaps.filter((s) => s.userId === l.userId);
+    const radarLast = radar.at(-1)?.v ?? null;
+    const radarPrev = radar.at(-2)?.v ?? null;
+    const radarFirst = radar[0]?.v ?? null;
+    const scoreLast = sc.at(-1)?.score ?? null;
+    const scorePrev = sc.at(-2)?.score ?? null;
+    const radarDelta = radarLast != null && radarPrev != null ? radarLast - radarPrev : null;
+    const scoreDelta = scoreLast != null && scorePrev != null ? scoreLast - scorePrev : null;
+    // tendência geral: soma o que mudou no radar e no score
+    const parts = [radarDelta, scoreDelta].filter((x): x is number => x != null);
+    const combined = parts.length ? Math.round(parts.reduce((a, b) => a + b, 0) / parts.length) : null;
+    return {
+      userId: l.userId,
+      name: l.name,
+      area: l.area,
+      radar: radarLast,
+      radarDelta,
+      radarSinceFirst: radarLast != null && radarFirst != null && radar.length > 1 ? radarLast - radarFirst : null,
+      radarCount: radar.length,
+      lastRadarAt: radar.at(-1)?.at.toISOString() ?? null,
+      score: scoreLast,
+      scoreDelta,
+      trend: trendOf(combined),
+      change: combined,
+      spark: sc.slice(-6).map((s) => s.score),
+    };
+  });
+
+  // ---- tendência da empresa, mês a mês
+  const months = new Map<string, { score: number[]; rituals: number[]; deleg: number[]; ind: number[]; radar: number[] }>();
+  const bucket = (k: string) => {
+    let b = months.get(k);
+    if (!b) months.set(k, (b = { score: [], rituals: [], deleg: [], ind: [], radar: [] }));
+    return b;
+  };
+  for (const s of snaps) {
+    const k = `${s.periodYear}-${String(s.periodMonth).padStart(2, "0")}`;
+    const b = bucket(k);
+    b.score.push(s.score);
+    b.rituals.push(s.ritualsScore);
+    b.deleg.push(s.delegScore);
+    b.ind.push(s.indicatorsScore);
+  }
+  for (const r of records) {
+    const v = hshAvg(r.summary);
+    if (v != null) bucket(monthKey(r.takenAt)).radar.push(v);
+  }
+  const sinceKey = monthKey(since);
+  const trend = [...months.entries()]
+    .filter(([k]) => k >= sinceKey)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, b]) => ({
+      month: monthLabel(k),
+      score: avg(b.score),
+      rituals: avg(b.rituals),
+      delegations: avg(b.deleg),
+      indicators: avg(b.ind),
+      radar: avg(b.radar),
+    }));
+
+  // ---- por área
+  const areas = new Map<string, typeof rows>();
+  for (const r of rows) {
+    const k = r.area ?? "Sem área";
+    areas.set(k, [...(areas.get(k) ?? []), r]);
+  }
+  const byArea = [...areas.entries()]
+    .map(([area, rs]) => ({
+      area,
+      leaders: rs.length,
+      score: avg(rs.map((r) => r.score).filter((x): x is number => x != null)),
+      radar: avg(rs.map((r) => r.radar).filter((x): x is number => x != null)),
+      change: avg(rs.map((r) => r.change).filter((x): x is number => x != null)),
+      up: rs.filter((r) => r.trend === "up").length,
+      down: rs.filter((r) => r.trend === "down").length,
+      flat: rs.filter((r) => r.trend === "flat").length,
+      none: rs.filter((r) => r.trend === "none").length,
+    }))
+    .sort((a, b) => a.area.localeCompare(b.area, "pt-BR"));
+
+  return {
+    summary: {
+      leaders: rows.length,
+      up: rows.filter((r) => r.trend === "up").length,
+      down: rows.filter((r) => r.trend === "down").length,
+      flat: rows.filter((r) => r.trend === "flat").length,
+      none: rows.filter((r) => r.trend === "none").length,
+      score: avg(rows.map((r) => r.score).filter((x): x is number => x != null)),
+      radar: avg(rows.map((r) => r.radar).filter((x): x is number => x != null)),
+      threshold: STEP,
+    },
+    trend,
+    byArea,
+    leaders: rows,
+  };
 }
