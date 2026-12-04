@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { RITUAL_STATUS, cadenceText, type ComplianceItem } from "@/lib/ritual-policies";
 import { useCurrentOrg } from "@/lib/use-current-org";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -162,7 +163,7 @@ function RitualsPage() {
 
   const create = useMutation({
     mutationFn: (body: Record<string, unknown>) => api(`/organization/${orgId}/rituals`, { method: "POST", body }),
-    onSuccess: () => { toast.success("Ritual criado."); qc.invalidateQueries({ queryKey: ["org", "rituals", orgId] }); setCreating(false); },
+    onSuccess: () => { toast.success("Ritual criado."); qc.invalidateQueries({ queryKey: ["org", "rituals", orgId] }); qc.invalidateQueries({ queryKey: ["ritual-policies", "mine", orgId] }); setCreating(false); },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -170,6 +171,16 @@ function RitualsPage() {
 
   return (
     <div className="space-y-4">
+      <CompanyRequired orgId={orgId} creating={create.isPending} onCreate={(item) =>
+        create.mutate({
+          name: item.name,
+          type: item.type,
+          cadence: item.cadence,
+          durationMin: item.durationMin,
+          objective: item.objective,
+          scope: "team",
+        })
+      } />
       {list.data?.length === 0 && (
         <section className="rounded-3xl border border-border bg-card p-6">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
@@ -455,5 +466,58 @@ function RitualDetail({ id, orgId }: { id: string; orgId: string }) {
         </ul>
       </div>
     </>
+  );
+}
+
+/** Rituais que a empresa pede do líder, com o cumprimento das últimas 4 semanas. */
+function CompanyRequired({
+  orgId,
+  creating,
+  onCreate,
+}: {
+  orgId: string;
+  creating: boolean;
+  onCreate: (item: ComplianceItem) => void;
+}) {
+  const q = useQuery({
+    queryKey: ["ritual-policies", "mine", orgId],
+    queryFn: () => api<{ items: ComplianceItem[]; pct: number | null }>(`/organization/${orgId}/ritual-policies/mine`),
+  });
+  const items = q.data?.items ?? [];
+  if (items.length === 0) return null;
+  return (
+    <section className="rounded-3xl border border-border bg-card p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Pedidos pela empresa</div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Rituais que a empresa espera de você. Conta o que foi realizado nas últimas 4 semanas.
+          </p>
+        </div>
+        {q.data?.pct != null && <div className="font-display text-2xl font-semibold">{q.data.pct}%</div>}
+      </div>
+      <ul className="mt-3 grid gap-2 md:grid-cols-2">
+        {items.map((i) => (
+          <li key={i.policyId} className="flex items-center justify-between gap-3 rounded-2xl border border-border p-3">
+            <div className="min-w-0">
+              <div className="truncate text-sm font-medium">{i.name}</div>
+              <div className="text-xs text-muted-foreground">
+                {cadenceText(i.cadence, i.perMember)}
+                {i.status !== "missing" && i.status !== "no_team" ? ` · ${i.done} de ${i.expected} realizados` : ""}
+              </div>
+            </div>
+            {i.status === "missing" && i.type !== "one_on_one" && i.type !== "feedback" ? (
+              <Button size="sm" disabled={creating} onClick={() => onCreate(i)}>
+                <Plus className="h-3.5 w-3.5" /> Criar
+              </Button>
+            ) : (
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${RITUAL_STATUS[i.status].cls}`}>
+                {RITUAL_STATUS[i.status].label}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

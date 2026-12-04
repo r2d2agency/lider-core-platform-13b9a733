@@ -3354,3 +3354,26 @@ model CareerPlanItem {
   @@index([organizationId, userId])
   @@map("career_plan_items")
 }
+
+/// Ritual que a empresa exige dos líderes (todos ou de uma área).
+model RitualPolicy {
+  id             String     @id @default(uuid()) @db.Uuid
+  organizationId String     @map("organization_id") @db.Uuid
+  name           String
+  type           RitualType
+  /// diária | semanal | quinzenal | mensal | trimestral
+  cadence        String
+  /// 1:1: a frequência vale para cada liderado direto
+  perMember      Boolean    @default(false) @map("per_member")
+  /// nulo = todos os líderes
+  areaId         String?    @map("area_id") @db.Uuid
+  durationMin    Int        @default(30) @map("duration_min")
+  objective      String?
+  active         Boolean    @default(true)
+  createdBy      String?    @map("created_by") @db.Uuid
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
+
+  @@index([organizationId])
+  @@map("ritual_policies")
+}

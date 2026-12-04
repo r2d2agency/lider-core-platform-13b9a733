@@ -340,8 +340,9 @@ function CompanyDashboard() {
           eyebrow="Ritmo de liderança"
           title="Rituais dos líderes"
           description="Contagem de 1:1s, feedbacks e PDIs feitos no app. A empresa vê só os números — o conteúdo é privado."
-          right={<SectionLink to="/company/leadership" label="Indicadores de liderança" />}
+          right={<SectionLink to="/company/rituals" label="Ver ritmos" />}
         />
+        {orgId && <RitualComplianceStrip orgId={orgId} />}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <MetricCard
             eyebrow="1:1s em 30 dias"
@@ -707,6 +708,53 @@ function statusLabel(status?: string) {
   if (status === "suspended") return "Suspensa";
   if (status === "canceled") return "Cancelada";
   return status ?? "—";
+}
+
+/** Cumprimento dos rituais exigidos pela empresa (últimas 4 semanas). */
+function RitualComplianceStrip({ orgId }: { orgId: string }) {
+  const q = useQuery({
+    queryKey: ["ritual-policies", "compliance", orgId, 4],
+    queryFn: () =>
+      api<{ summary: { policies: number; pct: number | null; onTrack: number; behind: number; missingRituals: number; done: number; missed: number } }>(
+        `/organization/${orgId}/ritual-policies/compliance?weeks=4`,
+      ),
+    staleTime: 5 * 60_000,
+  });
+  const s = q.data?.summary;
+  if (!s) return null;
+  if (s.policies === 0) {
+    return (
+      <Link
+        to="/company/rituals"
+        className="flex items-center justify-between gap-3 rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground hover:bg-muted/40"
+      >
+        <span>Defina os rituais que todo líder precisa manter (semanal, 1:1, indicadores) e acompanhe quem cumpre.</span>
+        <ArrowRight className="h-4 w-4 shrink-0" />
+      </Link>
+    );
+  }
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <MetricCard
+        eyebrow="Cumprimento dos rituais"
+        value={s.pct ?? 0}
+        suffix="%"
+        tone={s.pct == null ? undefined : s.pct >= 80 ? "good" : "warn"}
+        icon={<CalendarCheck className="h-4 w-4" />}
+        hint={`${s.policies} ritual(is) exigido(s) · 4 semanas`}
+      />
+      <MetricCard eyebrow="Encontros realizados" value={s.done} icon={<CheckCircle2 className="h-4 w-4" />} hint={`${s.missed} perdidos ou cancelados`} delay={0.05} />
+      <MetricCard eyebrow="Líderes em dia" value={s.onTrack} suffix={`de ${s.onTrack + s.behind}`} icon={<Users className="h-4 w-4" />} hint="80% ou mais do previsto" delay={0.1} />
+      <MetricCard
+        eyebrow="Rituais não criados"
+        value={s.missingRituals}
+        tone={s.missingRituals > 0 ? "warn" : "good"}
+        icon={<AlertTriangle className="h-4 w-4" />}
+        hint="Líderes que ainda não montaram o ritual"
+        delay={0.15}
+      />
+    </div>
+  );
 }
 
 function SectionLink({ to, label }: { to: string; label: string }) {

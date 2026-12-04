@@ -8,6 +8,7 @@ import { notifyInApp } from "../lib/notifications.js";
 import { assertOrgAccess } from "../lib/org-access.js";
 import { parseCsv } from "../lib/csv.js";
 import { registerDocumentRoutes } from "./documents.js";
+import { registerRitualPolicyRoutes } from "./ritual-policies.js";
 import bcrypt from "bcryptjs";
 import { completeChat, extractDocumentText } from "../lib/ai-gateway.js";
 
@@ -1316,6 +1317,7 @@ organizationRouter.delete("/:orgId/decisions/:id", async (req, res) => {
 // ============================================================
 // Rotas da base documental (espaços, pastas, upload, cotas): ./documents.ts
 registerDocumentRoutes(organizationRouter);
+registerRitualPolicyRoutes(organizationRouter);
 
 // ============================================================
 // 9. AGENDA — visão agregada (rituais planejados + delegações + decisões)
