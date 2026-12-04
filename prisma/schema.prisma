@@ -3302,3 +3302,55 @@ model DocStorageSetting {
 
   @@map("doc_storage_settings")
 }
+
+/// Prazo que a empresa define para o líder refazer cada avaliação.
+/// userId nulo vale para todos os líderes; com userId é exceção daquele líder.
+model ReassessmentPolicy {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String?  @map("user_id") @db.Uuid
+  /// radar_hsh | disc | herrmann | autogestao
+  instrument     String
+  intervalDays   Int      @map("interval_days")
+  updatedBy      String?  @map("updated_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@index([organizationId])
+  @@map("reassessment_policies")
+}
+
+/// Histórico: cada vez que o líder faz (ou refaz) uma avaliação fica um registro.
+model LeaderAssessmentRecord {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  instrument     String
+  takenAt        DateTime @map("taken_at")
+  /// Resultado resumido (notas, perfil). Respostas brutas não ficam aqui.
+  summary        Json?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([organizationId, userId, instrument])
+  @@map("leader_assessment_records")
+}
+
+/// Plano de carreira do líder: objetivos com prazo.
+model CareerPlanItem {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  title          String
+  description    String?
+  targetRole     String?   @map("target_role")
+  dueAt          DateTime? @map("due_at")
+  /// planned | in_progress | done | dropped
+  status         String    @default("planned")
+  pdiId          String?   @map("pdi_id") @db.Uuid
+  createdBy      String?   @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@index([organizationId, userId])
+  @@map("career_plan_items")
+}

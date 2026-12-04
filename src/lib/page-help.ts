@@ -133,6 +133,16 @@ const HELP: Record<string, PageHelpEntry> = {
     what: "Seu índice de liderança e o da equipe ao longo do tempo: rituais, delegações, indicadores e desenvolvimento.",
     steps: ["Veja como você está em cada dimensão.", "Clique nas barras para entender o que puxou o índice.", "Escolha a dimensão mais fraca para trabalhar no próximo mês."],
   },
+  "/app/growth": {
+    title: "Minha evolução",
+    what: "O histórico das suas avaliações e da sua liderança: cada vez que você refaz, o resultado fica guardado para comparar.",
+    steps: [
+      "Veja em Prazos das avaliações o que a empresa pede para refazer e até quando.",
+      "Compare o Radar Hard · Soft · Heart, o perfil e os sabotadores de uma vez para outra.",
+      "Monte o plano de carreira com objetivos e prazos, ligados ao seu PDI.",
+    ],
+    tips: ["A empresa vê só datas e números. Perfil, sabotadores e respostas são só seus."],
+  },
   "/app/indicators": {
     title: "Indicadores",
     what: "Os números que você acompanha (vendas, prazos, qualidade, pessoas), com meta e histórico mês a mês.",
@@ -384,6 +394,16 @@ const HELP: Record<string, PageHelpEntry> = {
       "O farol compara o progresso com o tempo que já passou: 50% do alvo com 50% do prazo está no ritmo.",
       "A IA usa só os números e o que os líderes escrevem nos check-ins — nunca conversas de 1:1 ou feedbacks.",
     ],
+  },
+  "/company/reassessment": {
+    title: "Reavaliação dos líderes",
+    what: "De quanto em quanto tempo cada líder refaz as avaliações, e quem está em dia ou atrasado.",
+    steps: [
+      "Em Prazos da empresa, escolha o intervalo de cada avaliação para todos os líderes.",
+      "Se um líder precisa de outro ritmo, abra o prazo próprio dele na lista.",
+      "Em Ver evolução, acompanhe a tendência do líder no C.O.R.E., nos resultados e no plano de carreira.",
+    ],
+    tips: ["O líder recebe aviso no app 7 dias antes de vencer. Perfil e sabotadores não aparecem para a empresa."],
   },
   "/company/documents": {
     title: "Base documental",

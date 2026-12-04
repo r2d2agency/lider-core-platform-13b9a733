@@ -101,6 +101,8 @@ function HomeBriefing() {
 
       <AttentionCard />
 
+      <ReassessmentDueCard />
+
       {data?.initialJourney && (
         <Link
           to="/app/journey"
@@ -177,6 +179,59 @@ function HomeBriefing() {
 
 function collectModules(features: FeaturesResponse | undefined): Set<string> {
   return collectModulesImpl(features);
+}
+
+type DueRetest = {
+  instrument: string;
+  label: string;
+  status: "current" | "warning" | "overdue" | "never";
+  dueAt: string | null;
+};
+
+/** Avaliações que a empresa pede para refazer e que vencem logo ou venceram. */
+function ReassessmentDueCard() {
+  const { orgId } = useCurrentOrg();
+  const q = useQuery({
+    queryKey: ["growth", "due", orgId],
+    queryFn: () => api<{ retests: DueRetest[] }>(`/organization/${orgId}/growth/due`),
+    enabled: !!orgId,
+    staleTime: 10 * 60_000,
+  });
+  const now = Date.now();
+  const due = (q.data?.retests ?? []).filter(
+    (r) => r.dueAt && (r.status === "overdue" || new Date(r.dueAt).getTime() - now <= 14 * 86400000),
+  );
+  if (due.length === 0) return null;
+  const late = due.filter((r) => r.status === "overdue");
+  return (
+    <Link
+      to="/app/growth"
+      className="group flex items-center justify-between gap-4 rounded-2xl border p-5 shadow-sm transition hover:bg-muted/40"
+      style={{ borderColor: "var(--pilar-e)" }}
+    >
+      <div>
+        <div className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: "var(--pilar-e)" }}>
+          Reavaliação
+        </div>
+        <div className="mt-1 font-medium">
+          {late.length > 0
+            ? `${late.length} avaliação(ões) com prazo vencido`
+            : `${due.length} avaliação(ões) vencem em breve`}
+        </div>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {due
+            .map((r) => {
+              const days = Math.ceil((new Date(r.dueAt!).getTime() - now) / 86400000);
+              return days < 0 ? `${r.label} (venceu)` : `${r.label} (vence em ${days} dia${days === 1 ? "" : "s"})`;
+            })
+            .join(" · ")}
+        </p>
+      </div>
+      <span className="shrink-0 text-sm font-medium" style={{ color: "var(--pilar-e)" }}>
+        Ver →
+      </span>
+    </Link>
+  );
 }
 
 function AttentionCard() {

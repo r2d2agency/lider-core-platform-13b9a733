@@ -59,6 +59,7 @@ import { Route as AuthenticatedAppConscienciaRouteImport } from './routes/_authe
 import { Route as AuthenticatedAppCycleClosureRouteImport } from './routes/_authenticated/app.cycle-closure'
 import { Route as AuthenticatedAppEvolutionRouteImport } from './routes/_authenticated/app.evolution'
 import { Route as AuthenticatedAppFeedbacksRouteImport } from './routes/_authenticated/app.feedbacks'
+import { Route as AuthenticatedAppGrowthRouteImport } from './routes/_authenticated/app.growth'
 import { Route as AuthenticatedAppHelpRouteImport } from './routes/_authenticated/app.help'
 import { Route as AuthenticatedAppIndicatorsRouteImport } from './routes/_authenticated/app.indicators'
 import { Route as AuthenticatedAppJourneyRouteImport } from './routes/_authenticated/app.journey'
@@ -89,6 +90,7 @@ import { Route as AuthenticatedCompanyLeadershipRouteImport } from './routes/_au
 import { Route as AuthenticatedCompanyMembersRouteImport } from './routes/_authenticated/company.members'
 import { Route as AuthenticatedCompanyNr1RouteImport } from './routes/_authenticated/company.nr1'
 import { Route as AuthenticatedCompanyOrgChartRouteImport } from './routes/_authenticated/company.org-chart'
+import { Route as AuthenticatedCompanyReassessmentRouteImport } from './routes/_authenticated/company.reassessment'
 import { Route as AuthenticatedCompanyResultsRouteImport } from './routes/_authenticated/company.results'
 import { Route as AuthenticatedCompanyRitualsRouteImport } from './routes/_authenticated/company.rituals'
 import { Route as AuthenticatedCompanySettingsRouteImport } from './routes/_authenticated/company.settings'
@@ -408,6 +410,11 @@ const AuthenticatedAppFeedbacksRoute =
     path: '/feedbacks',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppGrowthRoute = AuthenticatedAppGrowthRouteImport.update({
+  id: '/growth',
+  path: '/growth',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const AuthenticatedAppHelpRoute = AuthenticatedAppHelpRouteImport.update({
   id: '/help',
   path: '/help',
@@ -575,6 +582,12 @@ const AuthenticatedCompanyOrgChartRoute =
   AuthenticatedCompanyOrgChartRouteImport.update({
     id: '/org-chart',
     path: '/org-chart',
+    getParentRoute: () => AuthenticatedCompanyRoute,
+  } as any)
+const AuthenticatedCompanyReassessmentRoute =
+  AuthenticatedCompanyReassessmentRouteImport.update({
+    id: '/reassessment',
+    path: '/reassessment',
     getParentRoute: () => AuthenticatedCompanyRoute,
   } as any)
 const AuthenticatedCompanyResultsRoute =
@@ -884,6 +897,7 @@ export interface FileRoutesByFullPath {
   '/app/cycle-closure': typeof AuthenticatedAppCycleClosureRoute
   '/app/evolution': typeof AuthenticatedAppEvolutionRoute
   '/app/feedbacks': typeof AuthenticatedAppFeedbacksRoute
+  '/app/growth': typeof AuthenticatedAppGrowthRoute
   '/app/help': typeof AuthenticatedAppHelpRoute
   '/app/indicators': typeof AuthenticatedAppIndicatorsRoute
   '/app/journey': typeof AuthenticatedAppJourneyRoute
@@ -913,6 +927,7 @@ export interface FileRoutesByFullPath {
   '/company/members': typeof AuthenticatedCompanyMembersRoute
   '/company/nr1': typeof AuthenticatedCompanyNr1Route
   '/company/org-chart': typeof AuthenticatedCompanyOrgChartRoute
+  '/company/reassessment': typeof AuthenticatedCompanyReassessmentRoute
   '/company/results': typeof AuthenticatedCompanyResultsRoute
   '/company/rituals': typeof AuthenticatedCompanyRitualsRoute
   '/company/settings': typeof AuthenticatedCompanySettingsRoute
@@ -1003,6 +1018,7 @@ export interface FileRoutesByTo {
   '/app/cycle-closure': typeof AuthenticatedAppCycleClosureRoute
   '/app/evolution': typeof AuthenticatedAppEvolutionRoute
   '/app/feedbacks': typeof AuthenticatedAppFeedbacksRoute
+  '/app/growth': typeof AuthenticatedAppGrowthRoute
   '/app/help': typeof AuthenticatedAppHelpRoute
   '/app/indicators': typeof AuthenticatedAppIndicatorsRoute
   '/app/journey': typeof AuthenticatedAppJourneyRoute
@@ -1030,6 +1046,7 @@ export interface FileRoutesByTo {
   '/company/members': typeof AuthenticatedCompanyMembersRoute
   '/company/nr1': typeof AuthenticatedCompanyNr1Route
   '/company/org-chart': typeof AuthenticatedCompanyOrgChartRoute
+  '/company/reassessment': typeof AuthenticatedCompanyReassessmentRoute
   '/company/results': typeof AuthenticatedCompanyResultsRoute
   '/company/rituals': typeof AuthenticatedCompanyRitualsRoute
   '/company/settings': typeof AuthenticatedCompanySettingsRoute
@@ -1125,6 +1142,7 @@ export interface FileRoutesById {
   '/_authenticated/app/cycle-closure': typeof AuthenticatedAppCycleClosureRoute
   '/_authenticated/app/evolution': typeof AuthenticatedAppEvolutionRoute
   '/_authenticated/app/feedbacks': typeof AuthenticatedAppFeedbacksRoute
+  '/_authenticated/app/growth': typeof AuthenticatedAppGrowthRoute
   '/_authenticated/app/help': typeof AuthenticatedAppHelpRoute
   '/_authenticated/app/indicators': typeof AuthenticatedAppIndicatorsRoute
   '/_authenticated/app/journey': typeof AuthenticatedAppJourneyRoute
@@ -1154,6 +1172,7 @@ export interface FileRoutesById {
   '/_authenticated/company/members': typeof AuthenticatedCompanyMembersRoute
   '/_authenticated/company/nr1': typeof AuthenticatedCompanyNr1Route
   '/_authenticated/company/org-chart': typeof AuthenticatedCompanyOrgChartRoute
+  '/_authenticated/company/reassessment': typeof AuthenticatedCompanyReassessmentRoute
   '/_authenticated/company/results': typeof AuthenticatedCompanyResultsRoute
   '/_authenticated/company/rituals': typeof AuthenticatedCompanyRitualsRoute
   '/_authenticated/company/settings': typeof AuthenticatedCompanySettingsRoute
@@ -1251,6 +1270,7 @@ export interface FileRouteTypes {
     | '/app/cycle-closure'
     | '/app/evolution'
     | '/app/feedbacks'
+    | '/app/growth'
     | '/app/help'
     | '/app/indicators'
     | '/app/journey'
@@ -1280,6 +1300,7 @@ export interface FileRouteTypes {
     | '/company/members'
     | '/company/nr1'
     | '/company/org-chart'
+    | '/company/reassessment'
     | '/company/results'
     | '/company/rituals'
     | '/company/settings'
@@ -1370,6 +1391,7 @@ export interface FileRouteTypes {
     | '/app/cycle-closure'
     | '/app/evolution'
     | '/app/feedbacks'
+    | '/app/growth'
     | '/app/help'
     | '/app/indicators'
     | '/app/journey'
@@ -1397,6 +1419,7 @@ export interface FileRouteTypes {
     | '/company/members'
     | '/company/nr1'
     | '/company/org-chart'
+    | '/company/reassessment'
     | '/company/results'
     | '/company/rituals'
     | '/company/settings'
@@ -1491,6 +1514,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/cycle-closure'
     | '/_authenticated/app/evolution'
     | '/_authenticated/app/feedbacks'
+    | '/_authenticated/app/growth'
     | '/_authenticated/app/help'
     | '/_authenticated/app/indicators'
     | '/_authenticated/app/journey'
@@ -1520,6 +1544,7 @@ export interface FileRouteTypes {
     | '/_authenticated/company/members'
     | '/_authenticated/company/nr1'
     | '/_authenticated/company/org-chart'
+    | '/_authenticated/company/reassessment'
     | '/_authenticated/company/results'
     | '/_authenticated/company/rituals'
     | '/_authenticated/company/settings'
@@ -1931,6 +1956,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppFeedbacksRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/growth': {
+      id: '/_authenticated/app/growth'
+      path: '/growth'
+      fullPath: '/app/growth'
+      preLoaderRoute: typeof AuthenticatedAppGrowthRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/help': {
       id: '/_authenticated/app/help'
       path: '/help'
@@ -2139,6 +2171,13 @@ declare module '@tanstack/react-router' {
       path: '/org-chart'
       fullPath: '/company/org-chart'
       preLoaderRoute: typeof AuthenticatedCompanyOrgChartRouteImport
+      parentRoute: typeof AuthenticatedCompanyRoute
+    }
+    '/_authenticated/company/reassessment': {
+      id: '/_authenticated/company/reassessment'
+      path: '/reassessment'
+      fullPath: '/company/reassessment'
+      preLoaderRoute: typeof AuthenticatedCompanyReassessmentRouteImport
       parentRoute: typeof AuthenticatedCompanyRoute
     }
     '/_authenticated/company/results': {
@@ -2675,6 +2714,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppCycleClosureRoute: typeof AuthenticatedAppCycleClosureRoute
   AuthenticatedAppEvolutionRoute: typeof AuthenticatedAppEvolutionRoute
   AuthenticatedAppFeedbacksRoute: typeof AuthenticatedAppFeedbacksRoute
+  AuthenticatedAppGrowthRoute: typeof AuthenticatedAppGrowthRoute
   AuthenticatedAppHelpRoute: typeof AuthenticatedAppHelpRoute
   AuthenticatedAppIndicatorsRoute: typeof AuthenticatedAppIndicatorsRoute
   AuthenticatedAppJourneyRoute: typeof AuthenticatedAppJourneyRoute
@@ -2709,6 +2749,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppCycleClosureRoute: AuthenticatedAppCycleClosureRoute,
   AuthenticatedAppEvolutionRoute: AuthenticatedAppEvolutionRoute,
   AuthenticatedAppFeedbacksRoute: AuthenticatedAppFeedbacksRoute,
+  AuthenticatedAppGrowthRoute: AuthenticatedAppGrowthRoute,
   AuthenticatedAppHelpRoute: AuthenticatedAppHelpRoute,
   AuthenticatedAppIndicatorsRoute: AuthenticatedAppIndicatorsRoute,
   AuthenticatedAppJourneyRoute: AuthenticatedAppJourneyRoute,
@@ -2751,6 +2792,7 @@ interface AuthenticatedCompanyRouteChildren {
   AuthenticatedCompanyMembersRoute: typeof AuthenticatedCompanyMembersRoute
   AuthenticatedCompanyNr1Route: typeof AuthenticatedCompanyNr1Route
   AuthenticatedCompanyOrgChartRoute: typeof AuthenticatedCompanyOrgChartRoute
+  AuthenticatedCompanyReassessmentRoute: typeof AuthenticatedCompanyReassessmentRoute
   AuthenticatedCompanyResultsRoute: typeof AuthenticatedCompanyResultsRoute
   AuthenticatedCompanyRitualsRoute: typeof AuthenticatedCompanyRitualsRoute
   AuthenticatedCompanySettingsRoute: typeof AuthenticatedCompanySettingsRoute
@@ -2770,6 +2812,7 @@ const AuthenticatedCompanyRouteChildren: AuthenticatedCompanyRouteChildren = {
   AuthenticatedCompanyMembersRoute: AuthenticatedCompanyMembersRoute,
   AuthenticatedCompanyNr1Route: AuthenticatedCompanyNr1Route,
   AuthenticatedCompanyOrgChartRoute: AuthenticatedCompanyOrgChartRoute,
+  AuthenticatedCompanyReassessmentRoute: AuthenticatedCompanyReassessmentRoute,
   AuthenticatedCompanyResultsRoute: AuthenticatedCompanyResultsRoute,
   AuthenticatedCompanyRitualsRoute: AuthenticatedCompanyRitualsRoute,
   AuthenticatedCompanySettingsRoute: AuthenticatedCompanySettingsRoute,

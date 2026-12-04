@@ -6,7 +6,9 @@ import { completeChat, extractDocumentText } from "../lib/ai-gateway.js";
 import { heuristicTrack, type TrackStep } from "../lib/subordinate-track.js";
 import { neoContextMessage } from "../lib/neo-context.js";
 import { DISC_FACTORS, type DiscFactor } from "../lib/disc.js";
-import { evaluateRetests, canValidateGoals, retestMessage, parseTakenAt } from "../lib/retest.js";
+import { canValidateGoals, retestMessage, parseTakenAt } from "../lib/retest.js";
+import { recordAssessmentHistory, retestsFor } from "../lib/reassessment.js";
+import { registerGrowthRoutes } from "./growth.js";
 
 /**
  * MÓDULO C — Consciência.
@@ -87,6 +89,10 @@ conscienciaRouter.get("/:orgId/consciencia/me", asyncRoute(async (req, res) => {
   const orgId = req.params.orgId;
   const subjectUserId = typeof req.query.subjectUserId === "string" ? req.query.subjectUserId : userId;
   if (!userId) return res.status(401).json({ error: "Unauthorized" });
+  // O perfil é íntimo: só a própria pessoa (ou super admin) lê.
+  if (subjectUserId !== userId && !(await isSuper(userId))) {
+    return res.status(403).json({ error: "Este perfil é só da própria pessoa." });
+  }
 
   const includePersonalPdi = subjectUserId === userId;
   const [profile, commitments, signals, personalPdis] = await Promise.all([
@@ -166,7 +172,7 @@ conscienciaRouter.get("/:orgId/consciencia/me", asyncRoute(async (req, res) => {
   const stale = profile?.assessmentAt
     ? Date.now() - profile.assessmentAt.getTime() > 90 * 86400000
     : profile != null;
-  const retestStatuses = evaluateRetests(profile?.assessmentTakenAt, profile?.assessmentAt ?? null);
+  const retestStatuses = await retestsFor(orgId, subjectUserId!, profile ? { assessmentTakenAt: profile.assessmentTakenAt, assessmentAt: profile.assessmentAt } : null);
 
   const shapedProfile = profile
     ? {
@@ -376,6 +382,9 @@ conscienciaRouter.put("/:orgId/consciencia/me", async (req, res) => {
         ...v2Fields,
       },
     });
+
+    // Guarda no histórico cada avaliação feita (para a evolução)
+    await recordAssessmentHistory(orgId, userId).catch((e) => console.error("[assessment-history]", e));
 
     // Recomputa sinais cruzados assim que o perfil muda
     await computeCrossSignals(orgId, userId).catch((e) => console.error("[cross-signals]", e));
@@ -972,7 +981,7 @@ conscienciaRouter.post("/:orgId/consciencia/pdi/auto-generate", async (req, res)
     if (!profile) {
       return res.status(400).json({ error: "Preencha o assessment antes de gerar o PDI." });
     }
-    const statuses = evaluateRetests(profile.assessmentTakenAt, profile.assessmentAt);
+    const statuses = await retestsFor(orgId, userId, profile);
     if (!canValidateGoals(statuses)) {
       return res.status(409).json({ error: retestMessage(statuses), retests: statuses });
     }
@@ -1049,7 +1058,7 @@ conscienciaRouter.post("/:orgId/consciencia/pdi/save", async (req, res) => {
       where: { organizationId_userId: { organizationId: orgId, userId } },
       select: { assessmentTakenAt: true, assessmentAt: true },
     });
-    const statuses = evaluateRetests(profile?.assessmentTakenAt, profile?.assessmentAt ?? null);
+    const statuses = await retestsFor(orgId, userId, profile);
     if (!canValidateGoals(statuses)) {
       return res.status(409).json({ error: retestMessage(statuses), retests: statuses });
     }
@@ -1665,3 +1674,6 @@ Exatamente 4 semanas.`,
 
   res.json(saved);
 }));
+
+// Evolução do líder e reavaliação periódica definida pela empresa
+registerGrowthRoutes(conscienciaRouter);

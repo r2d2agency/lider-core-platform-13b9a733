@@ -58,6 +58,7 @@ export interface RetestStatus {
   takenAt: string | null;
   dueAt: string | null;
   overdueDays: number;
+  intervalDays: number;
   blocking: boolean;
   route: string;
   status: "current" | "warning" | "overdue" | "never";
@@ -67,28 +68,31 @@ export function evaluateRetests(
   takenAt: unknown,
   fallbackAt: Date | null,
   now: Date = new Date(),
+  intervals: Partial<Record<Instrument, number>> = {},
 ): RetestStatus[] {
   const parsed = parseTakenAt(takenAt);
   return Object.entries(RETEST_RULES).map(([key, rule]) => {
     const instrument = key as Instrument;
+    const maxAgeDays = intervals[instrument] ?? rule.maxAgeDays;
     const raw = parsed[instrument] ?? (instrument === "radar_hsh" && fallbackAt ? fallbackAt.toISOString() : null);
     const date = raw ? new Date(raw) : null;
     const ageDays = date ? Math.floor((now.getTime() - date.getTime()) / 86400000) : Infinity;
-    const dueAt = date ? new Date(date.getTime() + rule.maxAgeDays * 86400000).toISOString() : null;
+    const dueAt = date ? new Date(date.getTime() + maxAgeDays * 86400000).toISOString() : null;
     const status: RetestStatus["status"] =
       !date || Number.isNaN(date.getTime())
         ? "never"
-        : ageDays > rule.maxAgeDays
+        : ageDays > maxAgeDays
           ? "overdue"
-          : ageDays > rule.maxAgeDays * 0.75
+          : ageDays > maxAgeDays * 0.75
             ? "warning"
             : "current";
     return {
       instrument,
       label: rule.label,
+      intervalDays: maxAgeDays,
       takenAt: date && !Number.isNaN(date.getTime()) ? date.toISOString() : null,
       dueAt,
-      overdueDays: Number.isFinite(ageDays) ? Math.max(0, ageDays - rule.maxAgeDays) : 0,
+      overdueDays: Number.isFinite(ageDays) ? Math.max(0, ageDays - maxAgeDays) : 0,
       blocking: rule.blocking,
       route: rule.route,
       status,

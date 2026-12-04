@@ -9,6 +9,7 @@ import {
   Calendar,
   Compass,
   Gauge,
+  TrendingUp,
   Home,
   LogOut,
   MessageSquare,
@@ -186,6 +187,7 @@ const nav = [
     module: "resultado",
   },
   { to: "/app/evolution", label: "Evolução", icon: Gauge, section: "Evolução", module: "evolucao" },
+  { to: "/app/growth", label: "Minha evolução", icon: TrendingUp, section: "Evolução", module: "evolucao" },
   {
     to: "/app/cycle-closure",
     label: "Fechamento de ciclo",
@@ -333,6 +335,7 @@ function isModuleActive(pathname: string, module: (typeof productModuleTabs)[num
   if (module === "evolucao") {
     return (
       pathname.startsWith("/app/evolution") ||
+      pathname.startsWith("/app/growth") ||
       pathname.startsWith("/app/cycle-closure") ||
       pathname.startsWith("/app/pdis") ||
       pathname.startsWith("/app/360") ||
