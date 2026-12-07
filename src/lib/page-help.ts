@@ -47,6 +47,17 @@ const HELP: Record<string, PageHelpEntry> = {
     ],
     tips: ["Depois disso o app mede sua evolução pelo uso real — não precisa responder toda semana."],
   },
+  "/app/consciencia/relatorio": {
+    title: "Meu relatório de Consciência",
+    what: "Todos os seus testes do módulo C num só lugar, explicados: o que cada resultado significa para a sua liderança e o que fazer com ele.",
+    steps: [
+      "Leia primeiro “Quem você é como líder” — é o resumo de todos os testes.",
+      "Escolha um dos focos dos próximos 30 dias e coloque em prática.",
+      "Desça até cada teste para ver forças, pontos de atenção e práticas.",
+      "Use “Imprimir ou salvar em PDF” para levar a uma conversa com seu gestor ou mentor.",
+    ],
+    tips: ["Só você vê este relatório. Refaça o radar a cada 3 meses para acompanhar a evolução."],
+  },
   "/app/consciencia/disc": {
     title: "Perfil comportamental (DISC)",
     what: "Mostra seu estilo de comportamento: como você decide, se comunica e reage sob pressão.",

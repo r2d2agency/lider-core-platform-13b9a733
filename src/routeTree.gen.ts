@@ -113,6 +113,7 @@ import { Route as AuthenticatedAppConscienciaCoachRouteImport } from './routes/_
 import { Route as AuthenticatedAppConscienciaDiscRouteImport } from './routes/_authenticated/app.consciencia.disc'
 import { Route as AuthenticatedAppConscienciaLideradosRouteImport } from './routes/_authenticated/app.consciencia.liderados'
 import { Route as AuthenticatedAppConscienciaPdiRouteImport } from './routes/_authenticated/app.consciencia.pdi'
+import { Route as AuthenticatedAppConscienciaRelatorioRouteImport } from './routes/_authenticated/app.consciencia.relatorio'
 import { Route as AuthenticatedAppGoalsAlignmentRouteImport } from './routes/_authenticated/app.goals.alignment'
 import { Route as AuthenticatedAppGoalsAnalysisRouteImport } from './routes/_authenticated/app.goals.analysis'
 import { Route as AuthenticatedAppGoalsCorporateRouteImport } from './routes/_authenticated/app.goals.corporate'
@@ -723,6 +724,12 @@ const AuthenticatedAppConscienciaPdiRoute =
     path: '/pdi',
     getParentRoute: () => AuthenticatedAppConscienciaRoute,
   } as any)
+const AuthenticatedAppConscienciaRelatorioRoute =
+  AuthenticatedAppConscienciaRelatorioRouteImport.update({
+    id: '/relatorio',
+    path: '/relatorio',
+    getParentRoute: () => AuthenticatedAppConscienciaRoute,
+  } as any)
 const AuthenticatedAppGoalsAlignmentRoute =
   AuthenticatedAppGoalsAlignmentRouteImport.update({
     id: '/goals/alignment',
@@ -959,6 +966,7 @@ export interface FileRoutesByFullPath {
   '/app/consciencia/disc': typeof AuthenticatedAppConscienciaDiscRoute
   '/app/consciencia/liderados': typeof AuthenticatedAppConscienciaLideradosRoute
   '/app/consciencia/pdi': typeof AuthenticatedAppConscienciaPdiRoute
+  '/app/consciencia/relatorio': typeof AuthenticatedAppConscienciaRelatorioRoute
   '/app/goals/alignment': typeof AuthenticatedAppGoalsAlignmentRoute
   '/app/goals/analysis': typeof AuthenticatedAppGoalsAnalysisRouteWithChildren
   '/app/goals/corporate': typeof AuthenticatedAppGoalsCorporateRoute
@@ -1077,6 +1085,7 @@ export interface FileRoutesByTo {
   '/app/consciencia/disc': typeof AuthenticatedAppConscienciaDiscRoute
   '/app/consciencia/liderados': typeof AuthenticatedAppConscienciaLideradosRoute
   '/app/consciencia/pdi': typeof AuthenticatedAppConscienciaPdiRoute
+  '/app/consciencia/relatorio': typeof AuthenticatedAppConscienciaRelatorioRoute
   '/app/goals/alignment': typeof AuthenticatedAppGoalsAlignmentRoute
   '/app/goals/analysis': typeof AuthenticatedAppGoalsAnalysisRouteWithChildren
   '/app/goals/corporate': typeof AuthenticatedAppGoalsCorporateRoute
@@ -1206,6 +1215,7 @@ export interface FileRoutesById {
   '/_authenticated/app/consciencia/disc': typeof AuthenticatedAppConscienciaDiscRoute
   '/_authenticated/app/consciencia/liderados': typeof AuthenticatedAppConscienciaLideradosRoute
   '/_authenticated/app/consciencia/pdi': typeof AuthenticatedAppConscienciaPdiRoute
+  '/_authenticated/app/consciencia/relatorio': typeof AuthenticatedAppConscienciaRelatorioRoute
   '/_authenticated/app/goals/alignment': typeof AuthenticatedAppGoalsAlignmentRoute
   '/_authenticated/app/goals/analysis': typeof AuthenticatedAppGoalsAnalysisRouteWithChildren
   '/_authenticated/app/goals/corporate': typeof AuthenticatedAppGoalsCorporateRoute
@@ -1335,6 +1345,7 @@ export interface FileRouteTypes {
     | '/app/consciencia/disc'
     | '/app/consciencia/liderados'
     | '/app/consciencia/pdi'
+    | '/app/consciencia/relatorio'
     | '/app/goals/alignment'
     | '/app/goals/analysis'
     | '/app/goals/corporate'
@@ -1453,6 +1464,7 @@ export interface FileRouteTypes {
     | '/app/consciencia/disc'
     | '/app/consciencia/liderados'
     | '/app/consciencia/pdi'
+    | '/app/consciencia/relatorio'
     | '/app/goals/alignment'
     | '/app/goals/analysis'
     | '/app/goals/corporate'
@@ -1581,6 +1593,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/consciencia/disc'
     | '/_authenticated/app/consciencia/liderados'
     | '/_authenticated/app/consciencia/pdi'
+    | '/_authenticated/app/consciencia/relatorio'
     | '/_authenticated/app/goals/alignment'
     | '/_authenticated/app/goals/analysis'
     | '/_authenticated/app/goals/corporate'
@@ -2347,6 +2360,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppConscienciaPdiRouteImport
       parentRoute: typeof AuthenticatedAppConscienciaRoute
     }
+    '/_authenticated/app/consciencia/relatorio': {
+      id: '/_authenticated/app/consciencia/relatorio'
+      path: '/relatorio'
+      fullPath: '/app/consciencia/relatorio'
+      preLoaderRoute: typeof AuthenticatedAppConscienciaRelatorioRouteImport
+      parentRoute: typeof AuthenticatedAppConscienciaRoute
+    }
     '/_authenticated/app/goals/alignment': {
       id: '/_authenticated/app/goals/alignment'
       path: '/goals/alignment'
@@ -2628,6 +2648,7 @@ interface AuthenticatedAppConscienciaRouteChildren {
   AuthenticatedAppConscienciaDiscRoute: typeof AuthenticatedAppConscienciaDiscRoute
   AuthenticatedAppConscienciaLideradosRoute: typeof AuthenticatedAppConscienciaLideradosRoute
   AuthenticatedAppConscienciaPdiRoute: typeof AuthenticatedAppConscienciaPdiRoute
+  AuthenticatedAppConscienciaRelatorioRoute: typeof AuthenticatedAppConscienciaRelatorioRoute
   AuthenticatedAppConscienciaIndexRoute: typeof AuthenticatedAppConscienciaIndexRoute
 }
 
@@ -2645,6 +2666,8 @@ const AuthenticatedAppConscienciaRouteChildren: AuthenticatedAppConscienciaRoute
     AuthenticatedAppConscienciaLideradosRoute:
       AuthenticatedAppConscienciaLideradosRoute,
     AuthenticatedAppConscienciaPdiRoute: AuthenticatedAppConscienciaPdiRoute,
+    AuthenticatedAppConscienciaRelatorioRoute:
+      AuthenticatedAppConscienciaRelatorioRoute,
     AuthenticatedAppConscienciaIndexRoute:
       AuthenticatedAppConscienciaIndexRoute,
   }

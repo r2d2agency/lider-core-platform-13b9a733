@@ -16,7 +16,7 @@ import {
   Activity,
   Play,
   Users,
-  Mic,
+  Mic, FileText, ChevronRight,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useCurrentOrg } from "@/lib/use-current-org";
@@ -485,6 +485,21 @@ function ConscienciaPage() {
             <JourneyRow key={s.key} step={s} />
           ))}
         </ul>
+        {completed > 0 && (
+          <Link
+            to="/app/consciencia/relatorio"
+            className="mt-3 flex items-center gap-3 rounded-2xl border border-primary/30 bg-gradient-to-r from-primary/10 to-card p-4 transition hover:border-primary/50"
+          >
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
+              <FileText className="h-5 w-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14px] font-semibold">Meu relatório de Consciência</span>
+              <span className="block text-[12px] text-muted-foreground">Todos os seus resultados explicados: o que significam e o que fazer com eles.</span>
+            </span>
+            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+          </Link>
+        )}
       </section>
 
       {/* 4b · Ferramentas do módulo */}

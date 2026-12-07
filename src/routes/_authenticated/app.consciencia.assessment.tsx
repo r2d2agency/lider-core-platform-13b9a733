@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -20,6 +20,7 @@ import {
   sabotagemPattern,
   scoreSabotagem,
 } from "@/lib/sabotadores";
+import { CerebralResult, DiscResult, RadarResult } from "@/components/consciencia/ResultBlocks";
 
 type AssessmentStepKey = "papel" | "behavioral" | "sabotages" | "cerebral" | "hsh";
 
@@ -61,6 +62,7 @@ type Profile = {
   discPrimary: DiscPrimary | null; discSecondary?: DiscPrimary | null; mbtiType: string | null;
   cerebralPrimary?: CerebralMode | null;
   cerebralProfile?: Record<CerebralMode, number> | null;
+  discProfile?: unknown;
   sabotages: string[]; riskFlags: string[];
   hardSelfScore: number | null; softSelfScore: number | null; heartSelfScore: number | null;
   strengths: string[]; notes: string | null; communicationStyle: string | null;
@@ -522,13 +524,11 @@ function AssessmentWizard() {
       void queryClient.invalidateQueries({ queryKey: ["consciencia", "me", orgId] });
       toast.success("Assessment oficial concluído.");
       // Redireciona para os resultados dentro do assessment com o parâmetro showResults
-      if (isIndividualMode) {
-        navigate({ to: "/app/consciencia" });
+      if (isIndividualMode && isAssessmentStepKey(stepParam)) {
+        // Mostra o resultado do teste que acabou de ser respondido.
+        navigate({ to: "/app/consciencia/assessment", search: { step: stepParam, showResults: true, reset: false } });
       } else {
-        navigate({ 
-          to: "/app/consciencia/assessment", 
-          search: { step: stepParam as any, showResults: true, reset: false } 
-        });
+        navigate({ to: "/app/consciencia/relatorio" });
       }
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Falha ao salvar"),
@@ -601,7 +601,7 @@ function AssessmentWizard() {
     set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 pb-20">
+    <div className={`mx-auto space-y-6 pb-20 ${showResults ? "max-w-5xl" : "max-w-3xl"}`}>
       {showResults && (
         <section className="mb-6 rounded-2xl border-2 border-accent bg-accent/5 p-6 shadow-xl animate-in fade-in zoom-in duration-300">
           <div className="flex items-center gap-3">
@@ -629,29 +629,26 @@ function AssessmentWizard() {
             )}
             
             {stepParam === "behavioral" && (
-              <div className="rounded-xl bg-card p-4 border border-border">
-                <div className="text-xs font-semibold uppercase tracking-wider text-accent">Seus Estilos DISC</div>
-                <div className="mt-1 text-3xl font-bold font-display">
-                  {formatDiscSummary(initial?.discPrimary, initial?.discSecondary)
-                    ? `DISC ${formatDiscSummary(initial?.discPrimary, initial?.discSecondary)}`
-                    : "Não identificado"}
-                </div>
-                {initial?.discPrimary && (
-                  <div className="mt-2 space-y-1 text-sm text-muted-foreground">
-                    <p>
-                      <strong className="text-foreground">Principal:</strong>{" "}
-                      {DISC.find(d => d.key === initial.discPrimary)?.title}
-                    </p>
-                    {initial?.discSecondary && (
-                      <p>
-                        <strong className="text-foreground">Secundária:</strong>{" "}
-                        {DISC.find(d => d.key === initial.discSecondary)?.title}
-                      </p>
-                    )}
-                    <p>{DISC.find(d => d.key === initial.discPrimary)?.desc}</p>
-                  </div>
-                )}
-              </div>
+              initial?.discPrimary ? (
+                <>
+                  <DiscResult
+                    primary={initial.discPrimary}
+                    secondary={initial.discSecondary ?? null}
+                    ranking={(initial.discProfile as { ranking?: Array<{ factor: DiscPrimary; percent: number }> } | null)?.ranking ?? null}
+                  />
+                  {initial.mbtiType && <p className="text-xs text-muted-foreground">MBTI informado: <b className="text-foreground">{initial.mbtiType}</b></p>}
+                </>
+              ) : (
+                <div className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">Perfil DISC ainda não identificado.</div>
+              )
+            )}
+
+            {stepParam === "cerebral" && (
+              initial?.cerebralPrimary ? (
+                <CerebralResult primary={initial.cerebralPrimary} profile={initial.cerebralProfile ?? null} />
+              ) : (
+                <div className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">Predominância cerebral ainda não identificada.</div>
+              )
             )}
             
             {stepParam === "sabotages" && (
@@ -697,26 +694,22 @@ function AssessmentWizard() {
             )}
             
             {stepParam === "hsh" && (
-              <div className="grid grid-cols-3 gap-3">
-                <div className="rounded-xl bg-card p-3 border border-border text-center">
-                  <div className="text-[10px] font-bold uppercase text-primary">Autopercepção</div>
-                  <div className="text-xl font-bold">{initial?.hardSelfScore ?? "—"}%</div>
-                </div>
-                <div className="rounded-xl bg-card p-3 border border-border text-center">
-                  <div className="text-[10px] font-bold uppercase text-accent">Autorregulação</div>
-                  <div className="text-xl font-bold">{initial?.softSelfScore ?? "—"}%</div>
-                </div>
-                <div className="rounded-xl bg-card p-3 border border-border text-center">
-                  <div className="text-[10px] font-bold uppercase text-success">Escolha</div>
-                  <div className="text-xl font-bold">{initial?.heartSelfScore ?? "—"}%</div>
-                </div>
+              <RadarResult hard={initial?.hardSelfScore} soft={initial?.softSelfScore} heart={initial?.heartSelfScore} />
+            )}
+
+            {!stepParam && (
+              <div className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
+                Veja todos os seus resultados explicados em <Link to="/app/consciencia/relatorio" className="font-medium text-primary underline">Meu relatório de Consciência</Link>.
               </div>
             )}
           </div>
 
-          <div className="mt-8 flex gap-3">
+          <div className="mt-8 flex flex-wrap gap-3">
             <Button className="flex-1" onClick={() => navigate({ to: "/app/consciencia" })}>
               Voltar para a Jornada
+            </Button>
+            <Button variant="outline" className="flex-1" onClick={() => navigate({ to: "/app/consciencia/relatorio" })}>
+              Ver relatório completo
             </Button>
             <Button variant="outline" className="flex-1" onClick={() => {
               clearAllStates();

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Loader2, RefreshCcw, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
 import { useCurrentOrg } from "@/lib/use-current-org";
+import { DiscResult } from "@/components/consciencia/ResultBlocks";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/app/consciencia/disc")({
@@ -246,7 +247,7 @@ function DiscTestPage() {
 
   if (finished) {
     return (
-      <div className="mx-auto max-w-3xl space-y-6">
+      <div className="mx-auto max-w-5xl space-y-6">
         <header>
           <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
             Módulo C · Resultado DISC
@@ -305,7 +306,12 @@ function DiscTestPage() {
             </p>
           )}
         </section>
-
+        {result.primary && (
+          <section className="space-y-2">
+            <h2 className="font-display text-xl">O que isso significa para a sua liderança</h2>
+            <DiscResult primary={result.primary} secondary={result.secondary ?? null} />
+          </section>
+        )}
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => save.mutate()} disabled={save.isPending} className="gap-2">
             {save.isPending ? (
