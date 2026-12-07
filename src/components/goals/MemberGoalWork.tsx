@@ -38,7 +38,7 @@ export function MemberGoalWork({
   orgId,
   userId,
   compact = false,
-  emptyText = "Nenhuma parte de meta ou ação do plano com esta pessoa.",
+  emptyText = "Nenhuma parte de meta do time com esta pessoa.",
 }: {
   orgId: string;
   userId: string;

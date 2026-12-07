@@ -1,4 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { PdiWizard } from "@/components/pdi/PdiWizard";
+import { useTeamGoalsOf } from "@/components/pdi/MemberPdiTab";
+import { useMemberPdi } from "@/lib/member-pdi";
 import { useMemo, useState, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -200,11 +203,23 @@ function PdisPage() {
   const [subjectFilter, setSubjectFilter] = useState<string>(routeSearch.subjectUserId ?? "todos");
   const [autoOpened, setAutoOpened] = useState(false);
 
-  const { data: pdis = [], isLoading } = useQuery<Pdi[]>({
+  const { data: allPdis = [], isLoading: pdisLoading } = useQuery<Pdi[]>({
     queryKey: ["pdis", orgId],
     enabled: !!orgId,
     queryFn: () => api<Pdi[]>(`/organization/${orgId}/pdis`),
   });
+
+  const { data: team = [], isLoading: teamLoading } = useQuery<TeamOption[]>({
+    queryKey: ["team-basic", orgId],
+    enabled: !!orgId,
+    queryFn: () => api<TeamOption[]>(`/organization/${orgId}/team`),
+  });
+  const isLoading = pdisLoading || teamLoading;
+  // Só PDIs dos liderados. O PDI do próprio líder fica em Consciência › PDI.
+  const pdis = useMemo(() => {
+    const ids = new Set(team.map((t) => t.userId));
+    return allPdis.filter((p) => ids.has(p.subjectUserId));
+  }, [allPdis, team]);
 
   useEffect(() => {
     const who = routeSearch.subjectUserId;
@@ -213,11 +228,6 @@ function PdisPage() {
     if (!pdis.some((p) => p.subjectUserId === who)) setOpen(true);
   }, [routeSearch.subjectUserId, autoOpened, isLoading, pdis]);
 
-  const { data: team = [] } = useQuery<TeamOption[]>({
-    queryKey: ["team-basic", orgId],
-    enabled: !!orgId,
-    queryFn: () => api<TeamOption[]>(`/organization/${orgId}/team`),
-  });
 
   const del = useMutation({
     mutationFn: (id: string) => api(`/organization/${orgId}/pdis/${id}`, { method: "DELETE" }),
@@ -262,7 +272,11 @@ function PdisPage() {
     0,
   );
   const lateGoals = filtered.reduce(
-    (acc, p) => acc + p.goals.filter((g) => g.status === "atrasado").length,
+    (acc, p) => acc + p.goals.filter(
+        (g) =>
+          g.status === "atrasado" ||
+          (!!g.dueAt && !["concluido", "cancelado"].includes(g.status) && new Date(g.dueAt).getTime() < new Date().setHours(0, 0, 0, 0)),
+      ).length,
     0,
   );
   const hasFilters =
@@ -281,22 +295,19 @@ function PdisPage() {
             Um PDI por liderado. Foco central + metas concretas com prazo. Alimenta a Sala em "pessoas que precisam de atenção".
           </p>
           </div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button variant="premium" className="gap-2">
-              <Plus className="h-4 w-4" /> Novo PDI
-            </Button>
-          </DialogTrigger>
-          <NewPdiDialog
-            orgId={orgId}
-            team={team}
-            defaultSubjectUserId={routeSearch.subjectUserId}
-            onDone={() => {
-              setOpen(false);
-              qc.invalidateQueries({ queryKey: ["pdis", orgId] });
-            }}
-          />
-        </Dialog>
+        <Button variant="premium" className="gap-2" onClick={() => setOpen(true)}>
+          <Plus className="h-4 w-4" /> Novo PDI
+        </Button>
+        <NewPdiFlow
+          orgId={orgId}
+          team={team}
+          open={open}
+          defaultSubjectUserId={routeSearch.subjectUserId}
+          onClose={() => {
+            setOpen(false);
+            qc.invalidateQueries({ queryKey: ["pdis", orgId] });
+          }}
+        />
         </div>
       </header>
 
@@ -660,215 +671,101 @@ function Goals({ orgId, pdi }: { orgId: string; pdi: Pdi }) {
   );
 }
 
-function NewPdiDialog({
+/**
+ * Novo PDI: escolhe o liderado e abre o mesmo assistente de 3 passos da ficha
+ * (ponto de partida, metas com ação e prazo, ritmo de revisão).
+ */
+function NewPdiFlow({
   orgId,
   team,
+  open,
   defaultSubjectUserId,
-  onDone,
+  onClose,
 }: {
   orgId: string;
   team: TeamOption[];
+  open: boolean;
   defaultSubjectUserId?: string;
-  onDone: () => void;
+  onClose: () => void;
 }) {
-  const [subjectUserId, setSubjectUserId] = useState(defaultSubjectUserId ?? "");
-  const [title, setTitle] = useState("");
-  const [focus, setFocus] = useState("");
-  const [summary, setSummary] = useState("");
-  const [reviewAt, setReviewAt] = useState("");
-  const [rootCauses, setRootCauses] = useState<{ category: RootCauseCategory; description: string }[]>([]);
-  const [fronts, setFronts] = useState({
-    selfDevelopment: [""],
-    teamFront: [""],
-    ritualsFront: [""],
-    goalsFront: [""],
-  });
-
-  const updateFront = (key: keyof typeof fronts, idx: number, val: string) => {
-    const next = [...fronts[key]];
-    next[idx] = val;
-    setFronts({ ...fronts, [key]: next });
-  };
-
-  const addFrontItem = (key: keyof typeof fronts) => {
-    setFronts({ ...fronts, [key]: [...fronts[key], ""] });
-  };
-
-  const addRootCause = () => {
-    setRootCauses([...rootCauses, { category: "outro", description: "" }]);
-  };
-
-  const updateRootCause = (idx: number, field: string, val: any) => {
-    const next = [...rootCauses];
-    next[idx] = { ...next[idx], [field]: val };
-    setRootCauses(next);
-  };
-
-  const removeRootCause = (idx: number) => {
-    setRootCauses(rootCauses.filter((_, i) => i !== idx));
-  };
-
-  const create = useMutation({
-    mutationFn: () =>
-      api(`/organization/${orgId}/pdis`, {
-        method: "POST",
-        body: {
-          subjectUserId,
-          title,
-          focus: focus || null,
-          summary: summary || null,
-          reviewAt: reviewAt ? new Date(reviewAt).toISOString() : null,
-          rootCauses: rootCauses.filter(rc => rc.description.trim()),
-          selfDevelopment: fronts.selfDevelopment.filter(i => i.trim()),
-          teamFront: fronts.teamFront.filter(i => i.trim()),
-          ritualsFront: fronts.ritualsFront.filter(i => i.trim()),
-          goalsFront: fronts.goalsFront.filter(i => i.trim()),
-        },
-      }),
-    onSuccess: () => {
-      toast.success("PDI criado");
-      onDone();
-    },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Falha ao salvar"),
-  });
-
-
+  const [userId, setUserId] = useState(defaultSubjectUserId ?? "");
+  const [chosen, setChosen] = useState<TeamOption | null>(null);
+  useEffect(() => {
+    if (open) {
+      setUserId(defaultSubjectUserId ?? "");
+      setChosen(null);
+    }
+  }, [open, defaultSubjectUserId]);
   return (
-    <DialogContent className="max-h-[95vh] overflow-y-auto sm:max-w-2xl">
-      <DialogHeader>
-        <DialogTitle>Novo PDI</DialogTitle>
-      </DialogHeader>
-      <div className="space-y-6 py-2">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <Label>Liderado</Label>
-            <Select value={subjectUserId} onValueChange={setSubjectUserId}>
-              <SelectTrigger><SelectValue placeholder="Selecione…" /></SelectTrigger>
-              <SelectContent>
-                {team.map((t) => (
-                  <SelectItem key={t.userId} value={t.userId}>{t.fullName}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label>Título do Plano</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Aceleração de Resultados" />
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <Label>Foco central</Label>
-            <Input value={focus} onChange={(e) => setFocus(e.target.value)} placeholder="Módulo CORE ou Competência" />
-          </div>
-          <div>
-            <Label>Data de revisão</Label>
-            <Input type="date" value={reviewAt} onChange={(e) => setReviewAt(e.target.value)} />
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          <Label className="text-xs font-bold uppercase tracking-widest text-primary">Estrutura das 4 Frentes (Spec)</Label>
-          
-          <div className="grid gap-4 sm:grid-cols-2">
-            {[
-              { key: "selfDevelopment", label: "Autodesenvolvimento", placeholder: "Livros, cursos, habilidades hard/soft" },
-              { key: "teamFront", label: "Equipe", placeholder: "Feedbacks, delegações, desenvolvimento de liderados" },
-              { key: "ritualsFront", label: "Rituais", placeholder: "Melhoria na execução de 1:1, Daily, Retro" },
-              { key: "goalsFront", label: "Metas/Resultados", placeholder: "Ações focadas no batimento da meta do ciclo" }
-            ].map((front) => (
-              <div key={front.key} className="rounded-xl border border-border bg-secondary/10 p-3 space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label className="text-[10px] font-bold uppercase text-muted-foreground">{front.label}</Label>
-                  <Button size="icon" variant="ghost" className="h-5 w-5" onClick={() => addFrontItem(front.key as any)}>
-                    <Plus className="h-3 w-3" />
-                  </Button>
-                </div>
-                {fronts[front.key as keyof typeof fronts].map((val, idx) => (
-                  <Input 
-                    key={idx}
-                    value={val}
-                    onChange={(e) => updateFront(front.key as any, idx, e.target.value)}
-                    placeholder={front.placeholder}
-                    className="h-8 text-xs bg-background"
-                  />
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-border bg-secondary/20 p-4">
-          <div className="flex items-center justify-between">
-            <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Análise de Causa Raiz (5 Porquês)</Label>
-            <Button size="sm" variant="ghost" onClick={addRootCause} className="h-7 gap-1 text-[10px] uppercase">
-              <Plus className="h-3 w-3" /> Adicionar Causa
+    <>
+      <Dialog open={open && !chosen} onOpenChange={(v) => !v && onClose()}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Novo PDI</DialogTitle>
+          </DialogHeader>
+          <Label>Para quem?</Label>
+          <Select value={userId} onValueChange={setUserId}>
+            <SelectTrigger>
+              <SelectValue placeholder="Escolha o liderado" />
+            </SelectTrigger>
+            <SelectContent>
+              {team.map((t) => (
+                <SelectItem key={t.userId} value={t.userId}>
+                  {t.fullName}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {team.length === 0 && <p className="text-xs text-muted-foreground">Nenhum liderado na sua equipe ainda.</p>}
+          <DialogFooter>
+            <Button disabled={!userId} onClick={() => setChosen(team.find((t) => t.userId === userId) ?? null)}>
+              Continuar
             </Button>
-          </div>
-          <div className="mt-3 space-y-3">
-            {rootCauses.length === 0 && (
-              <p className="text-[11px] text-muted-foreground italic">
-                Nenhuma causa raiz identificada ainda. Use a técnica dos 5 porquês para chegar na origem do gap.
-              </p>
-            )}
-            {rootCauses.map((rc, idx) => (
-              <div key={idx} className="flex gap-2 items-start rounded-xl border border-border bg-background p-3">
-                <div className="flex-1 space-y-2">
-                  <Select 
-                    value={rc.category} 
-                    onValueChange={(v) => updateRootCause(idx, "category", v as RootCauseCategory)}
-                  >
-                    <SelectTrigger className="h-8 text-[11px]">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Object.entries(ROOT_CAUSE_LABELS).map(([k, v]) => (
-                        <SelectItem key={k} value={k}>{v}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Input 
-                    value={rc.description} 
-                    onChange={(e) => updateRootCause(idx, "description", e.target.value)}
-                    placeholder="Descrição da causa raiz..."
-                    className="h-8 text-sm"
-                  />
-                </div>
-                <Button 
-                  size="icon" 
-                  variant="ghost" 
-                  onClick={() => removeRootCause(idx)}
-                  className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-            ))}
-          </div>
-        </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {open && chosen && <WizardFor orgId={orgId} member={chosen} onClose={onClose} />}
+    </>
+  );
+}
 
-        <div>
-          <Label>Resumo / Contexto Adicional</Label>
-          <Textarea 
-            value={summary} 
-            onChange={(e) => setSummary(e.target.value)} 
-            placeholder="Detalhes sobre o gap de competência ou histórico..."
-            className="min-h-[80px]" 
-          />
-        </div>
-      </div>
-      <DialogFooter>
-        <Button
-          disabled={create.isPending || !subjectUserId || !title}
-          onClick={() => create.mutate()}
-          className="w-full sm:w-auto"
-        >
-          {create.isPending ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
-          Salvar PDI Completo
-        </Button>
-      </DialogFooter>
-    </DialogContent>
-
+function WizardFor({ orgId, member, onClose }: { orgId: string; member: TeamOption; onClose: () => void }) {
+  const navigate = useNavigate();
+  const q = useMemberPdi(orgId, member.membershipId);
+  const teamGoals = useTeamGoalsOf(orgId, member.userId);
+  const toProfile = () =>
+    navigate({ to: "/app/team/$membershipId", params: { membershipId: member.membershipId }, search: { tab: "metas" } });
+  useEffect(() => {
+    if (q.data?.current?.status === "ativo") {
+      toast.message(`${member.fullName.split(" ")[0]} já tem um PDI ativo. Abrindo o PDI dele.`);
+      onClose();
+      toProfile();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q.data]);
+  if (q.isError) {
+    toast.error((q.error as Error).message);
+    onClose();
+    return null;
+  }
+  if (!q.data || q.data.current?.status === "ativo") return null;
+  if (!q.data.canEdit) {
+    toast.error("Só o líder da pessoa cria o PDI.");
+    onClose();
+    return null;
+  }
+  return (
+    <PdiWizard
+      orgId={orgId}
+      membershipId={member.membershipId}
+      data={q.data}
+      teamGoals={teamGoals}
+      open
+      onOpenChange={(v) => !v && onClose()}
+      onEditProfile={() => {
+        onClose();
+        navigate({ to: "/app/team/$membershipId", params: { membershipId: member.membershipId } });
+      }}
+    />
   );
 }

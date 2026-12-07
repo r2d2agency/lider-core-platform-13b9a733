@@ -443,7 +443,7 @@ function SessionDetail({ orgId, session, membershipId }: { orgId: string; sessio
               orgId={orgId}
               userId={session.subjectUserId}
               compact
-              emptyText="Nenhuma parte de meta ou ação do plano com esta pessoa. Divida uma meta em Metas do time."
+              emptyText="Nenhuma parte de meta do time com esta pessoa. Divida uma meta em Metas do time."
             />
           </section>
           {membershipId && <OneOnOnePdi orgId={orgId} membershipId={membershipId} oneOnOneId={session.id} />}

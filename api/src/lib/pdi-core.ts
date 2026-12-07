@@ -172,6 +172,11 @@ export async function pdiAgendaText(orgId: string, subjectUserId: string, until:
   if (late.length) parts.push(`atrasadas: ${late.map((g) => g.title).join("; ")}`);
   if (soon.length) parts.push(`vencem em breve: ${soon.map((g) => `${g.title} (${g.dueAt!.toLocaleDateString("pt-BR")})`).join("; ")}`);
   if (stalled.length) parts.push(`sem atualização há 30+ dias: ${stalled.map((g) => g.title).join("; ")}`);
-  if (parts.length === 1) parts.push(`${open.length} meta(s) em andamento — atualizar o andamento de cada uma`);
+  if (parts.length === 1) {
+    const doing = open.filter((g) => g.status === "em_andamento").length;
+    const notStarted = open.filter((g) => g.status === "a_fazer").length;
+    const bits = [doing ? `${doing} em andamento` : "", notStarted ? `${notStarted} não iniciada(s)` : "", open.length - doing - notStarted ? `${open.length - doing - notStarted} bloqueada(s)` : ""].filter(Boolean);
+    parts.push(`${open.length} meta(s) abertas (${bits.join(", ")}) — atualizar o andamento de cada uma`);
+  }
   return parts.join(" · ").slice(0, 1000);
 }
