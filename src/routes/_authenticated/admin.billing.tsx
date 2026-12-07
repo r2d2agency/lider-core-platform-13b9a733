@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -69,7 +70,7 @@ function BillingPage() {
   const dunning = useMutation({
     mutationFn: () => api<{ processed: number }>("/billing/dunning/run", { method: "POST" }),
     onSuccess: (d) => {
-      toast.success(`Dunning processado: ${d.processed} assinatura(s)`);
+      toast.success(`Dunning processado: ${plural(d.processed, "assinatura", "assinaturas")}`);
       qc.invalidateQueries({ queryKey: ["billing"] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -150,7 +151,7 @@ function BillingPage() {
       <div className="rounded-2xl border border-border bg-card">
         <div className="flex items-center justify-between border-b border-border px-5 py-3">
           <h2 className="font-display text-lg">Assinaturas</h2>
-          <div className="text-xs text-muted-foreground">{subs.data?.length ?? 0} registro(s)</div>
+          <div className="text-xs text-muted-foreground">{plural(subs.data?.length ?? 0, "registro", "registros")}</div>
         </div>
         <div className="divide-y divide-border">
           {subs.data?.map((s) => (

@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -227,11 +228,11 @@ function OrganizationDashboard() {
                   Última rodada: <strong>{latestNR1.title}</strong>
                 </span>
                 <span className="rounded-full border border-border bg-background/80 px-3 py-1.5 tabular-nums">
-                  {latestNR1.responseCount} resposta(s)
+                  {plural(latestNR1.responseCount, "resposta", "respostas")}
                 </span>
                 <span className="rounded-full border border-border bg-background/80 px-3 py-1.5">
                   {pendingNR1Plans > 0
-                    ? `${pendingNR1Plans} ação(ões) em aberto`
+                    ? `${plural(pendingNR1Plans, "ação em aberto", "ações em aberto")}`
                     : latestNR1.actionPlan
                       ? "Plano registrado"
                       : "Coleta em andamento"}

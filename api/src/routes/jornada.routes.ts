@@ -1,3 +1,4 @@
+import { plural } from "../lib/plural.js";
 import { Router, type Response } from "express";
 import { z } from "zod";
 import multer from "multer";
@@ -744,39 +745,39 @@ jornadaRouter.get("/:orgId/jornada/progress", async (req, res) => {
         status: mark(activePdis > 0 || concludedPdis > 0, (pdiCount.length ?? 0) > 0),
         detail:
           activePdis > 0
-            ? `${activePdis} ciclo(s) ativo(s) de evolução`
+            ? `${plural(activePdis, "ciclo ativo", "ciclos ativos")} de evolução`
             : concludedPdis > 0
-              ? `${concludedPdis} ciclo(s) concluído(s)`
+              ? `${plural(concludedPdis, "ciclo concluído", "ciclos concluídos")}`
               : "O PDI nasce do cruzamento Radar + Sabotadores + cargo",
         to: "/app/consciencia/pdi",
       },
     ];
 
     const organizacao: JourneyStep[] = [
-      { key: "meta", label: "Meta do período com indicador", status: mark(goalsWithIndicator > 0, (cycle?.goals.length ?? 0) > 0), detail: goalsWithIndicator > 0 ? `${goalsWithIndicator} meta(s) vinculada(s) a indicador` : cycle ? "Ciclo criado, mas sem meta ligada a indicador" : "Nenhum ciclo criado", to: "/app/organization/cycles" },
+      { key: "meta", label: "Meta do período com indicador", status: mark(goalsWithIndicator > 0, (cycle?.goals.length ?? 0) > 0), detail: goalsWithIndicator > 0 ? `${plural(goalsWithIndicator, "meta vinculada", "metas vinculadas")} a indicador` : cycle ? "Ciclo criado, mas sem meta ligada a indicador" : "Nenhum ciclo criado", to: "/app/organization/cycles" },
       { key: "mapa", label: "Mapa do time (liderados e papéis)", status: mark(memberships > 1 && memberProfiles > 0, memberships > 1), detail: memberships > 1 ? `${memberships} pessoas · ${memberProfiles} com papel definido` : "Cadastre os liderados da sua equipe", to: "/app/team" },
-      { key: "rituais", label: "Agenda de rituais combinada", status: mark(rituals >= 3, rituals > 0), detail: rituals > 0 ? `${rituals} ritual(is) ativos` : "Combine 1:1, gestão à vista e reunião de indicadores", to: "/app/organization/rituals" },
-      { key: "ninebox-o", label: "Nine Box: primeira avaliação do time", status: mark(potentialEntries > 0), detail: potentialEntries > 0 ? `${potentialEntries} liderado(s) avaliados na Nine Box` : "Avalie competências e potencial de cada liderado", to: "/app/ninebox" },
+      { key: "rituais", label: "Agenda de rituais combinada", status: mark(rituals >= 3, rituals > 0), detail: rituals > 0 ? `${plural(rituals, "ritual ativo", "rituais ativos")}` : "Combine 1:1, gestão à vista e reunião de indicadores", to: "/app/organization/rituals" },
+      { key: "ninebox-o", label: "Nine Box: primeira avaliação do time", status: mark(potentialEntries > 0), detail: potentialEntries > 0 ? `${plural(potentialEntries, "liderado avaliado", "liderados avaliados")} na Nine Box` : "Avalie competências e potencial de cada liderado", to: "/app/ninebox" },
       { key: "acordos", label: "Acordos de comportamento e entrega", status: mark(behaviourAgreements > 0 && deliveryAgreements > 0, agreements.length > 0), detail: agreements.length > 0 ? `${behaviourAgreements} de comportamento · ${deliveryAgreements} de entrega` : "Registre o que o time não abre mão", to: "/app/organization/agreements" },
     ];
 
     const resultado: JourneyStep[] = [
-      { key: "time", label: "Time confirmado em execução", status: mark(memberships > 1), detail: memberships > 1 ? `${memberships - 1} liderado(s) confirmados` : "Confirme o time herdado de Organização", to: "/app/team" },
-      { key: "delegacoes", label: "Meta desmembrada em delegações", status: mark(delegations > 0), detail: delegations > 0 ? `${delegations} delegação(ões) registradas` : "Desmembre a meta por pessoa, com prazo", to: "/app/organization/delegations" },
-      { key: "feedbacks", label: "Feedbacks estruturados", status: mark(feedbacks > 0), detail: feedbacks > 0 ? `${feedbacks} feedback(s) no histórico` : "Registre os primeiros feedbacks do ciclo", to: "/app/feedbacks" },
-      { key: "ninebox-r", label: "Nine Box reavaliada no ciclo", status: mark(performanceEntries > 0), detail: performanceEntries > 0 ? `${performanceEntries} liderado(s) avaliados neste ciclo` : "Reavalie o time com o que aconteceu no ciclo", to: "/app/ninebox" },
-      { key: "rituais-log", label: "Rituais realmente executados", status: mark(occurrences > 0), detail: occurrences > 0 ? `${occurrences} ocorrência(s) concluídas no ciclo` : "Sem execução registrada — a adesão de agenda ficará em 0%", to: "/app/organization/agenda" },
+      { key: "time", label: "Time confirmado em execução", status: mark(memberships > 1), detail: memberships > 1 ? `${plural(memberships - 1, "liderado confirmado", "liderados confirmados")}` : "Confirme o time herdado de Organização", to: "/app/team" },
+      { key: "delegacoes", label: "Meta desmembrada em delegações", status: mark(delegations > 0), detail: delegations > 0 ? `${plural(delegations, "delegação registrada", "delegações registradas")}` : "Desmembre a meta por pessoa, com prazo", to: "/app/organization/delegations" },
+      { key: "feedbacks", label: "Feedbacks estruturados", status: mark(feedbacks > 0), detail: feedbacks > 0 ? `${plural(feedbacks, "feedback", "feedbacks")} no histórico` : "Registre os primeiros feedbacks do ciclo", to: "/app/feedbacks" },
+      { key: "ninebox-r", label: "Nine Box reavaliada no ciclo", status: mark(performanceEntries > 0), detail: performanceEntries > 0 ? `${plural(performanceEntries, "liderado avaliado", "liderados avaliados")} neste ciclo` : "Reavalie o time com o que aconteceu no ciclo", to: "/app/ninebox" },
+      { key: "rituais-log", label: "Rituais realmente executados", status: mark(occurrences > 0), detail: occurrences > 0 ? `${plural(occurrences, "ocorrência concluída", "ocorrências concluídas")} no ciclo` : "Sem execução registrada — a adesão de agenda ficará em 0%", to: "/app/organization/agenda" },
     ];
 
     const evolucao: JourneyStep[] = [
       { key: "resultado", label: "Resultado do período × meta", status: mark(closure?.resultValue != null), detail: closure?.resultValue != null ? `Realizado ${closure.resultValue}${closure.targetValue != null ? ` de ${closure.targetValue}` : ""}` : "Lance o realizado do ciclo", to: "/app/cycle-closure" },
       { key: "adesao", label: "Adesão de agenda (planejado × realizado)", status: mark(!!closure?.agendaAdherence, occurrences > 0), detail: closure?.agendaAdherence ? "Auditoria de agenda calculada" : "Calculada automaticamente ao salvar o fechamento", to: "/app/cycle-closure" },
-      { key: "causa", label: "Causa raiz (múltiplas causas)", status: mark(causes > 0), detail: causes > 0 ? `${causes} causa(s) mapeadas` : "Aplique os 5 Porquês — pode haver mais de uma causa", to: "/app/cycle-closure" },
+      { key: "causa", label: "Causa raiz (múltiplas causas)", status: mark(causes > 0), detail: causes > 0 ? `${plural(causes, "causa mapeada", "causas mapeadas")}` : "Aplique os 5 Porquês — pode haver mais de uma causa", to: "/app/cycle-closure" },
       { key: "recalibrar", label: "Decisão de recalibrar a meta", status: mark(!!closure?.recalibrateReason, !!closure), detail: closure?.recalibrateReason ? (closure.recalibrateGoal ? "Meta recalibrada" : "Meta mantida, com justificativa") : "Decida e justifique", to: "/app/cycle-closure" },
       { key: "radar-novo", label: "Radar HSH do novo ciclo", status: mark(radarSnapshots > 1, radarSnapshots > 0), detail: radarSnapshots > 1 ? `${radarSnapshots} medições — já há comparação` : "Reaplique o radar para comparar sua evolução", to: "/app/evolution" },
       { key: "coach", label: "Recomendação da IA Coach respondida", status: mark(!!closure?.coachResponse, !!closure?.coachSuggestion), detail: closure?.coachResponse ? "Você registrou sua resposta à trilha sugerida" : "Leia a sugestão do Coach e diga se concorda", to: "/app/coach" },
       { key: "okr", label: "OKR dos próximos 90 dias", status: mark(okrs > 0), detail: okrs > 0 ? `${okrs} OKR(s) do ciclo` : "Escreva 1 objetivo com até 3 key results", to: "/app/cycle-closure" },
-      { key: "pdi-v", label: "PDI atualizado (4 frentes, versionado)", status: mark(snapshots > 0), detail: snapshots > 0 ? `${snapshots} versão(ões) no histórico` : "Consolide o PDI ao fechar o ciclo", to: "/app/cycle-closure" },
+      { key: "pdi-v", label: "PDI atualizado (4 frentes, versionado)", status: mark(snapshots > 0), detail: snapshots > 0 ? `${plural(snapshots, "versão", "versões")} no histórico` : "Consolide o PDI ao fechar o ciclo", to: "/app/cycle-closure" },
     ];
 
     const stages = [

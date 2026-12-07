@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
@@ -78,13 +79,13 @@ export function Nr1Dashboard({ orgId, role, go }: { orgId: string; role: Committ
     {
       ok: !!s && s.ackOverdue === 0,
       title: "Toda denúncia com recebimento confirmado no prazo",
-      hint: s?.ackOverdue ? `${s.ackOverdue} denúncia(s) sem confirmação vencida. Quem denunciou ainda não sabe que foi ouvido.` : "Nenhuma confirmação atrasada.",
+      hint: s?.ackOverdue ? `${plural(s.ackOverdue, "denúncia", "denúncias")} sem confirmação vencida. Quem denunciou ainda não sabe que foi ouvido.` : "Nenhuma confirmação atrasada.",
       to: links.cases,
     },
     {
       ok: !!s && s.overdue === 0,
       title: "Apurações dentro do prazo",
-      hint: s?.overdue ? `${s.overdue} caso(s) passaram do prazo de conclusão.` : "Nenhuma apuração atrasada.",
+      hint: s?.overdue ? `${plural(s.overdue, "caso passou", "casos passaram")} do prazo de conclusão.` : "Nenhuma apuração atrasada.",
       to: links.cases,
     },
     {
@@ -96,7 +97,7 @@ export function Nr1Dashboard({ orgId, role, go }: { orgId: string; role: Committ
     {
       ok: openActions.length > 0 && lateActions.length === 0,
       title: "Plano de ação ativo e em dia",
-      hint: openActions.length === 0 ? "Nenhuma ação aberta no plano de riscos. Transforme resultados do diagnóstico e aprendizados das denúncias em ações." : lateActions.length ? `${lateActions.length} ação(ões) atrasada(s).` : `${openActions.length} ação(ões) em andamento, nenhuma atrasada.`,
+      hint: openActions.length === 0 ? "Nenhuma ação aberta no plano de riscos. Transforme resultados do diagnóstico e aprendizados das denúncias em ações." : lateActions.length ? `${plural(lateActions.length, "ação atrasada", "ações atrasadas")}.` : `${plural(openActions.length, "ação em andamento", "ações em andamento")}, nenhuma atrasada.`,
       to: links.risks,
     },
     {
@@ -282,11 +283,11 @@ export function Nr1Dashboard({ orgId, role, go }: { orgId: string; role: Committ
             ) : (
               <p className="mt-2 text-sm text-muted-foreground">Nenhuma rodada criada.</p>
             )}
-            <div className="mt-2 text-xs text-muted-foreground">{ov?.surveys.length ?? 0} rodada(s) no total</div>
+            <div className="mt-2 text-xs text-muted-foreground">{plural(ov?.surveys.length ?? 0, "rodada", "rodadas")} no total</div>
           </div>
 
           <div className="card-elevated flex items-center justify-between p-5">
-            <div className="flex items-center gap-2 text-sm"><UsersRound className="h-4 w-4 text-primary" /> {committeeSize} pessoa(s) no comitê</div>
+            <div className="flex items-center gap-2 text-sm"><UsersRound className="h-4 w-4 text-primary" /> {plural(committeeSize, "pessoa", "pessoas")} no comitê</div>
             <button onClick={() => go(links.committee)} className="text-xs text-primary hover:underline">Ver comitê</button>
           </div>
         </div>

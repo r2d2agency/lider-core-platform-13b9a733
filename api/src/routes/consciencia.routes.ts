@@ -1,3 +1,4 @@
+import { plural } from "../lib/plural.js";
 import { Router, type NextFunction, type Request, type Response } from "express";
 import { z } from "zod";
 import { prisma } from "../prisma.js";
@@ -553,7 +554,7 @@ export async function computeCrossSignals(orgId: string, userId?: string) {
           kind: "delegation_delay_conflict_avoidance",
           severity: "high",
           title: "Atrasos concentrados sem conversa dura",
-          detail: `${offenders.length} pessoa(s) com 2+ delegações atrasadas suas. Perfil sinaliza evitar conflito; o silêncio virou padrão.`,
+          detail: `${plural(offenders.length, "pessoa", "pessoas")} com 2+ delegações atrasadas suas. Perfil sinaliza evitar conflito; o silêncio virou padrão.`,
           sourceRefs: { assignees: offenders.map(([id]) => id) },
         });
         created.push("delegation_delay_conflict_avoidance");

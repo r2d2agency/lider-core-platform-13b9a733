@@ -1,3 +1,4 @@
+import { plural } from "../lib/plural.js";
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
@@ -1289,7 +1290,7 @@ export function registerPublicComplaintRoutes(router: Router) {
           history: [
             { at: now.toISOString(), by: null, kind: "created", public: true, label: "Denúncia registrada" },
             ...(impeded.length && !allImpeded
-              ? [{ at: now.toISOString(), by: null, kind: "impediment", label: `${impeded.length} membro(s) do comitê impedido(s) automaticamente por terem sido citados` }]
+              ? [{ at: now.toISOString(), by: null, kind: "impediment", label: `${plural(impeded.length, "membro do comitê impedido", "membros do comitê impedidos")} automaticamente por terem sido citados` }]
               : []),
             ...(allImpeded
               ? [{ at: now.toISOString(), by: null, kind: "impediment", label: "Atenção: todo o comitê foi citado — avaliar apuração externa" }]
@@ -1304,7 +1305,7 @@ export function registerPublicComplaintRoutes(router: Router) {
         created.impededUserIds,
         null,
         data.urgent ? "Denúncia URGENTE recebida (NR-1)" : "Nova denúncia recebida (NR-1)",
-        `Protocolo ${protocol}${data.category ? ` · ${data.category}` : ""}. Confirme o recebimento em até ${ackDays} dia(s).`,
+        `Protocolo ${protocol}${data.category ? ` · ${data.category}` : ""}. Confirme o recebimento em até ${plural(ackDays, "dia", "dias")}.`,
       ).catch((err) => console.error("[nr1] aviso de denúncia falhou", err));
 
       res.status(201).json({ ok: true, protocol, key, ackDays });

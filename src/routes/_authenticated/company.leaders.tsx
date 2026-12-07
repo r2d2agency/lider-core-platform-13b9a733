@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -190,7 +191,7 @@ function LeadersPage() {
                 <div className="font-medium">{h.team.name}</div>
                 <div className="text-xs text-muted-foreground">
                   {h.team.area ? `${h.team.area} · ` : ""}
-                  {h.membersCount} pessoa(s) · vaga desde {date(h.createdAt)}
+                  {plural(h.membersCount, "pessoa", "pessoas")} · vaga desde {date(h.createdAt)}
                   {h.from && ` · antes: ${h.from.name}`}
                 </div>
                 {h.reason && <div className="mt-1 text-xs text-muted-foreground">Motivo: {h.reason}</div>}
@@ -215,7 +216,7 @@ function LeadersPage() {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por nome, e-mail, área ou equipe" />
         </div>
-        <span className="text-xs text-muted-foreground">{q.data?.length ?? 0} líder(es) com acesso</span>
+        <span className="text-xs text-muted-foreground">{plural(q.data?.length ?? 0, "líder", "líderes")} com acesso</span>
       </div>
 
       <div className="grid gap-3 md:grid-cols-2">

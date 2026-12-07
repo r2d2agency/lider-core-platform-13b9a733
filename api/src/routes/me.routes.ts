@@ -288,7 +288,7 @@ meRouter.get("/home/attention", async (req, res) => {
       items.push({
         id: "pdi-ready-next",
         title: "Próximo ciclo de evolução",
-        reason: `Você concluiu ${concludedPdis} ciclo(s). Já pode gerar um novo PDI.`,
+        reason: `Você concluiu ${plural(concludedPdis, "ciclo", "ciclos")}. Já pode gerar um novo PDI.`,
         severity: "low",
         kind: "pdi",
         link: "/app/consciencia/pdi",

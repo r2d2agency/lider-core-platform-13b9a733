@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { useQuery } from "@tanstack/react-query";
 import { FileDown, Loader2, Printer } from "lucide-react";
 import { api } from "@/lib/api";
@@ -100,7 +101,7 @@ export function Nr1Report({ orgId }: { orgId: string }) {
         <section>
           <h2 className="font-display text-xl">1. Comitê responsável</h2>
           <p className="mt-1 text-muted-foreground">
-            {r.committee.name}. Prazos: confirmação de recebimento em até {r.committee.ackDays} dia(s) e conclusão da apuração em até {r.committee.concludeDays} dias.
+            {r.committee.name}. Prazos: confirmação de recebimento em até {plural(r.committee.ackDays, "dia", "dias")} e conclusão da apuração em até {r.committee.concludeDays} dias.
           </p>
           <table className="mt-3 w-full text-left">
             <thead className="text-xs text-muted-foreground"><tr><th className="py-1">Nome</th><th>Papel</th></tr></thead>

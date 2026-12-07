@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Brain, Compass, Gauge, Loader2, Lock, Printer, ShieldAlert, Sparkles, Target, Users } from "lucide-react";
@@ -88,7 +89,7 @@ function ConsciousnessReport() {
     summary.push(`No radar de autogestão, ${RADAR_INSIGHTS[weakest].name.toLowerCase()} é seu ponto de alavanca (${radarVals[weakest]}% · ${b?.label.toLowerCase()}).`);
   }
   if (hasRisks)
-    summary.push(`Você reconheceu ${p!.riskFlags.length} risco(s) de liderança: ${p!.riskFlags.map((r) => RISK_INSIGHTS[r]?.label ?? r).join(", ").toLowerCase()}.`);
+    summary.push(`Você reconheceu ${plural(p!.riskFlags.length, "risco", "riscos")} de liderança: ${p!.riskFlags.map((r) => RISK_INSIGHTS[r]?.label ?? r).join(", ").toLowerCase()}.`);
 
   const focus: Array<{ from: string; text: string }> = [];
   if (weakest) focus.push({ from: `Radar · ${RADAR_INSIGHTS[weakest].name}`, text: RADAR_INSIGHTS[weakest].practices[0] });

@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -560,7 +561,7 @@ function Breakdown({ r, orgId, onOpen }: { r: CycleResults; orgId: string; onOpe
               <div className="mt-1 text-xs text-muted-foreground">
                 Alvo da empresa {fmtNum(g.targetValue, g.unit)}
                 {g.indicatorName && ` · indicador ${g.indicatorName}`}
-                {g.dueAt && ` · até ${fmtDay(g.dueAt)}`} · {g.assignments.length} líder(es) · progresso {pct(g.progress)}
+                {g.dueAt && ` · até ${fmtDay(g.dueAt)}`} · {plural(g.assignments.length, "líder", "líderes")} · progresso {pct(g.progress)}
               </div>
             </div>
             <Button size="sm" onClick={() => setAssignGoal(g)}>
@@ -594,7 +595,7 @@ function Breakdown({ r, orgId, onOpen }: { r: CycleResults; orgId: string; onOpe
                           </div>
                           <div className="text-[11px] text-muted-foreground">
                             {a.team
-                              ? `Com a equipe: ${a.team.parts} parte(s) · ${a.team.actionsDone}/${a.team.actions} ações`
+                              ? `Com a equipe: ${plural(a.team.parts, "parte", "partes")} · ${a.team.actionsDone}/${a.team.actions} ações`
                               : "Ainda não desdobrou com a equipe"}
                           </div>
                         </button>
@@ -696,7 +697,7 @@ function AssignDialog({ r, goal, orgId, onClose }: { r: CycleResults; goal: Resu
         },
       }),
     onSuccess: (d) => {
-      toast.success(`${d.created} líder(es) receberam a meta no app`);
+      toast.success(`${plural(d.created, "líder recebeu", "líderes receberam")} a meta no app`);
       qc.invalidateQueries({ queryKey: ["company", "results", orgId] });
       onClose();
     },
@@ -809,7 +810,7 @@ function AssignDialog({ r, goal, orgId, onClose }: { r: CycleResults; goal: Resu
             Cancelar
           </Button>
           <Button disabled={invalid || save.isPending} onClick={() => save.mutate()}>
-            {save.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />} Enviar para {chosen.length || ""} líder(es)
+            {save.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />} Enviar para {chosen.length ? plural(chosen.length, "líder", "líderes") : "líderes"}
           </Button>
         </DialogFooter>
       </DialogContent>

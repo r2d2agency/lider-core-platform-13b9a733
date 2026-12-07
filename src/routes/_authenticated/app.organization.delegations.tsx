@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -95,7 +96,7 @@ function DelegationsPage() {
             <div>
               <div className="text-[10px] uppercase tracking-widest text-amber-700 dark:text-amber-400">Follow-up ativo</div>
               <div className="text-sm font-medium">
-                {followUp.data.length} delegação(ões) precisam de cobrança
+                {plural(followUp.data.length, "delegação precisa de cobrança", "delegações precisam de cobrança")}
               </div>
             </div>
           </div>

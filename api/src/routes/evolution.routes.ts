@@ -1,3 +1,4 @@
+import { plural } from "../lib/plural.js";
 import { Router, type Request, type Response } from "express";
 import { prisma } from "../prisma.js";
 import { goalAccess, visibleGoalsWhere } from "../lib/goal-scope.js";
@@ -190,7 +191,7 @@ export async function computeScoreForUser(orgId: string, userId: string): Promis
     score: hardScore,
     parts: [
       { label: "Cadência de rituais", value: ritualsScore, hint: `${done}/${planned} feitos em 30d` },
-      { label: "Metas SMART do ciclo", value: smartCoverage, hint: `${cycleGoals} meta(s) para ${allIndicators} indicador(es)` },
+      { label: "Metas SMART do ciclo", value: smartCoverage, hint: `${plural(cycleGoals, "meta", "metas")} para ${plural(allIndicators, "indicador", "indicadores")}` },
       { label: "Indicadores com meta", value: targetCoverage, hint: `${indicatorsWithTarget}/${allIndicators}` },
     ],
     diagnostic:
@@ -228,7 +229,7 @@ export async function computeScoreForUser(orgId: string, userId: string): Promis
   const soft: DimensionBreakdown = {
     score: softScore,
     parts: [
-      { label: "1:1 no mês", value: oneOnOneScore, hint: `${oneOnOnes} realizadas / ${expected1on1} liderado(s)` },
+      { label: "1:1 no mês", value: oneOnOneScore, hint: `${oneOnOnes} realizadas / ${plural(expected1on1, "liderado", "liderados")}` },
       { label: "Delegações no prazo", value: delegScore, hint: `${onTime}/${counted}` },
       { label: "Feedbacks entregues", value: feedbackScore, hint: `${feedbacksGiven} em 30d` },
     ],
@@ -314,10 +315,10 @@ function buildDiagnostic(b: ScoreBreakdown): string {
     parts.push(`cadência dos rituais em ${Math.round(b.ritualsScore * 100)}% (${b.rituals.done}/${b.rituals.planned} feitos em 30d)`);
   }
   if (b.delegations.total && b.delegScore < 0.7) {
-    parts.push(`${b.delegations.overdue} delegação(ões) atrasada(s) em ${b.delegations.total} ativa(s)`);
+    parts.push(`${plural(b.delegations.overdue, "delegação atrasada", "delegações atrasadas")} em ${plural(b.delegations.total, "ativa", "ativas")}`);
   }
   if (b.indicators.withReadings && b.indicatorsScore < 0.7) {
-    parts.push(`${b.indicators.withReadings - b.indicators.onTarget} indicador(es) fora da meta em ${b.indicators.withReadings}`);
+    parts.push(`${plural(b.indicators.withReadings - b.indicators.onTarget, "indicador", "indicadores")} fora da meta em ${b.indicators.withReadings}`);
   }
   if (!parts.length) {
     if (!b.rituals.planned && !b.delegations.total && !b.indicators.withReadings) {

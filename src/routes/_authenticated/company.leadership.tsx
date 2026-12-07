@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -142,7 +143,7 @@ function LeadershipDashboardPage() {
                         maximumFractionDigits: 2,
                       })
                     }
-                    hint={`${roi.invest.invoices} fatura(s) paga(s)`}
+                    hint={`${plural(roi.invest.invoices, "fatura paga", "faturas pagas")}`}
                   />
                   <RoiTile
                     label="Δ score médio"
@@ -157,7 +158,7 @@ function LeadershipDashboardPage() {
                         ? `${roi.roi.pointsPerThousandBRL} pts/R$1k`
                         : "—"
                     }
-                    hint={`${roi.roi.leadersMeasured} líder(es) medidos`}
+                    hint={`${plural(roi.roi.leadersMeasured, "líder medido", "líderes medidos")}`}
                     tone={
                       (roi.roi.pointsPerThousandBRL ?? 0) > 0
                         ? "good"
@@ -221,7 +222,7 @@ function LeadershipDashboardPage() {
                   <div className="eyebrow">Ranking</div>
                   <h3 className="mt-1 font-display text-xl">Score por líder</h3>
                 </div>
-                <div className="text-xs text-muted-foreground">{data.leaders.length} líder(es)</div>
+                <div className="text-xs text-muted-foreground">{plural(data.leaders.length, "líder", "líderes")}</div>
               </div>
               {data.leaders.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-border bg-secondary/20 p-6 text-sm text-muted-foreground">
@@ -333,7 +334,7 @@ function LeadershipDashboardPage() {
                     <div>
                       <div className="text-sm font-medium">{a.areaName}</div>
                       <div className="text-xs text-muted-foreground">
-                        {a.leaderCount} líder(es)
+                        {plural(a.leaderCount, "líder", "líderes")}
                       </div>
                     </div>
                     <div className="metric-number text-2xl text-accent-gradient">{a.avgScore}</div>

@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -403,7 +404,7 @@ function AgreementsPage() {
                 <h2 className="flex items-center gap-2 font-display text-xl">
                   <Icon className="h-5 w-5" style={{ color }} /> {label}
                 </h2>
-                <span className="text-xs text-muted-foreground">{rows.length} registrado(s)</span>
+                <span className="text-xs text-muted-foreground">{plural(rows.length, "registrado", "registrados")}</span>
               </div>
 
               {list.isLoading && <div className="text-sm text-muted-foreground">Carregando…</div>}
@@ -600,7 +601,7 @@ function AgreementsPage() {
                       </>
                     )}
                     {!!draft.description.trim() && <>Descrição preenchida · </>}
-                    {draft.attachments.length > 0 && <>{draft.attachments.length} anexo(s)</>}
+                    {draft.attachments.length > 0 && <>{plural(draft.attachments.length, "anexo", "anexos")}</>}
                   </div>
                 )}
               </div>

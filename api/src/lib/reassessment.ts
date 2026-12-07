@@ -1,3 +1,4 @@
+import { plural } from "./plural.js";
 import { prisma } from "../prisma.js";
 import { RETEST_RULES, evaluateRetests, parseTakenAt, type Instrument, type RetestStatus } from "./retest.js";
 import { notifyInApp } from "./notifications.js";
@@ -209,7 +210,7 @@ export async function notifyDue(orgId: string, userId: string, statuses: RetestS
     const overdue = due < now;
     const title = overdue
       ? `Refaça ${INSTRUMENT_LABEL[s.instrument]}: o prazo venceu`
-      : `${INSTRUMENT_LABEL[s.instrument]} vence em ${Math.max(0, Math.ceil((due - now) / 86400000))} dia(s)`;
+      : `${INSTRUMENT_LABEL[s.instrument]} vence em ${plural(Math.max(0, Math.ceil((due - now) / 86400000)), "dia", "dias")}`;
     const already = await prisma.notificationLog.findFirst({
       where: {
         userId,

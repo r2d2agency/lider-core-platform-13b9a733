@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -277,7 +278,7 @@ function NotesPage() {
               </p>
               <p className="mt-3 text-[11px] text-muted-foreground">
                 {new Date(n.meetingAt ?? n.createdAt).toLocaleString("pt-BR")}
-                {n.participants.length ? ` · ${n.participants.length} participante(s)` : ""}
+                {n.participants.length ? ` · ${plural(n.participants.length, "participante", "participantes")}` : ""}
               </p>
             </button>
           ))}

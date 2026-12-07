@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BarChart3,
@@ -93,7 +94,7 @@ export function Nr1Workspace({
             </span>
             {role !== "observer" && openCount > 0 && (
               <button onClick={() => onNavigate("denuncias")} className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-3 py-1 text-background">
-                {openCount} em aberto{lateCount > 0 && <span className="rounded-full bg-rose-500 px-1.5 text-white">{lateCount} atrasada(s)</span>}
+                {openCount} em aberto{lateCount > 0 && <span className="rounded-full bg-rose-500 px-1.5 text-white">{plural(lateCount, "atrasada", "atrasadas")}</span>}
               </button>
             )}
           </div>

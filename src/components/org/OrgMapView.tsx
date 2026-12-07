@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -440,7 +441,7 @@ function AreaPanel({ area }: { area: Area }) {
   return (
     <div className="mt-4 space-y-4 text-sm">
       <div className="rounded-2xl border border-border bg-secondary/30 px-4 py-3 text-sm text-muted-foreground">
-        Esta área reúne {area.peopleCount} pessoa(s) distribuídas em {area.teams.length} equipe(s).
+        Esta área reúne {plural(area.peopleCount, "pessoa distribuída", "pessoas distribuídas")} em {plural(area.teams.length, "equipe", "equipes")}.
       </div>
       <Row label="Missão" value={area.mission ?? "—"} />
       <Row label="Objetivo" value={area.objective ?? "—"} />
@@ -481,7 +482,7 @@ function TeamPanel({ team }: { team: Team }) {
   return (
     <div className="mt-4 space-y-4 text-sm">
       <div className="rounded-2xl border border-border bg-secondary/30 px-4 py-3 text-sm text-muted-foreground">
-        Este time tem {team.members.length} pessoa(s).{linkPeople ? " Clique em alguém abaixo para abrir o detalhe do liderado." : ""}
+        Este time tem {plural(team.members.length, "pessoa", "pessoas")}.{linkPeople ? " Clique em alguém abaixo para abrir o detalhe do liderado." : ""}
       </div>
       <Row label="Missão" value={team.mission ?? "—"} />
       <Row label="Objetivos" value={team.objectives ?? "—"} />

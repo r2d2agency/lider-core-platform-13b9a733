@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -378,7 +379,7 @@ function CapacityTab() {
               </div>
               <div className="mt-1 font-display text-3xl">{c.organizations}</div>
               <div className="mt-1 text-xs text-muted-foreground">
-                {c.activeOrganizations} ativa(s)
+                {plural(c.activeOrganizations, "ativa", "ativas")}
               </div>
             </div>
             <div className="rounded-2xl border border-border bg-card p-4">

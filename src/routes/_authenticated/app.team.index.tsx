@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { NineBoxMatrix } from "@/components/ninebox/NineBoxMatrix";
 import { useMemo, useState } from "react";
@@ -75,7 +76,7 @@ function HandoverCard({ orgId }: { orgId: string }) {
             {latest.completedAt && ` em ${new Date(latest.completedAt).toLocaleDateString("pt-BR")}`}
           </div>
           <div className="text-xs text-muted-foreground">
-            {s.members.length} pessoa(s) · {s.goals.length} meta(s) em andamento
+            {plural(s.members.length, "pessoa", "pessoas")} · {plural(s.goals.length, "meta", "metas")} em andamento
             {s.previousLeader && ` · líder anterior: ${s.previousLeader.name}`}
           </div>
         </div>

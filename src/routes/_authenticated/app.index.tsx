@@ -1,6 +1,7 @@
 // Home do líder — "Briefing do dia" (Sistema Operacional do Líder).
 // Este é o seu sistema de liderança. Aqui você acompanha o que precisa
 // da sua atenção e transforma desenvolvimento em rotina.
+import { plural } from "@/lib/plural";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -255,8 +256,8 @@ function ReassessmentDueCard() {
         </div>
         <div className="mt-1 font-medium">
           {late.length > 0
-            ? `${late.length} avaliação(ões) com prazo vencido`
-            : `${due.length} avaliação(ões) vencem em breve`}
+            ? `${plural(late.length, "avaliação", "avaliações")} com prazo vencido`
+            : `${plural(due.length, "avaliação vence", "avaliações vencem")} em breve`}
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
           {due

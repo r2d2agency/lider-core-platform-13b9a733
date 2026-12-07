@@ -329,7 +329,7 @@ export function GrowthView({
                       <div className="h-full bg-[var(--pilar-r)]" style={{ width: `${c.progress ?? 0}%` }} />
                     </div>
                     <div className="mt-1 text-xs text-muted-foreground">
-                      {c.done} de {c.total} meta(s) concluída(s)
+                      {c.done} de {c.total === 1 ? "meta concluída" : "metas concluídas"}
                       {c.atRisk > 0 ? ` · ${c.atRisk} em risco` : ""}
                       {c.progress != null ? ` · ${c.progress}% do alvo` : ""}
                     </div>

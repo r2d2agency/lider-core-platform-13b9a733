@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -1046,7 +1047,7 @@ function RetroDialog({ cycle, onClose }: { cycle: Cycle; onClose: () => void }) 
 
         {retros.length > 0 && step === 0 && (
           <div className="rounded-lg border border-border/60 bg-muted/40 p-3 text-xs text-muted-foreground">
-            {retros.length} retrospectiva(s) já registrada(s) neste ciclo.
+            {plural(retros.length, "retrospectiva já registrada", "retrospectivas já registradas")} neste ciclo.
           </div>
         )}
       </div>
@@ -2152,7 +2153,7 @@ function TeamReadinessTab({
                 <strong>
                   {MONTHS_PT[t.periodMonth - 1]}/{t.periodYear}
                 </strong>{" "}
-                — {t.actions.length} ação(ões) marcada(s)
+                — {plural(t.actions.length, "ação marcada", "ações marcadas")}
                 {t.monthlyPlan && <span className="text-muted-foreground"> · {t.monthlyPlan}</span>}
               </li>
             ))}

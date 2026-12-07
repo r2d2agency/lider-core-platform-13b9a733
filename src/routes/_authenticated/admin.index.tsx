@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -168,9 +169,9 @@ function AdminHome() {
       {/* Alertas */}
       {t && (t.pendingRequests > 0 || t.pastDue > 0 || t.atRisk > 0) && (
         <div className="grid gap-3 md:grid-cols-3">
-          {t.pendingRequests > 0 && <AlertCard to="/admin/registration-requests" tone="info" icon={Inbox} title={`${t.pendingRequests} solicitação(ões) de cadastro`} text="Empresas e líderes aguardando aprovação." />}
-          {t.pastDue > 0 && <AlertCard to="/admin/billing" tone="bad" icon={DollarSign} title={`${t.pastDue} assinatura(s) atrasada(s)`} text="Pagamentos pendentes — risco de churn." />}
-          {t.atRisk > 0 && <AlertCard to="#saude" tone="warn" icon={AlertTriangle} title={`${t.atRisk} empresa(s) em risco`} text="Pouco uso, sem líderes ativos ou cobrança pendente." />}
+          {t.pendingRequests > 0 && <AlertCard to="/admin/registration-requests" tone="info" icon={Inbox} title={`${plural(t.pendingRequests, "solicitação", "solicitações")} de cadastro`} text="Empresas e líderes aguardando aprovação." />}
+          {t.pastDue > 0 && <AlertCard to="/admin/billing" tone="bad" icon={DollarSign} title={`${plural(t.pastDue, "assinatura atrasada", "assinaturas atrasadas")}`} text="Pagamentos pendentes — risco de churn." />}
+          {t.atRisk > 0 && <AlertCard to="#saude" tone="warn" icon={AlertTriangle} title={`${plural(t.atRisk, "empresa", "empresas")} em risco`} text="Pouco uso, sem líderes ativos ou cobrança pendente." />}
         </div>
       )}
 
@@ -219,7 +220,7 @@ function AdminHome() {
                     <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-[color:var(--neo-cream)]">
                       <div className="h-full rounded-full" style={{ width: `${Math.max(3, (p.mrrCents / max) * 100)}%`, background: `linear-gradient(90deg, ${COLORS.accent}, ${COLORS.accent2})` }} />
                     </div>
-                    <div className="mt-1 text-[11px] text-[color:var(--neo-muted)]">{p.count} assinatura(s)</div>
+                    <div className="mt-1 text-[11px] text-[color:var(--neo-muted)]">{plural(p.count, "assinatura", "assinaturas")}</div>
                   </li>
                 );
               })}

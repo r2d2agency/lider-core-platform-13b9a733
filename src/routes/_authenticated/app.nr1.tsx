@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -1443,7 +1444,7 @@ export function SurveysSection({ orgId }: { orgId: string }) {
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="flex items-center gap-2 text-xs">
                     <span className="rounded-full border border-border bg-background/80 px-2.5 py-1 font-semibold tabular-nums text-foreground">
-                      {s.responseCount} resposta(s)
+                      {plural(s.responseCount, "resposta", "respostas")}
                     </span>
                     {s.avgScore != null && (
                       <span className="text-muted-foreground">· média {s.avgScore.toFixed(1)}/5</span>
@@ -1632,7 +1633,7 @@ function SurveyDetailDialog({
         <p className="text-xs text-muted-foreground">
           {detail.isLoading
             ? "Carregando…"
-            : `${reportCount} resposta(s) anônima(s)` +
+            : plural(reportCount, "resposta anônima", "respostas anônimas") +
               (detail.data?.resultAvailable
                 ? ` · ${
                     detail.data.previousLabel

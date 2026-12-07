@@ -1,3 +1,4 @@
+import { plural } from "../lib/plural.js";
 import { Router, type Response } from "express";
 import { z } from "zod";
 import { prisma } from "../prisma.js";
@@ -1186,8 +1187,8 @@ organizationRouter.get("/:orgId/delegations/follow-up", async (req, res) => {
       staleDays,
       reason:
         overdueDays != null && overdueDays > 0
-          ? `Atrasada há ${overdueDays} dia(s)`
-          : `Sem movimento há ${staleDays} dia(s)`,
+          ? `Atrasada há ${plural(overdueDays, "dia", "dias")}`
+          : `Sem movimento há ${plural(staleDays, "dia", "dias")}`,
     };
   });
   res.json(enriched);

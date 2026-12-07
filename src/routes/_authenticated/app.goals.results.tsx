@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -81,7 +82,7 @@ function MyResultsPage() {
           </div>
           {open.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-2 text-xs">
-              <span className="rounded-full border border-border bg-background/70 px-3 py-1">{open.length} meta(s) no ciclo</span>
+              <span className="rounded-full border border-border bg-background/70 px-3 py-1">{plural(open.length, "meta", "metas")} no ciclo</span>
               {due > 0 && <span className="rounded-full bg-primary px-3 py-1 font-medium text-primary-foreground">{due} pedindo sua atualização</span>}
             </div>
           )}
@@ -256,7 +257,7 @@ function TeamStrip({ a, orgId }: { a: MyAssignment; orgId: string }) {
           <Users className="h-4 w-4 text-primary" /> Com a equipe
         </span>
         <span>
-          {t.parts} parte(s) dividida(s)
+          {plural(t.parts, "parte dividida", "partes divididas")}
           {t.partsTarget != null && (
             <>
               {" "}

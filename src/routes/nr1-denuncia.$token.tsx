@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -184,7 +185,7 @@ function PublicComplaintPage() {
             {[
               ["Anônimo", "Não pedimos nome, e-mail nem guardamos dados do seu celular ou rede."],
               ["Sigiloso", `Só o ${meta.committee} lê. Quem for citado na denúncia não tem acesso a ela.`],
-              ["Com retorno", `Você recebe um protocolo para acompanhar. O comitê confirma o recebimento em até ${meta.ackDays} dia(s).`],
+              ["Com retorno", `Você recebe um protocolo para acompanhar. O comitê confirma o recebimento em até ${plural(meta.ackDays, "dia", "dias")}.`],
               ["Sem retaliação", "Retaliar quem denuncia de boa-fé é proibido e também pode ser denunciado aqui."],
             ].map(([t, d]) => (
               <li key={t} className="flex gap-3">
@@ -503,7 +504,7 @@ Chave: ${accessKey}`);
       </div>
       <h1 className="mt-5 font-display text-3xl">Denúncia registrada</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        O comitê foi avisado e deve confirmar o recebimento em até {ackDays} dia(s). Use os dados abaixo para acompanhar e conversar com o comitê sem se identificar.
+        O comitê foi avisado e deve confirmar o recebimento em até {plural(ackDays, "dia", "dias")}. Use os dados abaixo para acompanhar e conversar com o comitê sem se identificar.
       </p>
       <div className="mt-6 grid gap-3 text-left sm:grid-cols-2">
         <div className="rounded-2xl border border-border bg-secondary/40 p-4">

@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -280,7 +281,7 @@ function PdiAutoPage() {
                     {r.status === "never"
                       ? "Nunca feito"
                       : r.status === "overdue"
-                        ? `Vencido há ${r.overdueDays} dia(s)`
+                        ? `Vencido há ${plural(r.overdueDays, "dia", "dias")}`
                         : r.status === "warning"
                           ? "Vence em breve"
                           : "Em dia"}
@@ -312,7 +313,7 @@ function PdiAutoPage() {
               {current
                 ? `${statusLabel} · ${current.completedGoals}/${current.totalGoals} metas concluídas`
                 : summary?.concludedCycles
-                  ? `${summary.concludedCycles} ciclo(s) concluído(s) até agora`
+                  ? `${plural(summary.concludedCycles, "ciclo concluído", "ciclos concluídos")} até agora`
                   : "Você ainda não iniciou um ciclo pessoal salvo"}
             </div>
           </div>

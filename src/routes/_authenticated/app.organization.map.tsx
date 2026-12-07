@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -112,7 +113,7 @@ export function ImportDialog({ orgId }: { orgId: string }) {
       setPreview(data);
       if (!dryRun) {
         toast.success(
-          `Organograma importado: ${data.areas} área(s), ${data.teams} equipe(s), ${data.people} pessoa(s).`,
+          `Organograma importado: ${plural(data.areas, "área", "áreas")}, ${plural(data.teams, "equipe", "equipes")}, ${plural(data.people, "pessoa", "pessoas")}.`,
         );
         qc.invalidateQueries({ queryKey: ["org", "map", orgId] });
         setOpen(false);
@@ -218,12 +219,12 @@ export function ImportDialog({ orgId }: { orgId: string }) {
             <div className="rounded-2xl border border-border bg-secondary/30 p-4 text-sm">
               <div className="font-medium">Pré-visualização</div>
               <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-muted-foreground md:grid-cols-3">
-                <span>{preview.branches} filial(is)</span>
-                <span>{preview.areas} área(s)</span>
-                <span>{preview.teams} equipe(s)</span>
-                <span>{preview.roles} cargo(s)</span>
-                <span>{preview.people} pessoa(s)</span>
-                <span>{preview.leaders} líder(es)</span>
+                <span>{plural(preview.branches, "filial", "filiais")}</span>
+                <span>{plural(preview.areas, "área", "áreas")}</span>
+                <span>{plural(preview.teams, "equipe", "equipes")}</span>
+                <span>{plural(preview.roles, "cargo", "cargos")}</span>
+                <span>{plural(preview.people, "pessoa", "pessoas")}</span>
+                <span>{plural(preview.leaders, "líder", "líderes")}</span>
               </div>
               {preview.errors?.length > 0 && (
                 <ul className="mt-3 space-y-1 text-xs text-destructive">

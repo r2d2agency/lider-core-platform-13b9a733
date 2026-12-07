@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -485,9 +486,9 @@ function ResultsPage() {
                           </span>
                           <span>
                             <Users className="mr-1 inline h-3 w-3" />
-                            {g.breakdowns.length} desdobramento(s)
+                            {plural(g.breakdowns.length, "desdobramento", "desdobramentos")}
                           </span>
-                          <span>{pendingActions.length} ação(ões) aberta(s)</span>
+                          <span>{plural(pendingActions.length, "ação aberta", "ações abertas")}</span>
                         </div>
                       </div>
                     </div>
@@ -1091,7 +1092,7 @@ function buildLeaderAgenda(goals: NonNullable<Overview["activeCycle"]>["goals"])
       items.push(`${goal.title}: vincule um indicador para antecipar desvios.`);
     } else if (openActions.length > 0) {
       items.push(
-        `${goal.title}: ${openActions.length} ação(ões) ainda precisam de acompanhamento.`,
+        `${goal.title}: ${plural(openActions.length, "ação ainda precisa", "ações ainda precisam")} de acompanhamento.`,
       );
     } else if (goal.breakdowns.length === 0) {
       items.push(`${goal.title}: desdobre a meta entre os responsáveis do time.`);

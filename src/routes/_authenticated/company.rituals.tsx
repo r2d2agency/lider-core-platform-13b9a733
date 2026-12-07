@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -245,11 +246,11 @@ function CompanyRitualsPage() {
                         <Bar100 value={st.pct} />
                         <div className="flex justify-between text-xs text-muted-foreground">
                           <span>
-                            {st.done} de {st.expected} encontros · {st.leaders} líder(es)
+                            {st.done} de {st.expected} encontros · {plural(st.leaders, "líder", "líderes")}
                           </span>
                           <span className={pctTone(st.pct)}>{st.pct ?? "—"}%</span>
                         </div>
-                        {st.missing > 0 && <div className="text-xs text-red-600 dark:text-red-400">{st.missing} líder(es) ainda não criaram</div>}
+                        {st.missing > 0 && <div className="text-xs text-red-600 dark:text-red-400">{plural(st.missing, "líder ainda não criou", "líderes ainda não criaram")}</div>}
                       </div>
                     )}
                   </li>
@@ -312,7 +313,7 @@ function CompanyRitualsPage() {
                           <Bar100 value={a.pct} />
                         </div>
                         <div className="mt-1 text-xs text-muted-foreground">
-                          {a.leaders} líder(es){a.missing ? ` · ${a.missing} ritual(is) não criado(s)` : ""}
+                          {plural(a.leaders, "líder", "líderes")}{a.missing ? ` · ${plural(a.missing, "ritual não criado", "rituais não criados")}` : ""}
                         </div>
                       </button>
                     </li>
@@ -354,7 +355,7 @@ function CompanyRitualsPage() {
                         <div className="min-w-0 lg:w-60">
                           <div className="truncate font-medium">{l.name}</div>
                           <div className="text-xs text-muted-foreground">
-                            {l.area ?? "Sem área"} · {l.teamSize} liderado(s) direto(s)
+                            {l.area ?? "Sem área"} · {plural(l.teamSize, "liderado direto", "liderados diretos")}
                           </div>
                         </div>
                         <div className="flex flex-1 flex-wrap gap-1.5">

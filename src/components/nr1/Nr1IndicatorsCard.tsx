@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, Minus, RefreshCw, ShieldAlert } from "lucide-react";
@@ -107,9 +108,9 @@ export function Nr1IndicatorsCard({
             . Meta: {META}% (faixa favorável do NR-1).
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {atencao} fator(es) em atenção · {prioridade} fator(es) em prioridade.
+            {plural(atencao, "fator", "fatores")} em atenção · {plural(prioridade, "fator", "fatores")} em prioridade.
             {data.insufficientCount > 0 && (
-              <> {data.insufficientCount} rodada(s) sem resultado por anonimato.</>
+              <> {plural(data.insufficientCount, "rodada", "rodadas")} sem resultado por anonimato.</>
             )}
           </p>
         </div>

@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
@@ -95,7 +96,7 @@ function CompanyImportPage() {
         qc.invalidateQueries({ queryKey: ["company", k, orgId] }),
       );
       const failed = r.rows.filter((x) => !x.ok).length;
-      if (failed) toast.warning(`Importação concluída com ${failed} linha(s) com erro.`);
+      if (failed) toast.warning(`Importação concluída com ${plural(failed, "linha", "linhas")} com erro.`);
       else toast.success("Importação concluída.");
     },
     onError: (e: Error) => toast.error(e.message),
@@ -213,7 +214,7 @@ function CompanyImportPage() {
                 <h2 className="font-display text-lg">{done ? "Resultado da importação" : "Prévia"}</h2>
                 {preview && (
                   <Button onClick={() => run.mutate(false)} disabled={!canImport || run.isPending}>
-                    {run.isPending ? "Importando…" : `3. Importar ${s.valid} linha(s)`}
+                    {run.isPending ? "Importando…" : `3. Importar ${plural(s.valid, "linha", "linhas")}`}
                   </Button>
                 )}
                 {done && (

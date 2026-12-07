@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -234,8 +235,8 @@ function ExecutiveCockpit({ orgId }: { orgId: string }) {
                 </div>
                 {(teamHealth.data?.membersAtRisk ?? 0) > 0 && (
                   <div className="flex items-center gap-1 text-[11px] text-rose-600">
-                    <AlertTriangle className="h-3 w-3" /> {teamHealth.data?.membersAtRisk}{" "}
-                    colaborador(es) em risco
+                    <AlertTriangle className="h-3 w-3" /> {plural(teamHealth.data?.membersAtRisk ?? 0, "colaborador", "colaboradores")}{" "}
+                    em risco
                   </div>
                 )}
               </>
@@ -556,7 +557,7 @@ function EvolutionPageInner() {
                       {
                         label: "Delegações (35%)",
                         value: current.breakdown.delegScore,
-                        hint: `${current.breakdown.delegations.onTime}/${current.breakdown.delegations.total} no prazo · ${current.breakdown.delegations.overdue} atrasada(s)`,
+                        hint: `${current.breakdown.delegations.onTime}/${current.breakdown.delegations.total} no prazo · ${plural(current.breakdown.delegations.overdue, "atrasada", "atrasadas")}`,
                       },
                       {
                         label: "Indicadores (30%)",
@@ -611,7 +612,7 @@ function EvolutionPageInner() {
                   <div className="eyebrow">Tendência</div>
                   <h3 className="mt-1 font-display text-xl">Últimos meses</h3>
                 </div>
-                <div className="text-xs text-muted-foreground">{trend.length} snapshot(s)</div>
+                <div className="text-xs text-muted-foreground">{plural(trend.length, "snapshot", "snapshots")}</div>
               </div>
               {trend.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-border bg-secondary/20 p-6 text-sm text-muted-foreground">
@@ -638,7 +639,7 @@ function EvolutionPageInner() {
                   <h3 className="mt-1 font-display text-xl">Plano de ação</h3>
                 </div>
                 <span className="text-xs uppercase tracking-widest text-muted-foreground">
-                  {commitments.length} ativo(s)
+                  {plural(commitments.length, "ativo", "ativos")}
                 </span>
               </div>
               {commitments.length === 0 ? (
@@ -670,7 +671,7 @@ function EvolutionPageInner() {
                   <h3 className="mt-1 font-display text-xl">Últimos 6 meses</h3>
                 </div>
                 <span className="text-xs uppercase tracking-widest text-muted-foreground">
-                  {timeline.data?.length ?? 0} evento(s)
+                  {plural(timeline.data?.length ?? 0, "evento", "eventos")}
                 </span>
               </div>
               {timeline.isLoading ? (

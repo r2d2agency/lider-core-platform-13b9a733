@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { Calendar, ClipboardList, Target, Users } from "lucide-react";
 
 export type TeamSnapshot = {
@@ -83,7 +84,7 @@ export function HandoverSnapshot({ snapshot, audience }: { snapshot: TeamSnapsho
                 <div className="mt-1 flex flex-wrap gap-1.5 text-[11px]">
                   {m.autonomyLevel && <span className="rounded bg-secondary px-1.5 py-0.5">{AUTONOMY[m.autonomyLevel] ?? m.autonomyLevel}</span>}
                   {m.activePdis.map((p) => <span key={p} className="rounded bg-primary/10 px-1.5 py-0.5 text-primary">PDI: {p}</span>)}
-                  {m.openDelegations > 0 && <span className="rounded bg-secondary px-1.5 py-0.5">{m.openDelegations} delegação(ões) aberta(s)</span>}
+                  {m.openDelegations > 0 && <span className="rounded bg-secondary px-1.5 py-0.5">{plural(m.openDelegations, "delegação aberta", "delegações abertas")}</span>}
                 </div>
                 {m.expectedDeliverables.length > 0 && (
                   <div className="mt-2 text-xs text-muted-foreground">Entregas esperadas: {m.expectedDeliverables.join(" · ")}</div>

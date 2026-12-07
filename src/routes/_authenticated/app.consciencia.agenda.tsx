@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -237,7 +238,7 @@ function AgendaPage() {
           {overdue.length > 0 && (
             <div className="rounded-2xl border border-destructive/40 bg-destructive/8 p-4">
               <div className="flex items-center gap-2 text-sm font-semibold text-destructive">
-                <AlertTriangle className="h-4 w-4" /> {overdue.length} atrasado(s)
+                <AlertTriangle className="h-4 w-4" /> {plural(overdue.length, "atrasado", "atrasados")}
               </div>
               <ul className="mt-2 space-y-1 text-sm">
                 {overdue.slice(0, 3).map((i) => (
@@ -443,7 +444,7 @@ function AgendaPage() {
                 month: "long",
               })}
               {" · "}
-              {dayItems.length} compromisso(s)
+              {plural(dayItems.length, "compromisso", "compromissos")}
             </div>
             <Button size="sm" variant="outline" className="h-7 gap-1 text-xs" onClick={() => openNew(selectedDay)}>
               <Plus className="h-3 w-3" /> Adicionar

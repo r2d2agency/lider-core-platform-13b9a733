@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -558,7 +559,7 @@ function CompanyDashboard() {
           <StatusTile
             icon={ShieldAlert}
             label="NR-1"
-            value={d?.nr1.active ? (d.nr1.openCases > 0 ? `${d.nr1.openCases} denúncia(s) em aberto` : "Ativa · sem denúncias abertas") : "Não ativada"}
+            value={d?.nr1.active ? (d.nr1.openCases > 0 ? `${plural(d.nr1.openCases, "denúncia", "denúncias")} em aberto` : "Ativa · sem denúncias abertas") : "Não ativada"}
             tone={d?.nr1.active ? (d.nr1.openCases > 0 ? "warn" : "ok") : "muted"}
             to="/company/nr1"
           />
@@ -741,7 +742,7 @@ function RitualComplianceStrip({ orgId }: { orgId: string }) {
         suffix="%"
         tone={s.pct == null ? undefined : s.pct >= 80 ? "good" : "warn"}
         icon={<CalendarCheck className="h-4 w-4" />}
-        hint={`${s.policies} ritual(is) exigido(s) · 4 semanas`}
+        hint={`${plural(s.policies, "ritual exigido", "rituais exigidos")} · 4 semanas`}
       />
       <MetricCard eyebrow="Encontros realizados" value={s.done} icon={<CheckCircle2 className="h-4 w-4" />} hint={`${s.missed} perdidos ou cancelados`} delay={0.05} />
       <MetricCard eyebrow="Líderes em dia" value={s.onTrack} suffix={`de ${s.onTrack + s.behind}`} icon={<Users className="h-4 w-4" />} hint="80% ou mais do previsto" delay={0.1} />
