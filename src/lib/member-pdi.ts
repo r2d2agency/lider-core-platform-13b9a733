@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { plural } from "@/lib/plural";
 
 export type PdiGoalStatus = "a_fazer" | "em_andamento" | "concluido" | "atrasado" | "bloqueado" | "cancelado";
 export type PdiOrigin = "nine_box" | "perfil" | "feedback" | "manual" | "modelo_cargo" | "ia";
@@ -142,10 +143,10 @@ export function pdiCardState(d: MemberPdi | undefined): {
     if (d.lastCompleted) return { value: "Sem PDI ativo", hint: `Último PDI concluído em ${ddmm(d.lastCompleted.completedAt)}`, tone: "warn" };
     return { value: "Sem PDI", hint: d.member.profileComplete ? "Criar agora" : "Comece completando o perfil", tone: "warn" };
   }
-  if (cur.status === "rascunho") return { value: "PDI em rascunho", hint: `${s.total} ação(ões) · revisar e ativar`, tone: "warn" };
-  if (s.reviewOverdueDays > 0) return { value: `${s.pct}% concluído`, hint: `Revisão vencida há ${s.reviewOverdueDays} dia(s)`, tone: "danger" };
-  if (s.late > 0) return { value: `${s.pct}% concluído`, hint: `${s.late} meta(s) atrasada(s)`, tone: "warn" };
-  return { value: `${s.pct}% concluído`, hint: `${s.open} meta(s) em aberto · revisar em ${ddmm(s.reviewAt)}`, tone: "ok" };
+  if (cur.status === "rascunho") return { value: "PDI em rascunho", hint: `${plural(s.total, "ação", "ações")} · revisar e ativar`, tone: "warn" };
+  if (s.reviewOverdueDays > 0) return { value: `${s.pct}% concluído`, hint: `Revisão vencida há ${plural(s.reviewOverdueDays, "dia", "dias")}`, tone: "danger" };
+  if (s.late > 0) return { value: `${s.pct}% concluído`, hint: plural(s.late, "meta atrasada", "metas atrasadas"), tone: "warn" };
+  return { value: `${s.pct}% concluído`, hint: `${plural(s.open, "meta em aberto", "metas em aberto")} · revisar em ${ddmm(s.reviewAt)}`, tone: "ok" };
 }
 
 export const memberPdiKey = (orgId: string, membershipId: string) => ["member-pdi", orgId, membershipId];

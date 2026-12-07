@@ -6,6 +6,7 @@ import { requireAuth } from "../auth.js";
 import { resolveOrgContext } from "../lib/org-access.js";
 import { computeScoreForUser } from "./evolution.routes.js";
 import { ritualAccess, ownRitualsWhere, visibleRitualsWhere } from "../lib/ritual-scope.js";
+import { plural } from "../lib/plural.js";
 
 /**
  * Rotas do "eu logado" — dados agregados para a Home (Briefing do dia),
@@ -358,7 +359,7 @@ meRouter.get("/home/attention", async (req, res) => {
         const linkSearch = { tab: "metas" };
         if (p.reviewAt && p.reviewAt < today0) {
           const days = Math.max(1, Math.floor((today0.getTime() - p.reviewAt.getTime()) / DAY));
-          items.push({ id: `pdi-review-${p.id}`, title: `PDI de ${first}`, reason: `Revisão do PDI vencida há ${days} dia(s)`, severity: "high", kind: "pdi", link, linkSearch });
+          items.push({ id: `pdi-review-${p.id}`, title: `PDI de ${first}`, reason: `Revisão do PDI vencida há ${plural(days, "dia", "dias")}`, severity: "high", kind: "pdi", link, linkSearch });
         }
         const late = p.goals.find((g) => goalLate(g, now.getTime()));
         if (late)

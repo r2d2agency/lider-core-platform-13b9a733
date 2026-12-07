@@ -26,6 +26,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { plural } from "@/lib/plural";
 
 type Candidate = Omit<GoalDraft, "dueAt"> & { dueInDays: number; group: string };
 
@@ -506,7 +507,7 @@ export function PdiWizard({
               </p>
             </div>
             <div className="rounded-xl bg-secondary/40 p-3 text-xs text-muted-foreground">
-              {goals.length} meta(s) · revisão {CADENCE_LABEL[cadence].toLowerCase()}
+              {plural(goals.length, "meta", "metas")} · revisão {CADENCE_LABEL[cadence].toLowerCase()}
               {reviewAt && <> · primeira em {ddmm(`${reviewAt}T12:00:00`)}</>}
             </div>
             <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-4">

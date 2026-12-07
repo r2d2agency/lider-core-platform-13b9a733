@@ -49,6 +49,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { plural } from "@/lib/plural";
 
 const TABS = ["visao", "timeline", "metas", "feedbacks", "assessments", "onezone", "rituais", "carreira"] as const;
 type TabKey = (typeof TABS)[number];
@@ -343,28 +344,28 @@ function MemberDetail() {
     attention.push({
       key: "pdi-review",
       tone: "danger",
-      text: `Revisão do PDI vencida há ${pdiS.reviewOverdueDays} dia(s)`,
+      text: `Revisão do PDI vencida há ${plural(pdiS.reviewOverdueDays, "dia", "dias")}`,
       cta: { label: "Revisar PDI", onClick: openPdiTab },
     });
   if (pdiS && pdiS.late > 0)
     attention.push({
       key: "pdi-late",
       tone: "warn",
-      text: `${pdiS.late} meta(s) do PDI atrasada(s)`,
+      text: pdiS.late === 1 ? "1 meta do PDI atrasada" : `${pdiS.late} metas do PDI atrasadas`,
       cta: { label: "Abrir PDI", onClick: openPdiTab },
     });
   if (pdiS && pdiS.stalled > 0 && pdiCur?.status === "ativo")
     attention.push({
       key: "pdi-stalled",
       tone: "warn",
-      text: `${pdiS.stalled} meta(s) do PDI sem atualização há mais de 30 dias`,
+      text: `${plural(pdiS.stalled, "meta", "metas")} do PDI sem atualização há mais de 30 dias`,
       cta: { label: "Atualizar", onClick: openPdiTab },
     });
   if (pdiCur?.status === "rascunho")
     attention.push({
       key: "pdi-draft",
       tone: "info",
-      text: `PDI de ${first} em rascunho com ${pdiS?.total ?? 0} ação(ões)`,
+      text: `PDI de ${first} em rascunho com ${plural(pdiS?.total ?? 0, "ação", "ações")}`,
       cta: { label: "Revisar e ativar", onClick: openPdiTab },
     });
   if (pdiQ.data && !pdiCur)
@@ -469,7 +470,7 @@ function MemberDetail() {
           <Fact
             label="Delegações"
             value={`${facts.openDelegs.length} em aberto`}
-            hint={facts.overdueDelegs.length ? `${facts.overdueDelegs.length} atrasada(s)` : "Nenhuma atrasada"}
+            hint={facts.overdueDelegs.length ? plural(facts.overdueDelegs.length, "atrasada", "atrasadas") : "Nenhuma atrasada"}
             tone={facts.overdueDelegs.length ? "danger" : "neutral"}
             onClick={() => setTab("timeline")}
           />

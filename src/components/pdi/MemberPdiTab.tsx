@@ -37,6 +37,7 @@ import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { plural } from "@/lib/plural";
 
 type GoalWork = {
   parts: Array<{ goal: { id: string; title: string } }>;
@@ -191,8 +192,10 @@ function PdiBody({
           <ClipboardCheck className="h-4 w-4 shrink-0 text-amber-600" />
           <span className="min-w-0 flex-1">
             {nbCount > 0 && nbCount === s.total
-              ? `Criamos um rascunho com as ${nbCount} ações da avaliação 9-Box. Revise e ative.`
-              : `PDI em rascunho com ${s.total} ação(ões). Revise e ative.`}
+              ? nbCount === 1
+                ? "Criamos um rascunho com a ação da avaliação 9-Box. Revise e ative."
+                : `Criamos um rascunho com as ${nbCount} ações da avaliação 9-Box. Revise e ative.`
+              : `PDI em rascunho com ${plural(s.total, "ação", "ações")}. Revise e ative.`}
           </span>
           {d.canEdit && (
             <Button size="sm" onClick={onCreate}>
@@ -204,7 +207,7 @@ function PdiBody({
       {cur.status === "ativo" && s.reviewOverdueDays > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-rose-500/30 bg-rose-500/5 p-3 text-sm">
           <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
-          <span className="min-w-0 flex-1 font-medium text-rose-700 dark:text-rose-300">Revisão vencida há {s.reviewOverdueDays} dia(s).</span>
+          <span className="min-w-0 flex-1 font-medium text-rose-700 dark:text-rose-300">Revisão vencida há {plural(s.reviewOverdueDays, "dia", "dias")}.</span>
           {d.canEdit && (
             <Button
               size="sm"
@@ -282,8 +285,8 @@ function PdiBody({
         <div className="mt-3">
           <div className="mb-1 flex justify-between text-xs text-muted-foreground">
             <span>
-              {s.done} de {s.total} metas concluídas
-              {s.late > 0 && <span className="font-medium text-amber-600"> · {s.late} atrasada(s)</span>}
+              {s.done} de {plural(s.total, "meta concluída", "metas concluídas")}
+              {s.late > 0 && <span className="font-medium text-amber-600"> · {plural(s.late, "atrasada", "atrasadas")}</span>}
             </span>
             <span>{s.pct}%</span>
           </div>

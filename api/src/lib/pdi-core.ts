@@ -1,5 +1,6 @@
 import type { PdiGoalStatus, PdiStatus } from "@prisma/client";
 import { prisma } from "../prisma.js";
+import { plural } from "./plural.js";
 
 /**
  * Núcleo do PDI: uma só fonte para metas de desenvolvimento.
@@ -149,7 +150,7 @@ export async function migrateNineBoxActions() {
       });
       n++;
     }
-    if (n) console.log(`[pdi] ${n} ação(ões) da 9-Box migradas para o PDI`);
+    if (n) console.log(`[pdi] ${plural(n, "ação da 9-Box migrada", "ações da 9-Box migradas")} para o PDI`);
   } catch (err) {
     console.error("[pdi] falha ao migrar ações da 9-Box", err);
   }
@@ -175,8 +176,14 @@ export async function pdiAgendaText(orgId: string, subjectUserId: string, until:
   if (parts.length === 1) {
     const doing = open.filter((g) => g.status === "em_andamento").length;
     const notStarted = open.filter((g) => g.status === "a_fazer").length;
-    const bits = [doing ? `${doing} em andamento` : "", notStarted ? `${notStarted} não iniciada(s)` : "", open.length - doing - notStarted ? `${open.length - doing - notStarted} bloqueada(s)` : ""].filter(Boolean);
-    parts.push(`${open.length} meta(s) abertas (${bits.join(", ")}) — atualizar o andamento de cada uma`);
+    const blocked = open.length - doing - notStarted;
+    // Só os status que têm meta. Com 1 meta só, o status vai sem número: "1 meta aberta (em andamento)".
+    const bits = [
+      doing ? (open.length === 1 ? "em andamento" : `${doing} em andamento`) : "",
+      notStarted ? (open.length === 1 ? "não iniciada" : plural(notStarted, "não iniciada", "não iniciadas")) : "",
+      blocked ? (open.length === 1 ? "bloqueada" : plural(blocked, "bloqueada", "bloqueadas")) : "",
+    ].filter(Boolean);
+    parts.push(`${plural(open.length, "meta aberta", "metas abertas")} (${bits.join(", ")})`);
   }
   return parts.join(" · ").slice(0, 1000);
 }

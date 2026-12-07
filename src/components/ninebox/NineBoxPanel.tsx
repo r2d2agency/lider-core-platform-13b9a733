@@ -42,6 +42,7 @@ import {
   type NineBoxAssessment,
   type ScoreItem,
 } from "@/lib/ninebox";
+import { plural } from "@/lib/plural";
 
 type Tab = "posicao" | "avaliar" | "plano" | "historico";
 
@@ -834,7 +835,7 @@ function HistoryView({ assessments, actions }: { assessments: NineBoxAssessment[
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">
                   Competências {fmt(a.competencyAvg)} · Potencial {fmt(a.potentialAvg)}
-                  {linked > 0 ? ` · ${linked} ação(ões) concluída(s) neste quadrante` : ""}
+                  {linked > 0 ? ` · ${plural(linked, "ação concluída", "ações concluídas")} neste quadrante` : ""}
                 </div>
                 {a.evidenceNotes && <p className="mt-1.5 text-xs text-muted-foreground">“{a.evidenceNotes}”</p>}
               </div>
@@ -893,7 +894,7 @@ export function NineBoxCard({
                 {current!.quadrant} · {qd.profile}
               </div>
               <div className="mt-1 text-xs text-muted-foreground">
-                Avaliado em {new Date(current!.createdAt).toLocaleDateString("pt-BR")} · {pending} ação(ões) em aberto no PDI
+                Avaliado em {new Date(current!.createdAt).toLocaleDateString("pt-BR")} · {plural(pending, "ação em aberto", "ações em aberto")} no PDI
                 {q.data?.pdi?.status === "rascunho" && " (rascunho)"}
               </div>
             </>
