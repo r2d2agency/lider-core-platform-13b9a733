@@ -21,6 +21,7 @@ import {
 } from "../lib/ritual-scope.js";
 import bcrypt from "bcryptjs";
 import { completeChat, extractDocumentText } from "../lib/ai-gateway.js";
+import { syncFromDelegation } from "../lib/goal-delegation.js";
 
 /**
  * MÓDULO ORGANIZAÇÃO — base operacional da liderança.
@@ -1110,6 +1111,9 @@ organizationRouter.patch("/:orgId/delegations/:id", async (req, res) => {
       },
     });
     await audit(req.userId, "delegation.update", "delegation", d.id, data);
+    if (data.status && data.status !== existing.status) {
+      await syncFromDelegation(d.id, data.status).catch(() => null);
+    }
     if (
       data.assigneeId &&
       data.assigneeId !== existing.assigneeId &&

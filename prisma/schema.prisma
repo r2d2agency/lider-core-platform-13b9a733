@@ -1893,6 +1893,12 @@ model CycleGoal {
   status             CycleGoalStatus @default(on_track)
   /// Líder dono da meta do time (em empresa, só ele vê).
   createdBy          String?         @map("created_by") @db.Uuid
+  /// Meta recebida da empresa que esta meta desdobra (Central de Resultados).
+  goalAssignmentId   String?         @map("goal_assignment_id") @db.Uuid
+  /// Unidade do alvo (R$, %, un…), herdada da meta recebida.
+  unit               String?
+  /// Meta pontual do próprio líder: nem dono/RH veem o detalhe.
+  isPrivate          Boolean         @default(false) @map("is_private")
   createdAt          DateTime        @default(now()) @map("created_at")
   updatedAt          DateTime        @updatedAt @map("updated_at")
 
@@ -1905,6 +1911,7 @@ model CycleGoal {
 
   @@index([cycleId])
   @@index([indicatorId])
+  @@index([goalAssignmentId])
   @@map("cycle_goals")
 }
 
@@ -1917,12 +1924,15 @@ model CycleGoalActionItem {
   ownerUserId String?          @map("owner_user_id") @db.Uuid
   dueAt       DateTime?        @map("due_at")
   status      GoalActionStatus @default(pending)
+  /// Delegação criada para o responsável (aparece em Delegações e Hoje).
+  delegationId String?         @map("delegation_id") @db.Uuid
   createdAt   DateTime         @default(now()) @map("created_at")
   updatedAt   DateTime         @updatedAt @map("updated_at")
 
   goal CycleGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
 
   @@index([goalId])
+  @@index([delegationId])
   @@map("cycle_goal_action_items")
 }
 
@@ -1938,12 +1948,15 @@ model CycleGoalBreakdown {
   currentValue Float?          @map("current_value")
   dueAt        DateTime?       @map("due_at")
   status       CycleGoalStatus @default(on_track)
+  /// Delegação criada para o liderado com a parte dele da meta.
+  delegationId String?         @map("delegation_id") @db.Uuid
   createdAt    DateTime        @default(now()) @map("created_at")
   updatedAt    DateTime        @updatedAt @map("updated_at")
 
   goal CycleGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
 
   @@index([goalId])
+  @@index([delegationId])
   @@map("cycle_goal_breakdowns")
 }
 

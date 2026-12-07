@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -10,6 +10,8 @@ import {
   HandHelping,
   HelpCircle,
   Loader2,
+  Plus,
+  Users,
   MessageSquare,
   Send,
   Sparkles,
@@ -65,8 +67,18 @@ function MyResultsPage() {
           </div>
           <h1 className="mt-2 font-display text-3xl">Check-in de metas</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            As metas que a empresa passou para você. Aceite (ou questione) o número e atualize o andamento na cadência combinada — a empresa acompanha pelo farol.
+            As metas que a empresa passou para você. Aceite (ou questione) o número, desdobre com a sua equipe e atualize o andamento na cadência combinada — a empresa acompanha pelo farol.
           </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button asChild size="sm" variant="outline">
+              <Link to="/app/organization/cycles" search={{ nova: "minha" }}>
+                <Plus className="mr-1.5 h-4 w-4" /> Nova meta minha
+              </Link>
+            </Button>
+            <Button asChild size="sm" variant="ghost">
+              <Link to="/app/organization/cycles">Ver metas do time</Link>
+            </Button>
+          </div>
           {open.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-2 text-xs">
               <span className="rounded-full border border-border bg-background/70 px-3 py-1">{open.length} meta(s) no ciclo</span>
@@ -186,6 +198,8 @@ function AssignmentCard({ a, orgId }: { a: MyAssignment; orgId: string }) {
         )}
       </div>
 
+      {!closed && <TeamStrip a={a} orgId={orgId} />}
+
       {mode === "checkin" && !closed && <CheckinForm a={a} orgId={orgId} onDone={() => setMode("history")} />}
       {mode === "question" && !closed && <QuestionForm a={a} orgId={orgId} onDone={() => setMode(null)} />}
       {mode === "coach" && !closed && <CoachPanel a={a} orgId={orgId} />}
@@ -203,6 +217,65 @@ function AssignmentCard({ a, orgId }: { a: MyAssignment; orgId: string }) {
       </div>
       {mode === "history" && <History a={a} />}
     </article>
+  );
+}
+
+/** Desdobramento com a equipe: meta do time ligada, partes dos liderados e ações. */
+function TeamStrip({ a, orgId }: { a: MyAssignment; orgId: string }) {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const unfold = useMutation({
+    mutationFn: () => api<{ goalId: string; cycleId: string; created: boolean }>(`/organization/${orgId}/my-results/${a.id}/unfold`, { method: "POST" }),
+    onSuccess: (r) => {
+      if (r.created) toast.success("Meta do time criada com o alvo da empresa. Agora divida com os liderados e monte o plano de ação.");
+      qc.invalidateQueries({ queryKey: ["my-results", orgId] });
+      qc.invalidateQueries({ queryKey: ["cycles", orgId] });
+      void navigate({ to: "/app/organization/cycles", search: { goal: r.goalId } });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const t = a.team;
+  if (!t) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
+        <p className="text-sm text-muted-foreground">
+          <Users className="mr-1.5 inline h-4 w-4 text-primary" />
+          Divida esta meta com a sua equipe: cada liderado recebe a parte dele, e cada ação vira delegação.
+        </p>
+        <Button size="sm" onClick={() => unfold.mutate()} disabled={unfold.isPending}>
+          {unfold.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />} Desdobrar com minha equipe
+        </Button>
+      </div>
+    );
+  }
+  const covered = t.partsTarget != null ? t.partsTarget / a.target : null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-sm">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+          <Users className="h-4 w-4 text-primary" /> Com a equipe
+        </span>
+        <span>
+          {t.parts} parte(s) dividida(s)
+          {t.partsTarget != null && (
+            <>
+              {" "}
+              · {fmtNum(t.partsTarget, a.unit)} de {fmtNum(a.target, a.unit)}
+              {covered != null && covered < 0.999 && <b className="ml-1 text-amber-600">(falta dividir)</b>}
+            </>
+          )}
+        </span>
+        {t.partsCurrent != null && <span>Equipe realizou {fmtNum(t.partsCurrent, a.unit)}</span>}
+        <span>
+          {t.actionsDone}/{t.actions} ações concluídas
+        </span>
+      </div>
+      <Button asChild size="sm" variant="outline">
+        <Link to="/app/organization/cycles" search={{ goal: t.goalId }}>
+          Abrir desdobramento
+        </Link>
+      </Button>
+    </div>
   );
 }
 
@@ -275,6 +348,16 @@ function CheckinForm({ a, orgId, onDone }: { a: MyAssignment; orgId: string; onD
         <div>
           <Label className="text-xs">Valor atual {a.unit ? `(${a.unit})` : ""}</Label>
           <Input value={value} onChange={(e) => setValue(e.target.value)} inputMode="decimal" className="mt-1 text-lg font-semibold" autoFocus />
+          {a.team?.partsCurrent != null && (
+            <button
+              type="button"
+              onClick={() => setValue(String(a.team!.partsCurrent).replace(".", ","))}
+              className="mt-1.5 text-left text-[11px] text-primary hover:underline"
+              title="Soma do realizado por cada liderado no desdobramento"
+            >
+              Valor da equipe: {fmtNum(a.team.partsCurrent, a.unit)} (soma dos liderados) · usar
+            </button>
+          )}
         </div>
         <div>
           <Label className="text-xs">Qual a sua confiança de bater o alvo no prazo?</Label>

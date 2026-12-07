@@ -189,11 +189,16 @@ const HELP: Record<string, PageHelpEntry> = {
     what: "As metas que a empresa passou para você. Aqui você aceita (ou questiona) o alvo e atualiza o andamento para a empresa acompanhar pelo farol.",
     steps: [
       "Leia a meta e clique em “Aceitar meta”. Se o número não for realista, use “Questionar o alvo” e explique por quê.",
-      "Na cadência combinada, clique em “Fazer check-in”: informe o valor atual, sua confiança de bater o alvo e o que está travando.",
+      "Clique em “Desdobrar com minha equipe”: vira uma meta do time com o mesmo alvo, para dividir entre os liderados e montar o plano de ação.",
+      "Na cadência combinada, clique em “Fazer check-in”: informe o valor atual (ou use o “Valor da equipe”, a soma dos liderados), sua confiança e o que está travando.",
       "Marque “Preciso de ajuda” quando quiser que o dono ou o RH entre no assunto.",
       "Use “Ajuda da IA” para montar um plano de ação e um rascunho do próximo check-in.",
     ],
-    tips: ["A barra mostra seu progresso; a linha vertical, quanto do prazo já passou. Fique à frente da linha."],
+    tips: [
+      "A barra mostra seu progresso; a linha vertical, quanto do prazo já passou. Fique à frente da linha.",
+      "“Nova meta minha” cria uma meta pontual só sua: a empresa não vê o detalhe.",
+      "A empresa vê seu check-in e quantas partes e ações você tem com a equipe, nunca o detalhe.",
+    ],
   },
   "/app/goals/alignment": {
     title: "Alinhamento de metas",
@@ -264,9 +269,15 @@ const HELP: Record<string, PageHelpEntry> = {
       "Crie o ciclo (ex.: trimestre) e escreva o que precisa ser entregue.",
       "Cadastre 2 ou 3 metas que realmente movem o resultado.",
       "Ligue cada meta a um indicador e defina o alvo.",
+      "Em “Desdobramento”, divida a meta entre os liderados: cada parte vira uma delegação para a pessoa.",
+      "Em “Plano de ação”, toda ação com responsável vira delegação: aparece em Delegações e no Hoje, e concluir lá conclui aqui.",
       "Atualize o valor atual com frequência para o farol ficar certo.",
     ],
-    tips: ["Escreva metas específicas: “12 contratos fechados”, não “vender mais”."],
+    tips: [
+      "Escreva metas específicas: “12 contratos fechados”, não “vender mais”.",
+      "A parte de cada liderado aparece no painel dele e na pauta do 1:1.",
+      "Marque “Meta pontual minha” para metas que só você deve ver.",
+    ],
   },
   "/app/cycle-closure": {
     title: "Fechamento de ciclo",

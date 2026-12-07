@@ -30,7 +30,8 @@ export async function goalAccess(userId: string, orgId: string): Promise<GoalAcc
 
 /** Metas que a pessoa enxerga. */
 export function visibleGoalsWhere(a: GoalAccess): Prisma.CycleGoalWhereInput {
-  if (a.unrestricted) return {};
+  // Meta pontual marcada como privada: só o líder que criou enxerga.
+  if (a.unrestricted) return { OR: [{ isPrivate: false }, { createdBy: a.userId }] };
   return {
     OR: [
       { createdBy: a.userId },

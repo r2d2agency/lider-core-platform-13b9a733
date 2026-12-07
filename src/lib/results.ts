@@ -64,6 +64,8 @@ export type AssignmentView = Evaluation & {
   lastRemindedAt: string | null;
   createdAt: string;
   lastCheckin: LastCheckin | null;
+  /** Desdobramento do líder com a equipe: só contagens (o detalhe é do líder). */
+  team: { parts: number; actions: number; actionsDone: number } | null;
 };
 
 export type ResultsGoal = {
@@ -146,6 +148,16 @@ export type MyAssignment = Evaluation & {
   leaderNote: string | null;
   lastCheckinAt: string | null;
   checkins: Checkin[];
+  /** Meta do time que desdobra esta meta com os liderados. */
+  team: {
+    goalId: string;
+    cycleId: string;
+    parts: number;
+    partsTarget: number | null;
+    partsCurrent: number | null;
+    actions: number;
+    actionsDone: number;
+  } | null;
 };
 
 export function fmtNum(v: number | null | undefined, unit?: string | null) {

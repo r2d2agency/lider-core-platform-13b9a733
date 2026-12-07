@@ -592,6 +592,11 @@ function Breakdown({ r, orgId, onOpen }: { r: CycleResults; orgId: string; onOpe
                           <div className="text-[11px] text-muted-foreground">
                             {a.title || a.teamName || "—"} · peso {a.weight} · {CADENCE_LABEL[a.cadence]}
                           </div>
+                          <div className="text-[11px] text-muted-foreground">
+                            {a.team
+                              ? `Com a equipe: ${a.team.parts} parte(s) · ${a.team.actionsDone}/${a.team.actions} ações`
+                              : "Ainda não desdobrou com a equipe"}
+                          </div>
                         </button>
                         {!a.leaderActive && <div className="text-[11px] text-rose-600">Líder não está mais ativo</div>}
                       </td>

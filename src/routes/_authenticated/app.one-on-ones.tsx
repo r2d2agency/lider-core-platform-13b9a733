@@ -13,7 +13,9 @@ import {
   Smile,
   Sparkles,
   Trash2,
+  Target,
 } from "lucide-react";
+import { MemberGoalWork } from "@/components/goals/MemberGoalWork";
 import { api } from "@/lib/api";
 import { useCurrentOrg } from "@/lib/use-current-org";
 import { Button } from "@/components/ui/button";
@@ -426,6 +428,17 @@ function SessionDetail({ orgId, session }: { orgId: string; session: OneOnOne })
       </article>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_260px]">
         <div className="space-y-4">
+          <section className="rounded-2xl border border-border bg-background p-4">
+            <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <Target className="h-3.5 w-3.5 text-primary" /> Pauta · metas e ações dele
+            </div>
+            <MemberGoalWork
+              orgId={orgId}
+              userId={session.subjectUserId}
+              compact
+              emptyText="Nenhuma parte de meta ou ação do plano com esta pessoa. Divida uma meta em Metas do time."
+            />
+          </section>
           {KIND_ORDER.map((kind) => (
             <KindBlock
               key={kind}

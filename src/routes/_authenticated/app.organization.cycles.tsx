@@ -17,6 +17,9 @@ import {
   ShieldCheck,
   MessageCircleQuestion,
   ChevronRight,
+  Building2,
+  Lock,
+  Send,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useCurrentOrg } from "@/lib/use-current-org";
@@ -43,6 +46,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/_authenticated/app/organization/cycles")({
   component: CyclesPage,
+  // goal: abre a meta direto (vindo de Check-in de metas).
+  // nova=minha: abre "Nova meta" já marcada como meta pontual privada.
+  validateSearch: (s: Record<string, unknown>): { goal?: string; nova?: "minha" } => ({
+    goal: typeof s.goal === "string" ? s.goal : undefined,
+    nova: s.nova === "minha" ? "minha" : undefined,
+  }),
 });
 
 type GoalStatus = "on_track" | "at_risk" | "off_track" | "done" | "dropped";
@@ -63,7 +72,19 @@ type Goal = {
   neededIndicatorIds: string[];
   status: GoalStatus;
   indicatorLinkedId?: string | null;
+  /** Meta recebida da empresa que esta meta desdobra. */
+  goalAssignmentId?: string | null;
+  unit?: string | null;
+  /** Meta pontual do líder: só ele vê. */
+  isPrivate?: boolean;
 };
+
+function fmtVal(v: number | null | undefined, unit?: string | null) {
+  if (v == null) return "—";
+  const n = v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+  if (!unit) return n;
+  return unit === "R$" ? `R$ ${n}` : `${n} ${unit}`;
+}
 type Cycle = {
   id: string;
   name: string;
@@ -96,12 +117,37 @@ function CyclesPage() {
   const [goalCycleId, setGoalCycleId] = useState<string | null>(null);
   const [retroCycle, setRetroCycle] = useState<Cycle | null>(null);
   const [workspace, setWorkspace] = useState<{ cycleId: string; goal: Goal } | null>(null);
+  const [goalPrivate, setGoalPrivate] = useState(false);
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
 
   const { data: cycles = [], isLoading } = useQuery({
     queryKey: ["cycles", orgId],
     enabled: !!orgId,
     queryFn: () => api<Cycle[]>(`/organization/${orgId}/cycles`),
   });
+
+  // Atalhos vindos de Check-in de metas: abrir a meta desdobrada ou criar meta minha.
+  useEffect(() => {
+    if (isLoading || cycles.length === 0) return;
+    if (search.goal) {
+      for (const c of cycles) {
+        const g = c.goals.find((x) => x.id === search.goal);
+        if (g) {
+          setWorkspace({ cycleId: c.id, goal: g });
+          break;
+        }
+      }
+      void navigate({ search: {}, replace: true });
+    } else if (search.nova === "minha") {
+      const c = cycles.find((x) => x.status === "active") ?? cycles.find((x) => x.status !== "closed");
+      if (c) {
+        setGoalPrivate(true);
+        setGoalCycleId(c.id);
+      } else toast.error("Crie um ciclo antes de cadastrar a meta.");
+      void navigate({ search: {}, replace: true });
+    }
+  }, [isLoading, cycles, search.goal, search.nova, navigate]);
 
   const del = useMutation({
     mutationFn: (id: string) => api(`/organization/${orgId}/cycles/${id}`, { method: "DELETE" }),
@@ -283,7 +329,10 @@ function CyclesPage() {
             <CycleCard
               key={c.id}
               cycle={c}
-              onAddGoal={() => setGoalCycleId(c.id)}
+              onAddGoal={() => {
+                setGoalPrivate(false);
+                setGoalCycleId(c.id);
+              }}
               onRetro={() => setRetroCycle(c)}
               onOpenGoal={(g) => setWorkspace({ cycleId: c.id, goal: g })}
               onDelete={() => {
@@ -295,7 +344,9 @@ function CyclesPage() {
       )}
 
       <Dialog open={!!goalCycleId} onOpenChange={(o) => !o && setGoalCycleId(null)}>
-        {goalCycleId && <GoalDialog cycleId={goalCycleId} onClose={() => setGoalCycleId(null)} />}
+        {goalCycleId && (
+          <GoalDialog cycleId={goalCycleId} defaultPrivate={goalPrivate} onClose={() => setGoalCycleId(null)} />
+        )}
       </Dialog>
 
       <Dialog open={!!retroCycle} onOpenChange={(o) => !o && setRetroCycle(null)}>
@@ -391,6 +442,16 @@ function CycleCard({
                         <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
                           {gm.label}
                         </span>
+                        {g.goalAssignmentId && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
+                            <Building2 className="h-3 w-3" /> Meta da empresa
+                          </span>
+                        )}
+                        {g.isPrivate && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                            <Lock className="h-3 w-3" /> Só você vê
+                          </span>
+                        )}
                       </div>
                       <SmartLine goal={g} />
                       {(g.targetValue != null || g.dueAt) && (
@@ -598,10 +659,20 @@ function CycleDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-function GoalDialog({ cycleId, onClose }: { cycleId: string; onClose: () => void }) {
+function GoalDialog({
+  cycleId,
+  defaultPrivate = false,
+  onClose,
+}: {
+  cycleId: string;
+  defaultPrivate?: boolean;
+  onClose: () => void;
+}) {
   const { orgId } = useCurrentOrg();
   const qc = useQueryClient();
   const [title, setTitle] = useState("");
+  const [isPrivate, setIsPrivate] = useState(defaultPrivate);
+  const [unit, setUnit] = useState("");
   const [indicatorLinkedId, setIndicatorLinkedId] = useState("");
   const [targetValue, setTargetValue] = useState("");
   const [S, setS] = useState("");
@@ -631,11 +702,13 @@ function GoalDialog({ cycleId, onClose }: { cycleId: string; onClose: () => void
           achievable: A || null,
           relevant: R || null,
           timeBound: T || null,
+          unit: unit.trim() || null,
+          isPrivate,
         },
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["cycles", orgId] });
-      toast.success("Meta adicionada.");
+      toast.success(isPrivate ? "Meta pontual criada. Monte o plano de ação: cada ação com responsável vira delegação." : "Meta adicionada.");
       onClose();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -644,7 +717,7 @@ function GoalDialog({ cycleId, onClose }: { cycleId: string; onClose: () => void
   return (
     <DialogContent className="sm:max-w-xl max-h-[92vh] flex-col overflow-hidden">
       <DialogHeader>
-        <DialogTitle>Nova meta SMART</DialogTitle>
+        <DialogTitle>{defaultPrivate ? "Nova meta minha" : "Nova meta SMART"}</DialogTitle>
         <p className="text-xs text-muted-foreground">
           Uma meta sem os 5 critérios SMART é só uma <em>intenção</em>. Preencha as 5 letras para
           virar compromisso rastreável com o time.
@@ -687,15 +760,37 @@ function GoalDialog({ cycleId, onClose }: { cycleId: string; onClose: () => void
               </SelectContent>
             </Select>
           </div>
-          <div>
-            <Label>Valor-alvo (opcional)</Label>
-            <Input
-              value={targetValue}
-              onChange={(e) => setTargetValue(e.target.value)}
-              placeholder="Ex: 95 ou 300000"
-            />
+          <div className="grid grid-cols-[1fr_80px] gap-2">
+            <div>
+              <Label>Valor-alvo (opcional)</Label>
+              <Input
+                value={targetValue}
+                onChange={(e) => setTargetValue(e.target.value)}
+                placeholder="Ex: 95 ou 300000"
+              />
+            </div>
+            <div>
+              <Label>Unidade</Label>
+              <Input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="R$, %, un" />
+            </div>
           </div>
         </div>
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-border bg-secondary/30 p-3 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 accent-[var(--primary)]"
+            checked={isPrivate}
+            onChange={(e) => setIsPrivate(e.target.checked)}
+          />
+          <span>
+            <span className="flex items-center gap-1.5 font-medium">
+              <Lock className="h-3.5 w-3.5" /> Meta pontual minha (só eu vejo)
+            </span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">
+              Para metas que você mesmo quer perseguir, fora das metas da empresa. Nem dono nem RH veem o detalhe.
+            </span>
+          </span>
+        </label>
         <div className="rounded-xl border border-sky-200/60 bg-sky-500/5 p-3">
           <div className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-sky-700">
             <Grid3X3 className="h-3 w-3" /> 5 critérios SMART
@@ -989,6 +1084,7 @@ type ActionItem = {
   ownerUserId: string | null;
   dueAt: string | null;
   status: ActionStatus;
+  delegationId?: string | null;
 };
 type Breakdown = {
   id: string;
@@ -1000,6 +1096,7 @@ type Breakdown = {
   currentValue: number | null;
   dueAt: string | null;
   status: GoalStatus;
+  delegationId?: string | null;
 };
 type TeamReadiness = {
   id: string;
@@ -1132,6 +1229,20 @@ function GoalWorkspaceDialog({
         <p className="text-xs text-muted-foreground">
           Bater metas, consistentemente, com o time, fazendo certo.
         </p>
+        {(goal.goalAssignmentId || goal.isPrivate) && (
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {goal.goalAssignmentId && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                <Building2 className="h-3 w-3" /> Desdobra uma meta da empresa · o check-in continua em Check-in de metas
+              </span>
+            )}
+            {goal.isPrivate && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                <Lock className="h-3 w-3" /> Meta pontual · só você vê
+              </span>
+            )}
+          </div>
+        )}
       </DialogHeader>
 
       <Tabs value={tab} onValueChange={setTab} className="flex flex-1 flex-col overflow-hidden">
@@ -1205,6 +1316,10 @@ function GoalWorkspaceDialog({
                   goalId={goal.id}
                   items={detail.breakdowns}
                   indicators={indicators}
+                  members={members}
+                  goalTarget={detail.targetValue}
+                  unit={detail.unit ?? null}
+                  fromCompany={!!detail.goalAssignmentId}
                   onChanged={invalidate}
                 />
               </TabsContent>
@@ -1441,6 +1556,10 @@ function BreakdownTab({
   goalId,
   items,
   indicators,
+  members,
+  goalTarget,
+  unit,
+  fromCompany,
   onChanged,
 }: {
   orgId: string;
@@ -1448,9 +1567,14 @@ function BreakdownTab({
   goalId: string;
   items: Breakdown[];
   indicators: IndicatorOpt[];
+  members: Member[];
+  goalTarget: number | null;
+  unit: string | null;
+  fromCompany: boolean;
   onChanged: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [memberUserId, setMemberUserId] = useState("");
   const [memberLabel, setMemberLabel] = useState("");
   const [title, setTitle] = useState("");
   const [indicatorId, setIndicatorId] = useState("");
@@ -1458,22 +1582,30 @@ function BreakdownTab({
   const [currentValue, setCurrentValue] = useState("");
   const [dueAt, setDueAt] = useState("");
 
+  const num = (v: string) => {
+    const t = v.trim();
+    if (!t) return null;
+    // "1.500,50" (pt-BR) ou "1500.5"
+    return Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t);
+  };
   const base = `/organization/${orgId}/cycles/${cycleId}/goals/${goalId}/breakdowns`;
   const create = useMutation({
     mutationFn: () =>
       api(base, {
         method: "POST",
         body: {
-          memberLabel: memberLabel || null,
+          memberUserId: memberUserId || null,
+          memberLabel: memberUserId ? members.find((m) => m.userId === memberUserId)?.fullName ?? null : memberLabel || null,
           title,
           indicatorId: indicatorId || null,
-          targetValue: targetValue ? Number(targetValue.replace(",", ".")) : null,
-          currentValue: currentValue ? Number(currentValue.replace(",", ".")) : null,
+          targetValue: num(targetValue),
+          currentValue: num(currentValue),
           dueAt: dueAt ? new Date(dueAt).toISOString() : null,
         },
       }),
     onSuccess: () => {
-      toast.success("Meta individual adicionada.");
+      toast.success(memberUserId ? "Parte da meta entregue. Virou delegação para o liderado." : "Meta individual adicionada.");
+      setMemberUserId("");
       setMemberLabel("");
       setTitle("");
       setIndicatorId("");
@@ -1485,77 +1617,126 @@ function BreakdownTab({
     },
     onError: (e: Error) => toast.error(e.message),
   });
+  const patch = useMutation({
+    mutationFn: ({ id, body }: { id: string; body: Record<string, unknown> }) => api(`${base}/${id}`, { method: "PATCH", body }),
+    onSuccess: onChanged,
+    onError: (e: Error) => toast.error(e.message),
+  });
   const del = useMutation({
     mutationFn: (id: string) => api(`${base}/${id}`, { method: "DELETE" }),
     onSuccess: onChanged,
   });
 
+  const live = items.filter((b) => b.status !== "dropped");
+  const sumTarget = live.reduce((s, b) => s + (b.targetValue ?? 0), 0);
+  const sumCurrent = live.reduce((s, b) => s + (b.currentValue ?? 0), 0);
+  const coverage = goalTarget ? sumTarget / goalTarget : null;
+  const progress = goalTarget ? sumCurrent / goalTarget : null;
+  const remaining = goalTarget != null ? goalTarget - sumTarget : null;
+
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted-foreground">
-        Desdobre a meta da equipe em metas individuais por colaborador — ex: metas de propostas,
-        reuniões e conversões dentro de uma meta comercial maior.
+        Divida a meta entre os liderados. Cada parte com um liderado vira uma <strong className="text-foreground">delegação</strong> para
+        ele, aparece no painel dele e na pauta do 1:1.
       </p>
+
+      {goalTarget != null && (
+        <div className="rounded-xl border border-border bg-secondary/20 p-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+            <span className="font-medium">
+              Divisão {fromCompany ? "da meta recebida" : "da meta"}: {fmtVal(sumTarget, unit)} de {fmtVal(goalTarget, unit)}
+            </span>
+            {remaining != null && remaining > 0 ? (
+              <span className="text-amber-600">Falta dividir {fmtVal(remaining, unit)}</span>
+            ) : live.length > 0 ? (
+              <span className="text-emerald-600">Meta toda dividida{remaining != null && remaining < 0 ? ` (+${fmtVal(-remaining, unit)} de folga)` : ""}</span>
+            ) : null}
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary">
+            <div className="h-full rounded-full bg-primary/40" style={{ width: `${Math.min(100, (coverage ?? 0) * 100)}%` }} />
+          </div>
+          <div className="mt-2 flex items-baseline justify-between text-xs">
+            <span className="text-muted-foreground">Realizado pela equipe</span>
+            <span className="font-medium">
+              {fmtVal(sumCurrent, unit)} · {Math.round((progress ?? 0) * 100)}%
+            </span>
+          </div>
+          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-secondary">
+            <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.min(100, (progress ?? 0) * 100)}%` }} />
+          </div>
+        </div>
+      )}
 
       {items.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-          Nenhum desdobramento por colaborador ainda.
+          Nenhuma parte dividida ainda.
         </div>
       ) : (
         <ul className="space-y-2">
           {items.map((b) => {
             const gm = GOAL_META[b.status];
-            const gap =
-              b.targetValue != null && b.currentValue != null
-                ? b.targetValue - b.currentValue
-                : null;
+            const who = (b.memberUserId && members.find((m) => m.userId === b.memberUserId)?.fullName) || b.memberLabel;
+            const pctDone = b.targetValue ? Math.round(((b.currentValue ?? 0) / b.targetValue) * 100) : null;
             return (
-              <li
-                key={b.id}
-                className="flex items-start justify-between gap-3 rounded-xl border border-border/70 bg-background p-3"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className={"inline-block h-2 w-2 rounded-full " + gm.dot} />
-                    <span className="font-medium">{b.title}</span>
+              <li key={b.id} className="rounded-xl border border-border/70 bg-background p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={"inline-block h-2 w-2 rounded-full " + gm.dot} />
+                      <span className="font-medium">{who ?? "Sem liderado"}</span>
+                      <span className="text-xs text-muted-foreground">· {b.title}</span>
+                      {b.delegationId && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
+                          <Send className="h-3 w-3" /> Delegação
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-1 flex flex-wrap gap-3 text-[11px] text-muted-foreground">
+                      {b.targetValue != null && (
+                        <span>
+                          Alvo: <strong className="text-foreground">{fmtVal(b.targetValue, unit)}</strong>
+                        </span>
+                      )}
+                      {pctDone != null && <span>{pctDone}% feito</span>}
+                      {b.dueAt && (
+                        <span>
+                          Prazo: <strong className="text-foreground">{new Date(b.dueAt).toLocaleDateString("pt-BR")}</strong>
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <div className="mt-1 flex flex-wrap gap-3 text-[11px] text-muted-foreground">
-                    {b.memberLabel && (
-                      <span>
-                        Colaborador: <strong className="text-foreground">{b.memberLabel}</strong>
-                      </span>
-                    )}
-                    {b.targetValue != null && (
-                      <span>
-                        Alvo: <strong className="text-foreground">{b.targetValue}</strong>
-                      </span>
-                    )}
-                    {b.currentValue != null && (
-                      <span>
-                        Atual: <strong className="text-foreground">{b.currentValue}</strong>
-                      </span>
-                    )}
-                    {gap != null && (
-                      <span>
-                        Lacuna:{" "}
-                        <strong className={gap > 0 ? "text-amber-600" : "text-emerald-600"}>
-                          {gap}
-                        </strong>
-                      </span>
-                    )}
-                    {b.dueAt && (
-                      <span>
-                        Prazo:{" "}
-                        <strong className="text-foreground">
-                          {new Date(b.dueAt).toLocaleDateString("pt-BR")}
-                        </strong>
-                      </span>
-                    )}
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Input
+                      key={`${b.id}-${b.currentValue ?? ""}`}
+                      defaultValue={b.currentValue ?? ""}
+                      placeholder="Atual"
+                      title="Realizado até agora"
+                      className="h-8 w-24 text-right text-sm"
+                      onBlur={(e) => {
+                        const v = num(e.target.value);
+                        if (v !== (b.currentValue ?? null) && (v == null || Number.isFinite(v)))
+                          patch.mutate({ id: b.id, body: { currentValue: v } });
+                      }}
+                      onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+                    />
+                    <Select value={b.status} onValueChange={(v) => patch.mutate({ id: b.id, body: { status: v } })}>
+                      <SelectTrigger className="h-8 w-[120px] text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(Object.keys(GOAL_META) as GoalStatus[]).map((s) => (
+                          <SelectItem key={s} value={s}>
+                            {GOAL_META[s].label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => del.mutate(b.id)}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
                   </div>
                 </div>
-                <Button size="icon" variant="ghost" onClick={() => del.mutate(b.id)}>
-                  <Trash2 className="h-4 w-4" />
-                </Button>
               </li>
             );
           })}
@@ -1566,23 +1747,52 @@ function BreakdownTab({
         <div className="space-y-2.5 rounded-xl border border-border/70 bg-secondary/20 p-3">
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <Label className="text-[11px]">Colaborador</Label>
-              <Input
-                value={memberLabel}
-                onChange={(e) => setMemberLabel(e.target.value)}
-                placeholder="Nome do colaborador"
-              />
+              <Label className="text-[11px]">Liderado</Label>
+              <Select value={memberUserId} onValueChange={setMemberUserId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Escolha quem" />
+                </SelectTrigger>
+                <SelectContent>
+                  {members.map((m) => (
+                    <SelectItem key={m.userId} value={m.userId}>
+                      {m.fullName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {!memberUserId && (
+                <Input
+                  className="mt-1.5"
+                  value={memberLabel}
+                  onChange={(e) => setMemberLabel(e.target.value)}
+                  placeholder="…ou digite um nome (sem delegação)"
+                />
+              )}
             </div>
             <div>
-              <Label className="text-[11px]">Título da meta individual</Label>
-              <Input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Ex: 4 propostas fechadas"
-              />
+              <Label className="text-[11px]">O que é a parte dele</Label>
+              <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex: 4 propostas fechadas" />
             </div>
           </div>
           <div className="grid grid-cols-3 gap-2.5">
+            <div>
+              <Label className="text-[11px]">Alvo{unit ? ` (${unit})` : ""}</Label>
+              <Input
+                value={targetValue}
+                onChange={(e) => setTargetValue(e.target.value)}
+                placeholder={remaining != null && remaining > 0 ? String(remaining) : ""}
+              />
+            </div>
+            <div>
+              <Label className="text-[11px]">Atual</Label>
+              <Input value={currentValue} onChange={(e) => setCurrentValue(e.target.value)} />
+            </div>
+            <div>
+              <Label className="text-[11px]">Prazo</Label>
+              <Input type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
+            </div>
+          </div>
+          {indicators.length > 0 && (
             <div>
               <Label className="text-[11px]">Indicador</Label>
               <Select value={indicatorId} onValueChange={setIndicatorId}>
@@ -1598,24 +1808,12 @@ function BreakdownTab({
                 </SelectContent>
               </Select>
             </div>
-            <div>
-              <Label className="text-[11px]">Alvo</Label>
-              <Input value={targetValue} onChange={(e) => setTargetValue(e.target.value)} />
-            </div>
-            <div>
-              <Label className="text-[11px]">Atual</Label>
-              <Input value={currentValue} onChange={(e) => setCurrentValue(e.target.value)} />
-            </div>
-          </div>
-          <div>
-            <Label className="text-[11px]">Prazo</Label>
-            <Input type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
-          </div>
+          )}
           <div className="flex justify-end gap-2">
             <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
               Cancelar
             </Button>
-            <Button size="sm" disabled={!title || create.isPending} onClick={() => create.mutate()}>
+            <Button size="sm" disabled={title.trim().length < 2 || create.isPending} onClick={() => create.mutate()}>
               {create.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Adicionar"}
             </Button>
           </div>
@@ -1623,7 +1821,7 @@ function BreakdownTab({
       ) : (
         <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setOpen(true)}>
           <Plus className="h-3.5 w-3.5" />
-          Desdobrar para colaborador
+          Dividir com um liderado
         </Button>
       )}
     </div>
@@ -1687,7 +1885,8 @@ function ActionsTab({
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted-foreground">
-        Ações concretas para fechar a lacuna entre o resultado atual e a meta.
+        Ações concretas para fechar a lacuna entre o resultado atual e a meta. Ação com responsável vira{" "}
+        <strong className="text-foreground">delegação</strong>: aparece em Delegações e no Hoje de quem faz, e concluir lá conclui aqui.
       </p>
 
       {items.length === 0 ? (
@@ -1702,7 +1901,17 @@ function ActionsTab({
               <li key={a.id} className="rounded-xl border border-border/70 bg-background p-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="font-medium">{a.title}</div>
+                    <div className="flex flex-wrap items-center gap-2 font-medium">
+                      {a.title}
+                      {a.delegationId && (
+                        <Link
+                          to="/app/organization/delegations"
+                          className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary hover:bg-primary/20"
+                        >
+                          <Send className="h-3 w-3" /> Delegação
+                        </Link>
+                      )}
+                    </div>
                     {a.description && (
                       <div className="mt-0.5 text-xs text-muted-foreground">{a.description}</div>
                     )}

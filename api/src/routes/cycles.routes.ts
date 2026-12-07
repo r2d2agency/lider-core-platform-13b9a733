@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { prisma } from "../prisma.js";
 import { requireAuth } from "../auth.js";
+import { dropLinkedDelegations, syncActionDelegation, syncBreakdownDelegation } from "../lib/goal-delegation.js";
 import { canManageCycle, goalAccess, visibleCyclesWhere, visibleGoalsWhere, type GoalAccess } from "../lib/goal-scope.js";
 
 /**
@@ -97,6 +98,28 @@ const cycleSchema = z.object({
   summary: z.string().optional().nullable(),
 });
 
+// Parte das metas e ações de um liderado, nas metas do time que o líder
+// enxerga. Usado no painel do liderado e na pauta do 1:1.
+cyclesRouter.get("/:orgId/members/:userId/goal-work", async (req, res) => {
+  const a = await accessOf(req, res);
+  const goalWhere = { cycle: { organizationId: req.params.orgId, status: { not: "closed" as const } }, ...visibleGoalsWhere(a) };
+  const goalSel = { select: { id: true, title: true, unit: true, cycleId: true, goalAssignmentId: true, isPrivate: true } };
+  const [parts, actions] = await Promise.all([
+    prisma.cycleGoalBreakdown.findMany({
+      where: { memberUserId: req.params.userId, status: { not: "dropped" }, goal: goalWhere },
+      include: { goal: goalSel },
+      orderBy: [{ dueAt: "asc" }, { createdAt: "asc" }],
+    }),
+    prisma.cycleGoalActionItem.findMany({
+      where: { ownerUserId: req.params.userId, goal: goalWhere },
+      include: { goal: goalSel },
+      orderBy: [{ status: "asc" }, { dueAt: "asc" }],
+      take: 40,
+    }),
+  ]);
+  res.json({ parts, actions });
+});
+
 cyclesRouter.post("/:orgId/cycles", async (req, res) => {
   try {
     const data = cycleSchema.parse(req.body);
@@ -166,6 +189,8 @@ const goalSchema = z.object({
   dueAt: z.string().datetime().optional().nullable(),
   neededIndicatorIds: z.array(z.string().uuid()).optional(),
   status: z.enum(["on_track", "at_risk", "off_track", "done", "dropped"]).optional(),
+  unit: z.string().trim().max(20).optional().nullable(),
+  isPrivate: z.boolean().optional(),
 });
 
 cyclesRouter.post("/:orgId/cycles/:cycleId/goals", async (req, res) => {
@@ -189,6 +214,8 @@ cyclesRouter.post("/:orgId/cycles/:cycleId/goals", async (req, res) => {
         dueAt: data.dueAt ? new Date(data.dueAt) : null,
         neededIndicatorIds: data.neededIndicatorIds ?? [],
         status: data.status ?? "on_track",
+        unit: data.unit ?? null,
+        isPrivate: data.isPrivate ?? false,
       },
     });
     res.status(201).json(g);
@@ -243,6 +270,8 @@ cyclesRouter.patch("/:orgId/cycles/:cycleId/goals/:goalId", async (req, res) => 
           ? { neededIndicatorIds: data.neededIndicatorIds }
           : {}),
         ...(data.status !== undefined ? { status: data.status } : {}),
+        ...(data.unit !== undefined ? { unit: data.unit ?? null } : {}),
+        ...(data.isPrivate !== undefined ? { isPrivate: data.isPrivate } : {}),
       },
     });
     res.json(g);
@@ -252,6 +281,11 @@ cyclesRouter.patch("/:orgId/cycles/:cycleId/goals/:goalId", async (req, res) => 
 });
 
 cyclesRouter.delete("/:orgId/cycles/:cycleId/goals/:goalId", async (req, res) => {
+  const [acts, parts] = await Promise.all([
+    prisma.cycleGoalActionItem.findMany({ where: { goalId: req.params.goalId }, select: { delegationId: true } }),
+    prisma.cycleGoalBreakdown.findMany({ where: { goalId: req.params.goalId }, select: { delegationId: true } }),
+  ]);
+  await dropLinkedDelegations([...acts, ...parts].map((x) => x.delegationId));
   await prisma.cycleGoal.delete({ where: { id: req.params.goalId } }).catch(() => null);
   res.status(204).end();
 });
@@ -280,7 +314,8 @@ cyclesRouter.post("/:orgId/cycles/:cycleId/goals/:goalId/actions", async (req, r
         status: data.status ?? "pending",
       },
     });
-    res.status(201).json(item);
+    await syncActionDelegation(item.id, req.userId!).catch(() => null);
+    res.status(201).json(await prisma.cycleGoalActionItem.findUnique({ where: { id: item.id } }));
   } catch (err) {
     badReq(res, err);
   }
@@ -300,13 +335,16 @@ cyclesRouter.patch("/:orgId/cycles/:cycleId/goals/:goalId/actions/:id", async (r
         ...(data.status !== undefined ? { status: data.status } : {}),
       },
     });
-    res.json(item);
+    await syncActionDelegation(item.id, req.userId!).catch(() => null);
+    res.json(await prisma.cycleGoalActionItem.findUnique({ where: { id: item.id } }));
   } catch (err) {
     badReq(res, err);
   }
 });
 
 cyclesRouter.delete("/:orgId/cycles/:cycleId/goals/:goalId/actions/:id", async (req, res) => {
+  const act = await prisma.cycleGoalActionItem.findFirst({ where: { id: req.params.id, goalId: req.params.goalId }, select: { delegationId: true } });
+  await dropLinkedDelegations([act?.delegationId]);
   await prisma.cycleGoalActionItem.deleteMany({ where: { id: req.params.id, goalId: req.params.goalId } }).catch(() => null);
   res.status(204).end();
 });
@@ -341,7 +379,8 @@ cyclesRouter.post("/:orgId/cycles/:cycleId/goals/:goalId/breakdowns", async (req
         status: data.status ?? "on_track",
       },
     });
-    res.status(201).json(item);
+    await syncBreakdownDelegation(item.id, req.userId!).catch(() => null);
+    res.status(201).json(await prisma.cycleGoalBreakdown.findUnique({ where: { id: item.id } }));
   } catch (err) {
     badReq(res, err);
   }
@@ -364,13 +403,16 @@ cyclesRouter.patch("/:orgId/cycles/:cycleId/goals/:goalId/breakdowns/:id", async
         ...(data.status !== undefined ? { status: data.status } : {}),
       },
     });
-    res.json(item);
+    await syncBreakdownDelegation(item.id, req.userId!).catch(() => null);
+    res.json(await prisma.cycleGoalBreakdown.findUnique({ where: { id: item.id } }));
   } catch (err) {
     badReq(res, err);
   }
 });
 
 cyclesRouter.delete("/:orgId/cycles/:cycleId/goals/:goalId/breakdowns/:id", async (req, res) => {
+  const part = await prisma.cycleGoalBreakdown.findFirst({ where: { id: req.params.id, goalId: req.params.goalId }, select: { delegationId: true } });
+  await dropLinkedDelegations([part?.delegationId]);
   await prisma.cycleGoalBreakdown.deleteMany({ where: { id: req.params.id, goalId: req.params.goalId } }).catch(() => null);
   res.status(204).end();
 });

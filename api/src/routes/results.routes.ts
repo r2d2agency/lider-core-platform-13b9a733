@@ -164,6 +164,48 @@ const FAROL_TXT: Record<Farol, string> = { done: "concluída", green: "verde", y
 // Carga completa de um ciclo (usada pelo painel e pela IA)
 // =====================================================================
 
+/**
+ * Desdobramento da meta recebida com a equipe: a meta do time (CycleGoal)
+ * ligada a cada meta recebida, com a soma das partes dos liderados e o
+ * andamento das ações. A empresa recebe só as contagens; o detalhe fica com o líder.
+ */
+async function teamUnfoldFor(assignments: Array<{ id: string; leaderUserId: string }>) {
+  const map = new Map<
+    string,
+    { goalId: string; cycleId: string; parts: number; partsTarget: number | null; partsCurrent: number | null; actions: number; actionsDone: number }
+  >();
+  if (assignments.length === 0) return map;
+  const goals = await prisma.cycleGoal.findMany({
+    where: { goalAssignmentId: { in: assignments.map((a) => a.id) } },
+    select: {
+      id: true,
+      cycleId: true,
+      goalAssignmentId: true,
+      createdBy: true,
+      breakdowns: { where: { status: { not: "dropped" } }, select: { targetValue: true, currentValue: true } },
+      actionItems: { select: { status: true } },
+    },
+    orderBy: { createdAt: "asc" },
+  });
+  const leaderOf = new Map(assignments.map((a) => [a.id, a.leaderUserId]));
+  for (const g of goals) {
+    const aid = g.goalAssignmentId!;
+    if (map.has(aid) || leaderOf.get(aid) !== g.createdBy) continue;
+    const withTarget = g.breakdowns.filter((b) => b.targetValue != null);
+    const withCurrent = g.breakdowns.filter((b) => b.currentValue != null);
+    map.set(aid, {
+      goalId: g.id,
+      cycleId: g.cycleId,
+      parts: g.breakdowns.length,
+      partsTarget: withTarget.length ? withTarget.reduce((s, b) => s + (b.targetValue ?? 0), 0) : null,
+      partsCurrent: withCurrent.length ? withCurrent.reduce((s, b) => s + (b.currentValue ?? 0), 0) : null,
+      actions: g.actionItems.length,
+      actionsDone: g.actionItems.filter((x) => x.status === "done").length,
+    });
+  }
+  return map;
+}
+
 async function loadCycleResults(orgId: string, cycleId: string) {
   const now = new Date();
   const [cycle, briefing, assignments, leaders] = await Promise.all([
@@ -196,6 +238,7 @@ async function loadCycleResults(orgId: string, cycleId: string) {
   const counts7d = await prisma.goalCheckin.count({
     where: { organizationId: orgId, assignment: { cycleId }, createdAt: { gte: new Date(now.getTime() - 7 * DAY) } },
   });
+  const unfold = await teamUnfoldFor(assignments);
 
   const views = assignments.map((a) => {
     const last = a.checkins[0] ?? null;
@@ -223,6 +266,11 @@ async function loadCycleResults(orgId: string, cycleId: string) {
       lastCheckinAt: a.lastCheckinAt,
       lastRemindedAt: a.lastRemindedAt,
       createdAt: a.createdAt,
+      // Só contagens: o detalhe do desdobramento é do líder.
+      team: (() => {
+        const u = unfold.get(a.id);
+        return u ? { parts: u.parts, actions: u.actions, actionsDone: u.actionsDone } : null;
+      })(),
       ...ev,
       lastCheckin: last
         ? {
@@ -690,6 +738,7 @@ myResultsRouter.get("/:orgId/my-results", async (req, res) => {
   const cycles = await prisma.cycle.findMany({ where: { id: { in: cycleIds } } });
   const cm = new Map(cycles.map((c) => [c.id, c]));
   const commenters = await names(assignments.flatMap((a) => a.checkins.map((c) => c.commentedBy).filter((x): x is string => !!x)));
+  const unfold = await teamUnfoldFor(assignments);
   const now = new Date();
   const items = assignments
     .filter((a) => cm.has(a.cycleId))
@@ -713,6 +762,7 @@ myResultsRouter.get("/:orgId/my-results", async (req, res) => {
         status: a.status,
         leaderNote: a.leaderNote,
         lastCheckinAt: a.lastCheckinAt,
+        team: unfold.get(a.id) ?? null,
         ...ev,
         checkins: a.checkins.map((c) => ({ ...c, commentedByName: c.commentedBy ? commenters.get(c.commentedBy)?.name ?? null : null })),
       };
@@ -720,6 +770,41 @@ myResultsRouter.get("/:orgId/my-results", async (req, res) => {
   // Ciclos encerrados vão para o fim
   items.sort((x, y) => Number(x.cycle.status === "closed") - Number(y.cycle.status === "closed"));
   res.json(items);
+});
+
+// Desdobrar com a equipe: cria (ou reabre) a meta do time ligada à meta
+// recebida, já com alvo, prazo e unidade. O líder divide entre os liderados
+// e monta o plano de ação em Metas do time.
+myResultsRouter.post("/:orgId/my-results/:aid/unfold", async (req, res) => {
+  const a = await myAssignment(req.userId!, req.params.orgId, req.params.aid);
+  if (!a) return res.status(404).json({ error: "Not found" });
+  const existing = await prisma.cycleGoal.findFirst({
+    where: { goalAssignmentId: a.id, createdBy: req.userId! },
+    select: { id: true, cycleId: true },
+    orderBy: { createdAt: "asc" },
+  });
+  if (existing) return res.json({ goalId: existing.id, cycleId: existing.cycleId, created: false });
+  const cycle = await prisma.cycle.findFirst({ where: { id: a.cycleId, organizationId: req.params.orgId } });
+  if (!cycle) return res.status(404).json({ error: "Ciclo não encontrado" });
+  const fmt = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + (a.unit ? ` ${a.unit}` : "");
+  const g = await prisma.cycleGoal.create({
+    data: {
+      cycleId: cycle.id,
+      createdBy: req.userId!,
+      ownerUserId: req.userId!,
+      goalAssignmentId: a.id,
+      title: a.title || a.corporateGoal.title,
+      specific: `Desdobramento da meta da empresa “${a.corporateGoal.title}”.`,
+      measurable: `Chegar a ${fmt(a.target)}${a.baseline != null ? ` (partindo de ${fmt(a.baseline)})` : ""}.`,
+      timeBound: a.dueAt ? `Até ${a.dueAt.toLocaleDateString("pt-BR")}.` : `Até o fim do ciclo ${cycle.name}.`,
+      targetValue: a.target,
+      currentValue: a.current ?? a.baseline ?? null,
+      unit: a.unit ?? null,
+      dueAt: a.dueAt ?? cycle.endAt,
+      status: "on_track",
+    },
+  });
+  res.status(201).json({ goalId: g.id, cycleId: g.cycleId, created: true });
 });
 
 myResultsRouter.post("/:orgId/my-results/:aid/respond", async (req, res) => {

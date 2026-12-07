@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { NineBoxCard } from "@/components/ninebox/NineBoxPanel";
+import { MemberGoalWork } from "@/components/goals/MemberGoalWork";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -492,6 +493,14 @@ function MemberDetail() {
             {timeline.map((t, i) => (
               <TimelineRow key={i} item={t} />
             ))}
+          </div>
+        </Section>
+      )}
+
+      {tab === "metas" && (
+        <Section title="Parte nas metas do time e ações">
+          <div className="p-4 pt-0">
+            {orgId && <MemberGoalWork orgId={orgId} userId={m.userId} />}
           </div>
         </Section>
       )}
