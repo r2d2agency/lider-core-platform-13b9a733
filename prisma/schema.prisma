@@ -1008,6 +1008,8 @@ enum PdiStatus {
   concluido
   pausado
   cancelado
+  rascunho
+  arquivado
 }
 
 enum PdiGoalStatus {
@@ -1015,6 +1017,8 @@ enum PdiGoalStatus {
   em_andamento
   concluido
   atrasado
+  bloqueado
+  cancelado
 }
 
 // ============================================================
@@ -1236,6 +1240,8 @@ model OrgRole {
   doneCriteria     String?  @map("done_criteria")
   contextMd        String?  @map("context_md")
   tags             String[] @default([])
+  /// Modelo de PDI do cargo: [{ title, focusArea?, action?, expectedEvidence?, dueInDays? }]
+  pdiTemplate      Json?    @map("pdi_template")
   createdBy        String?  @map("created_by") @db.Uuid
   updatedBy        String?  @map("updated_by") @db.Uuid
   createdAt        DateTime @default(now()) @map("created_at")
@@ -1604,11 +1610,17 @@ model Pdi {
   reviewAt       DateTime? @map("review_at")
   status         PdiStatus @default(ativo)
   summary        String?
+  /// quinzenal | mensal | trimestral
+  reviewCadence  String?   @map("review_cadence")
+  activatedAt    DateTime? @map("activated_at")
+  completedAt    DateTime? @map("completed_at")
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
-  goals PdiGoal[]
+  goals      PdiGoal[]
   rootCauses RootCause[]
+  reviews    PdiReview[]
+  events     PdiEvent[]
 
 
   @@index([organizationId, subjectUserId])
@@ -1624,13 +1636,78 @@ model PdiGoal {
   dueAt     DateTime?     @map("due_at")
   status    PdiGoalStatus @default(a_fazer)
   evidence  String?
+  /// Foco / competência que a meta desenvolve.
+  focusArea        String?   @map("focus_area")
+  /// Como vamos saber que aconteceu.
+  expectedEvidence String?   @map("expected_evidence")
+  progress         Int       @default(0)
+  /// nine_box | perfil | feedback | manual | modelo_cargo | ia
+  origin           String    @default("manual")
+  /// Id da avaliação 9-Box (ou do feedback) que gerou a meta.
+  originRefId      String?   @map("origin_ref_id") @db.Uuid
+  quadrant         String?
+  /// Meta do time a que esta meta de desenvolvimento serve.
+  teamGoalId       String?   @map("team_goal_id") @db.Uuid
+  responsible      String?
+  notes            String?
+  result           String?
+  doneAt           DateTime? @map("done_at")
+  lastUpdateAt     DateTime? @map("last_update_at")
+  createdBy        String?   @map("created_by") @db.Uuid
   createdAt DateTime      @default(now()) @map("created_at")
   updatedAt DateTime      @updatedAt @map("updated_at")
+
+  pdi       Pdi               @relation(fields: [pdiId], references: [id], onDelete: Cascade)
+  evidences PdiGoalEvidence[]
+
+  @@index([pdiId])
+  @@map("pdi_goals")
+}
+
+/// Evidência registrada numa meta do PDI.
+model PdiGoalEvidence {
+  id          String   @id @default(uuid()) @db.Uuid
+  goalId      String   @map("goal_id") @db.Uuid
+  description String
+  fileUrl     String?  @map("file_url")
+  createdBy   String?  @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  goal PdiGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([goalId])
+  @@map("pdi_goal_evidences")
+}
+
+/// Revisão do PDI (normalmente feita num 1:1).
+model PdiReview {
+  id         String   @id @default(uuid()) @db.Uuid
+  pdiId      String   @map("pdi_id") @db.Uuid
+  oneOnOneId String?  @map("one_on_one_id") @db.Uuid
+  notes      String?
+  reviewedBy String?  @map("reviewed_by") @db.Uuid
+  reviewedAt DateTime @default(now()) @map("reviewed_at")
 
   pdi Pdi @relation(fields: [pdiId], references: [id], onDelete: Cascade)
 
   @@index([pdiId])
-  @@map("pdi_goals")
+  @@map("pdi_reviews")
+}
+
+/// Histórico do PDI: criação, ativação, andamento, evidência, revisão, conclusão.
+model PdiEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  pdiId     String   @map("pdi_id") @db.Uuid
+  goalId    String?  @map("goal_id") @db.Uuid
+  kind      String
+  text      String
+  actorId   String?  @map("actor_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  pdi Pdi @relation(fields: [pdiId], references: [id], onDelete: Cascade)
+
+  @@index([pdiId, createdAt])
+  @@map("pdi_events")
 }
 
 // ============================================================

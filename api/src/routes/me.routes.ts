@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../prisma.js";
+import { goalLate, goalStalled } from "../lib/pdi-core.js";
 import { requireAuth } from "../auth.js";
 import { resolveOrgContext } from "../lib/org-access.js";
 import { computeScoreForUser } from "./evolution.routes.js";
@@ -135,6 +136,9 @@ type AttentionItem = {
   severity: "high" | "medium" | "low";
   kind: "one_on_one" | "feedback" | "delegation" | "ritual" | "onboarding" | "pdi" | "nr1" | "goal_analysis";
   link: string | null;
+  linkSearch?: Record<string, string>;
+  /** Ações extras do item (ex.: levar a meta do PDI para o próximo 1:1). */
+  actions?: Array<{ label: string; kind: "pdi_to_one_on_one"; membershipId: string; goalId: string }>;
 };
 
 const DAY = 86_400_000;
@@ -336,6 +340,55 @@ meRouter.get("/home/attention", async (req, res) => {
       });
     }
 
+    // 4b. PDI dos liderados: revisão vencida, meta atrasada, meta parada há 30 dias.
+    if (reportMemberships.length) {
+      const byUser = new Map(reportMemberships.map((mm) => [mm.userId, mm]));
+      const activePdisOfTeam = await prisma.pdi.findMany({
+        where: { organizationId: orgId, status: "ativo", subjectUserId: { in: [...byUser.keys()] } },
+        include: { goals: true },
+      });
+      const today0 = new Date(now);
+      today0.setHours(0, 0, 0, 0);
+      for (const p of activePdisOfTeam) {
+        const mm = byUser.get(p.subjectUserId);
+        if (!mm) continue;
+        const full = mm.user?.profile?.fullName || mm.user?.email || "Liderado";
+        const first = full.split(/[s@]/)[0] || full;
+        const link = `/app/team/${mm.id}`;
+        const linkSearch = { tab: "metas" };
+        if (p.reviewAt && p.reviewAt < today0) {
+          const days = Math.max(1, Math.floor((today0.getTime() - p.reviewAt.getTime()) / DAY));
+          items.push({ id: `pdi-review-${p.id}`, title: `PDI de ${first}`, reason: `Revisão do PDI vencida há ${days} dia(s)`, severity: "high", kind: "pdi", link, linkSearch });
+        }
+        const late = p.goals.find((g) => goalLate(g, now.getTime()));
+        if (late)
+          items.push({
+            id: `pdi-late-${late.id}`,
+            title: `PDI de ${first}`,
+            reason: `A meta “${late.title}” passou do prazo (${late.dueAt!.toLocaleDateString("pt-BR")}).`,
+            severity: "high",
+            kind: "pdi",
+            link,
+            linkSearch,
+            actions: [{ label: "Levar para o próximo 1:1", kind: "pdi_to_one_on_one", membershipId: mm.id, goalId: late.id }],
+          });
+        const stalled = p.goals.find((g) => goalStalled(g, now.getTime()) && g.id !== late?.id);
+        if (stalled) {
+          const days = Math.floor((now.getTime() - (stalled.lastUpdateAt ?? stalled.createdAt).getTime()) / DAY);
+          items.push({
+            id: `pdi-stalled-${stalled.id}`,
+            title: `PDI de ${first}`,
+            reason: `A meta “${stalled.title}” do PDI do ${first} está parada há ${days} dias.`,
+            severity: "medium",
+            kind: "pdi",
+            link,
+            linkSearch,
+            actions: [{ label: "Levar para o próximo 1:1", kind: "pdi_to_one_on_one", membershipId: mm.id, goalId: stalled.id }],
+          });
+        }
+      }
+    }
+
     // 5. NR-1 — Ações de riscos psicossociais
     const overdueActions = await prisma.nR1Action.findMany({
       where: {
@@ -401,7 +454,12 @@ meRouter.get("/home/attention", async (req, res) => {
 
     res.json({
       generatedAt: now.toISOString(),
-      items: items.slice(0, 6),
+      // Mais urgente primeiro (ordem estável dentro da mesma urgência).
+      items: items
+        .map((it, i) => ({ it, i }))
+        .sort((a, b) => ({ high: 0, medium: 1, low: 2 })[a.it.severity] - ({ high: 0, medium: 1, low: 2 })[b.it.severity] || a.i - b.i)
+        .map((x) => x.it)
+        .slice(0, 6),
       total: items.length,
       // Sem foto do mês, calcula na hora (a foto só é gravada quando alguém abre Evolução).
       coreScore:

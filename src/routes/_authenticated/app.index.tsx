@@ -2,7 +2,8 @@
 // Este é o seu sistema de liderança. Aqui você acompanha o que precisa
 // da sua atenção e transforma desenvolvimento em rotina.
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 import type * as React from "react";
 import { api } from "@/lib/api";
 import {
@@ -56,6 +57,8 @@ type AttentionItem = {
   severity: "high" | "medium" | "low";
   kind: string;
   link: string | null;
+  linkSearch?: Record<string, string>;
+  actions?: Array<{ label: string; kind: "pdi_to_one_on_one"; membershipId: string; goalId: string }>;
 };
 type Attention = {
   generatedAt: string;
@@ -330,7 +333,25 @@ function AttentionCard() {
           );
           return (
             <li key={it.id} className="group">
-              {it.link ? <Link to={it.link}>{body}</Link> : body}
+              {it.link ? (
+                <Link to={it.link} search={(it.linkSearch ?? {}) as never}>
+                  {body}
+                </Link>
+              ) : (
+                body
+              )}
+              {it.actions && it.actions.length > 0 && (
+                <div className="mt-1.5 flex flex-wrap gap-3 px-4 text-xs">
+                  {it.link && (
+                    <Link to={it.link} search={(it.linkSearch ?? {}) as never} className="font-medium text-primary hover:underline">
+                      Atualizar
+                    </Link>
+                  )}
+                  {it.actions.map((a) => (
+                    <AttentionAction key={a.label} orgId={orgId!} action={a} />
+                  ))}
+                </div>
+              )}
             </li>
           );
         })}
@@ -355,6 +376,30 @@ function AttentionCard() {
         </p>
       </div>
     </section>
+  );
+}
+
+function AttentionAction({
+  orgId,
+  action,
+}: {
+  orgId: string;
+  action: { label: string; kind: "pdi_to_one_on_one"; membershipId: string; goalId: string };
+}) {
+  const run = useMutation({
+    mutationFn: () =>
+      api<{ scheduledAt: string }>(`/organization/${orgId}/team/${action.membershipId}/pdi/to-next-one-on-one`, {
+        method: "POST",
+        body: { goalId: action.goalId },
+      }),
+    onSuccess: (r) =>
+      toast.success(`Incluído na pauta do 1:1 de ${new Date(r.scheduledAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}.`),
+    onError: (e: Error) => toast.error(e.message),
+  });
+  return (
+    <button onClick={() => run.mutate()} disabled={run.isPending} className="font-medium text-primary hover:underline disabled:opacity-50">
+      {action.label}
+    </button>
   );
 }
 

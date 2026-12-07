@@ -16,6 +16,7 @@ import {
   Target,
 } from "lucide-react";
 import { MemberGoalWork } from "@/components/goals/MemberGoalWork";
+import { OneOnOnePdi } from "@/components/pdi/OneOnOnePdi";
 import { api } from "@/lib/api";
 import { useCurrentOrg } from "@/lib/use-current-org";
 import { Button } from "@/components/ui/button";
@@ -276,7 +277,7 @@ function OneOnOnesPage() {
                 </div>
               </button>
 
-              {isOpen && <SessionDetail orgId={orgId} session={s} />}
+              {isOpen && <SessionDetail orgId={orgId} session={s} membershipId={subject?.membershipId} />}
             </li>
           );
         })}
@@ -297,7 +298,7 @@ function StatCard({ label, value, icon }: { label: string; value: number; icon: 
   );
 }
 
-function SessionDetail({ orgId, session }: { orgId: string; session: OneOnOne }) {
+function SessionDetail({ orgId, session, membershipId }: { orgId: string; session: OneOnOne; membershipId?: string }) {
   const qc = useQueryClient();
   const invalidate = () => qc.invalidateQueries({ queryKey: ["one-on-ones", orgId] });
 
@@ -445,6 +446,7 @@ function SessionDetail({ orgId, session }: { orgId: string; session: OneOnOne })
               emptyText="Nenhuma parte de meta ou ação do plano com esta pessoa. Divida uma meta em Metas do time."
             />
           </section>
+          {membershipId && <OneOnOnePdi orgId={orgId} membershipId={membershipId} oneOnOneId={session.id} />}
           {KIND_ORDER.map((kind) => (
             <KindBlock
               key={kind}

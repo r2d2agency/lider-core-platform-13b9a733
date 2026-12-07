@@ -616,6 +616,7 @@ function ActionPlan({
     <div className="space-y-5">
       <p className="text-sm text-muted-foreground">
         Transforme as recomendações do quadrante em ações concretas. Inclua sugestões na aba <b>Posição</b> ou crie ações próprias aqui.
+        As ações entram no PDI da pessoa (se ainda não houver PDI, criamos um rascunho para você revisar e ativar).
       </p>
 
       <div className="space-y-2 rounded-2xl border border-border bg-card p-4">
@@ -864,7 +865,17 @@ function fmt(v: number | null | undefined) {
 }
 
 /** Cartão da Nine Box no perfil do liderado: quadrante atual e atalho para o painel completo. */
-export function NineBoxCard({ orgId, membershipId, name }: { orgId: string; membershipId: string; name: string }) {
+export function NineBoxCard({
+  orgId,
+  membershipId,
+  name,
+  onOpenPdi,
+}: {
+  orgId: string;
+  membershipId: string;
+  name: string;
+  onOpenPdi?: () => void;
+}) {
   const q = useNineBox(orgId, membershipId);
   const [open, setOpen] = useState(false);
   const current = q.data?.assessments[0] ?? null;
@@ -882,7 +893,8 @@ export function NineBoxCard({ orgId, membershipId, name }: { orgId: string; memb
                 {current!.quadrant} · {qd.profile}
               </div>
               <div className="mt-1 text-xs text-muted-foreground">
-                Avaliado em {new Date(current!.createdAt).toLocaleDateString("pt-BR")} · {pending} ação(ões) em aberto no plano
+                Avaliado em {new Date(current!.createdAt).toLocaleDateString("pt-BR")} · {pending} ação(ões) em aberto no PDI
+                {q.data?.pdi?.status === "rascunho" && " (rascunho)"}
               </div>
             </>
           ) : (
@@ -890,9 +902,16 @@ export function NineBoxCard({ orgId, membershipId, name }: { orgId: string; memb
               {q.isLoading ? "Carregando…" : current ? "Última avaliação incompleta." : "Ainda não avaliado na Nine Box."}
             </div>
           )}
-          <Button size="sm" variant="outline" className="mt-3" onClick={() => setOpen(true)}>
-            {qd ? "Ver posição, plano e histórico" : "Avaliar agora"}
-          </Button>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+              {qd ? "Ver posição, plano e histórico" : "Avaliar agora"}
+            </Button>
+            {onOpenPdi && pending > 0 && (
+              <Button size="sm" variant="ghost" onClick={onOpenPdi}>
+                Ver no PDI →
+              </Button>
+            )}
+          </div>
         </div>
       </div>
       <NineBoxPanel

@@ -1,6 +1,7 @@
 import { Router, type Response } from "express";
 import { z } from "zod";
 import { prisma } from "../prisma.js";
+import { pdiAgendaText } from "../lib/pdi-core.js";
 import { requireAuth } from "../auth.js";
 import { notifyInApp } from "../lib/notifications.js";
 import { assertOrgAccess } from "../lib/org-access.js";
@@ -89,6 +90,9 @@ const DEFAULT_SCRIPT: Array<{ kind: z.infer<typeof itemKind>; content: string }>
 oneOnOnesRouter.post("/:orgId/one-on-ones", async (req, res) => {
   try {
     const data = oneOnOneSchema.parse(req.body);
+    // Com PDI ativo, a pauta já nasce com "Revisar PDI" (atrasadas e que vencem logo).
+    const pdiItem = await pdiAgendaText(req.params.orgId, data.subjectUserId, new Date(data.scheduledAt)).catch(() => null);
+    const script = pdiItem ? [...DEFAULT_SCRIPT.slice(0, 3), { kind: "development" as const, content: pdiItem }, ...DEFAULT_SCRIPT.slice(3)] : DEFAULT_SCRIPT;
     const created = await prisma.oneOnOne.create({
       data: {
         organizationId: req.params.orgId,
@@ -101,7 +105,7 @@ oneOnOnesRouter.post("/:orgId/one-on-ones", async (req, res) => {
         privateNotes: data.privateNotes ?? null,
         mood: data.mood ?? null,
         items: {
-          create: DEFAULT_SCRIPT.map((s, i) => ({
+          create: script.map((s, i) => ({
             kind: s.kind,
             content: s.content,
             orderIndex: i,

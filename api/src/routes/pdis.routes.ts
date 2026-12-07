@@ -4,6 +4,16 @@ import { prisma } from "../prisma.js";
 import { requireAuth } from "../auth.js";
 import { notifyInApp } from "../lib/notifications.js";
 import { assertOrgAccess } from "../lib/org-access.js";
+import { pdiEvent } from "../lib/pdi-core.js";
+
+/** Regra: no máximo um PDI ativo por pessoa. */
+async function assertNoOtherActive(orgId: string, subjectUserId: string, exceptId?: string) {
+  const other = await prisma.pdi.findFirst({
+    where: { organizationId: orgId, subjectUserId, status: "ativo", ...(exceptId ? { id: { not: exceptId } } : {}) },
+    select: { id: true },
+  });
+  if (other) throw new Error("Esta pessoa já tem um PDI ativo. Conclua ou arquive o atual antes.");
+}
 
 /**
  * PDIs — Planos de Desenvolvimento Individual.
@@ -48,7 +58,7 @@ const pdiSchema = z.object({
   focus: z.string().optional().nullable(),
   summary: z.string().optional().nullable(),
   reviewAt: z.string().datetime().optional().nullable(),
-  status: z.enum(["ativo", "concluido", "pausado", "cancelado"]).default("ativo"),
+  status: z.enum(["ativo", "concluido", "pausado", "cancelado", "rascunho", "arquivado"]).default("ativo"),
   rootCauses: z.array(z.object({
     category: z.enum(["comportamental", "processo", "dado", "estrutural", "outro"]),
     description: z.string()
@@ -59,6 +69,7 @@ const pdiSchema = z.object({
 pdisRouter.post("/:orgId/pdis", async (req, res) => {
   try {
     const data = pdiSchema.parse(req.body);
+    if (data.status === "ativo") await assertNoOtherActive(req.params.orgId, data.subjectUserId);
     const created = await prisma.pdi.create({
       data: {
         organizationId: req.params.orgId,
@@ -102,6 +113,7 @@ pdisRouter.patch("/:orgId/pdis/:id", async (req, res) => {
     });
     if (!existing) return res.status(404).json({ error: "Not found" });
     const data = pdiSchema.partial().parse(req.body);
+    if (data.status === "ativo" && existing.status !== "ativo") await assertNoOtherActive(existing.organizationId, existing.subjectUserId, existing.id);
     const updated = await prisma.pdi.update({
       where: { id: req.params.id },
       data: {
@@ -110,8 +122,12 @@ pdisRouter.patch("/:orgId/pdis/:id", async (req, res) => {
         ...(data.summary !== undefined ? { summary: data.summary ?? null } : {}),
         ...(data.reviewAt !== undefined ? { reviewAt: data.reviewAt ? new Date(data.reviewAt) : null } : {}),
         ...(data.status ? { status: data.status } : {}),
+        ...(data.status === "ativo" && existing.status !== "ativo" ? { activatedAt: new Date() } : {}),
+        ...(data.status === "concluido" && existing.status !== "concluido" ? { completedAt: new Date() } : {}),
       },
     });
+    if (data.status && data.status !== existing.status)
+      await pdiEvent(updated.id, data.status === "ativo" ? "activated" : data.status === "concluido" ? "completed" : "status", `PDI: ${data.status}`, req.userId!);
     res.json(updated);
   } catch (err) {
     badReq(res, err);
@@ -132,8 +148,9 @@ const goalSchema = z.object({
   title: z.string().min(3),
   action: z.string().optional().nullable(),
   dueAt: z.string().datetime().optional().nullable(),
-  status: z.enum(["a_fazer", "em_andamento", "concluido", "atrasado"]).default("a_fazer"),
+  status: z.enum(["a_fazer", "em_andamento", "concluido", "atrasado", "bloqueado", "cancelado"]).default("a_fazer"),
   evidence: z.string().optional().nullable(),
+  progress: z.number().int().min(0).max(100).optional(),
 });
 
 pdisRouter.post("/:orgId/pdis/:id/goals", async (req, res) => {
@@ -151,6 +168,9 @@ pdisRouter.post("/:orgId/pdis/:id/goals", async (req, res) => {
         dueAt: data.dueAt ? new Date(data.dueAt) : null,
         status: data.status,
         evidence: data.evidence ?? null,
+        progress: data.status === "concluido" ? 100 : data.progress ?? 0,
+        lastUpdateAt: new Date(),
+        createdBy: req.userId!,
       },
     });
     res.status(201).json(goal);
@@ -178,7 +198,10 @@ pdisRouter.patch("/:orgId/pdis/:id/goals/:goalId", async (req, res) => {
         ...(data.action !== undefined ? { action: data.action ?? null } : {}),
         ...(data.dueAt !== undefined ? { dueAt: data.dueAt ? new Date(data.dueAt) : null } : {}),
         ...(data.status ? { status: data.status } : {}),
+        ...(data.status === "concluido" ? { progress: 100, doneAt: new Date() } : {}),
+        ...(data.progress !== undefined && data.status !== "concluido" ? { progress: data.progress } : {}),
         ...(data.evidence !== undefined ? { evidence: data.evidence ?? null } : {}),
+        lastUpdateAt: new Date(),
       },
     });
     res.json(updated);

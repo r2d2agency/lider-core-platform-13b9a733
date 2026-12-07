@@ -222,3 +222,27 @@ export function KudosWall({
     </section>
   );
 }
+/** Resumo do último kudo de uma pessoa (Visão geral do liderado). */
+export function LatestKudo({ orgId, subjectUserId, onSeeAll }: { orgId: string; subjectUserId: string; onSeeAll: () => void }) {
+  const q = useQuery({
+    queryKey: ["kudos", orgId, subjectUserId],
+    enabled: !!orgId,
+    queryFn: () => api<Kudos[]>(`/organization/${orgId}/kudos?subjectUserId=${subjectUserId}`),
+  });
+  const k = q.data?.[0];
+  if (!k) return null;
+  const meta = CATEGORY_META[k.category] ?? CATEGORY_META.outro;
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-4 text-sm">
+      <span className={"rounded-full px-2 py-0.5 text-[11px] font-medium " + meta.className}>
+        {meta.emoji} {meta.label}
+      </span>
+      <span className="min-w-0 flex-1 truncate text-muted-foreground">
+        Último kudo: “{k.message}” · {k.author.fullName ?? "alguém"}, {fmtDate(k.createdAt)}
+      </span>
+      <button onClick={onSeeAll} className="text-xs font-medium text-primary hover:underline">
+        Ver todos ({q.data!.length}) →
+      </button>
+    </div>
+  );
+}

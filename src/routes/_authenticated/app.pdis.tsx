@@ -62,8 +62,8 @@ export const Route = createFileRoute("/_authenticated/app/pdis")({
   }),
 });
 
-type GoalStatus = "a_fazer" | "em_andamento" | "concluido" | "atrasado";
-type PdiStatus = "ativo" | "concluido" | "pausado" | "cancelado";
+type GoalStatus = "a_fazer" | "em_andamento" | "concluido" | "atrasado" | "bloqueado" | "cancelado";
+type PdiStatus = "ativo" | "concluido" | "pausado" | "cancelado" | "rascunho" | "arquivado";
 
 type RootCauseCategory = "comportamental" | "processo" | "dado" | "estrutural" | "outro";
 
@@ -102,12 +102,16 @@ const GOAL_STATUS: Record<GoalStatus, string> = {
   em_andamento: "Em andamento",
   concluido: "Concluído",
   atrasado: "Atrasado",
+  bloqueado: "Bloqueado",
+  cancelado: "Cancelado",
 };
 const PDI_STATUS: Record<PdiStatus, string> = {
   ativo: "Ativo",
   concluido: "Concluído",
   pausado: "Pausado",
   cancelado: "Cancelado",
+  rascunho: "Rascunho",
+  arquivado: "Arquivado",
 };
 
 const PDI_STATUS_CLS: Record<PdiStatus, string> = {
@@ -115,6 +119,8 @@ const PDI_STATUS_CLS: Record<PdiStatus, string> = {
   concluido: "border-success/40 bg-success/15 text-success",
   pausado: "border-accent/40 bg-accent/15 text-accent",
   cancelado: "border-border bg-secondary text-muted-foreground",
+  rascunho: "border-accent/40 bg-accent/10 text-accent",
+  arquivado: "border-border bg-secondary text-muted-foreground",
 };
 
 const GOAL_STATUS_CLS: Record<GoalStatus, string> = {
@@ -122,6 +128,8 @@ const GOAL_STATUS_CLS: Record<GoalStatus, string> = {
   em_andamento: "border-primary/35 bg-primary/12 text-primary",
   concluido: "border-success/40 bg-success/15 text-success",
   atrasado: "border-destructive/40 bg-destructive/12 text-destructive",
+  bloqueado: "border-accent/40 bg-accent/15 text-accent",
+  cancelado: "border-border bg-secondary text-muted-foreground line-through",
 };
 
 const ROOT_CAUSE_LABELS: Record<RootCauseCategory, string> = {

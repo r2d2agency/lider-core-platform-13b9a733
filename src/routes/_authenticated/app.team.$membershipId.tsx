@@ -29,7 +29,9 @@ import {
 import { api } from "@/lib/api";
 import { useCurrentOrg } from "@/lib/use-current-org";
 import { Button } from "@/components/ui/button";
-import { KudosWall } from "@/components/kudos/KudosWall";
+import { KudosWall, LatestKudo } from "@/components/kudos/KudosWall";
+import { MemberPdiTab } from "@/components/pdi/MemberPdiTab";
+import { pdiCardState, useMemberPdi } from "@/lib/member-pdi";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -48,7 +50,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+const TABS = ["visao", "timeline", "metas", "feedbacks", "assessments", "onezone", "rituais", "carreira"] as const;
+type TabKey = (typeof TABS)[number];
+
 export const Route = createFileRoute("/_authenticated/app/team/$membershipId")({
+  validateSearch: (s: Record<string, unknown>): { tab?: TabKey } => ({
+    tab: TABS.includes(s.tab as TabKey) ? (s.tab as TabKey) : undefined,
+  }),
   component: MemberDetail,
 });
 
@@ -108,7 +116,7 @@ type MemberDetailData = {
     title: string;
     focus: string | null;
     summary: string | null;
-    status: "ativo" | "concluido" | "pausado" | "cancelado";
+    status: "ativo" | "concluido" | "pausado" | "cancelado" | "rascunho" | "arquivado";
     startAt: string;
     reviewAt: string | null;
     createdAt: string;
@@ -186,12 +194,8 @@ const PDI_STATUS: Record<string, { label: string; cls: string }> = {
   concluido: { label: "Concluído", cls: "bg-sky-500/15 text-sky-700 dark:text-sky-300" },
   pausado: { label: "Pausado", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
   cancelado: { label: "Cancelado", cls: "bg-secondary text-muted-foreground" },
-};
-const PDI_GOAL_STATUS: Record<string, { label: string; cls: string }> = {
-  a_fazer: { label: "A fazer", cls: "bg-secondary text-foreground" },
-  em_andamento: { label: "Em andamento", cls: "bg-sky-500/15 text-sky-700 dark:text-sky-300" },
-  concluido: { label: "Concluído", cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
-  atrasado: { label: "Atrasado", cls: "bg-rose-500/15 text-rose-700 dark:text-rose-300" },
+  rascunho: { label: "Rascunho", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
+  arquivado: { label: "Arquivado", cls: "bg-secondary text-muted-foreground" },
 };
 const ONE_STATUS: Record<string, string> = {
   scheduled: "Agendada",
@@ -235,13 +239,12 @@ function agoLabel(days: number | null) {
   return `há ${days} dias`;
 }
 const isLate = (dueAt: string | null, done: boolean) => !done && !!dueAt && new Date(dueAt).getTime() < Date.now();
-const pdiGoalDone = (s: string) => s === "concluido";
 
 type Attention = {
   key: string;
   tone: "danger" | "warn" | "info";
   text: string;
-  cta: { label: string; to: string; search?: Record<string, string> };
+  cta: { label: string; to?: string; search?: Record<string, string>; onClick?: () => void };
 };
 
 function MemberDetail() {
@@ -249,9 +252,8 @@ function MemberDetail() {
   const { orgId } = useCurrentOrg();
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
-  const [tab, setTab] = useState<
-    "visao" | "timeline" | "metas" | "feedbacks" | "assessments" | "onezone" | "rituais" | "carreira"
-  >("visao");
+  const search = Route.useSearch();
+  const [tab, setTab] = useState<TabKey>(search.tab ?? "visao");
 
   const q = useQuery<MemberDetailData>({
     queryKey: ["team", "member", orgId, membershipId],
@@ -259,6 +261,7 @@ function MemberDetail() {
     queryFn: () => api<MemberDetailData>(`/organization/${orgId}/team/${membershipId}`),
   });
   const m = q.data;
+  const pdiQ = useMemberPdi(orgId, membershipId);
   const work = useQuery({
     queryKey: ["member-goal-work", orgId, m?.userId],
     enabled: !!orgId && !!m?.userId,
@@ -280,12 +283,6 @@ function MemberDetail() {
       m.oneOnOnes
         .filter((o) => o.status === "scheduled" && new Date(o.scheduledAt).getTime() >= now)
         .sort((a, b) => +new Date(a.scheduledAt) - +new Date(b.scheduledAt))[0] ?? null;
-    const activePdi = m.pdis.find((p) => p.status === "ativo") ?? null;
-    const pdiDone = activePdi ? activePdi.goals.filter((g) => pdiGoalDone(g.status)).length : 0;
-    const pdiPct = activePdi && activePdi.goals.length ? pdiDone / activePdi.goals.length : null;
-    const pdiLate = activePdi
-      ? activePdi.goals.filter((g) => g.status === "atrasado" || isLate(g.dueAt, pdiGoalDone(g.status)))
-      : [];
     const feedbacks90 = m.feedbacks.filter((f) => (daysSince(f.createdAt) ?? 999) <= 90).length;
     return {
       openDelegs,
@@ -295,10 +292,6 @@ function MemberDetail() {
       lastOne,
       lastOneDays: daysSince(lastOne?.scheduledAt),
       nextOne,
-      activePdi,
-      pdiDone,
-      pdiPct,
-      pdiLate,
       feedbacks90,
     };
   }, [m]);
@@ -339,20 +332,45 @@ function MemberDetail() {
       text: `Ação do plano atrasada: “${a.title}” (${a.goal.title})`,
       cta: { label: "Abrir meta", to: "/app/organization/cycles", search: { goal: a.goal.id } },
     });
-  if (facts.pdiLate.length > 0)
+  const pdiS = pdiQ.data?.summary ?? null;
+  const pdiCur = pdiQ.data?.current ?? null;
+  const openPdiTab = () => setTab("metas");
+  if (pdiCur?.status === "ativo" && pdiS && pdiS.reviewOverdueDays > 0)
+    attention.push({
+      key: "pdi-review",
+      tone: "danger",
+      text: `Revisão do PDI vencida há ${pdiS.reviewOverdueDays} dia(s)`,
+      cta: { label: "Revisar PDI", onClick: openPdiTab },
+    });
+  if (pdiS && pdiS.late > 0)
     attention.push({
       key: "pdi-late",
       tone: "warn",
-      text: `${facts.pdiLate.length} meta(s) do PDI atrasada(s)`,
-      cta: { label: "Abrir PDI", to: "/app/pdis", search: { subjectUserId: m.userId } },
+      text: `${pdiS.late} meta(s) do PDI atrasada(s)`,
+      cta: { label: "Abrir PDI", onClick: openPdiTab },
     });
-  if (!facts.activePdi)
+  if (pdiS && pdiS.stalled > 0 && pdiCur?.status === "ativo")
+    attention.push({
+      key: "pdi-stalled",
+      tone: "warn",
+      text: `${pdiS.stalled} meta(s) do PDI sem atualização há mais de 30 dias`,
+      cta: { label: "Atualizar", onClick: openPdiTab },
+    });
+  if (pdiCur?.status === "rascunho")
+    attention.push({
+      key: "pdi-draft",
+      tone: "info",
+      text: `PDI de ${first} em rascunho com ${pdiS?.total ?? 0} ação(ões)`,
+      cta: { label: "Revisar e ativar", onClick: openPdiTab },
+    });
+  if (pdiQ.data && !pdiCur)
     attention.push({
       key: "no-pdi",
       tone: "info",
       text: `${first} não tem PDI ativo`,
-      cta: { label: "Criar PDI", to: "/app/pdis", search: { subjectUserId: m.userId } },
+      cta: { label: "Criar PDI", onClick: openPdiTab },
     });
+  const pdiCard = pdiCardState(pdiQ.data);
   if (facts.feedbackDays === null || facts.feedbackDays > 30)
     attention.push({
       key: "fb",
@@ -371,7 +389,7 @@ function MemberDetail() {
       cta: { label: "Agendar 1:1", to: "/app/one-on-ones", search: para },
     });
 
-  const timeline = buildTimeline(m);
+  const timeline = buildTimeline(m, pdiQ.data?.current?.events ?? []);
   const tabs = [
     { key: "visao", label: "Visão geral", icon: Info },
     { key: "metas", label: "Metas e PDI", icon: Target },
@@ -443,23 +461,7 @@ function MemberDetail() {
             tone={facts.feedbackDays === null || facts.feedbackDays > 30 ? "warn" : "ok"}
             onClick={() => setTab("feedbacks")}
           />
-          <Fact
-            label="PDI"
-            value={
-              facts.activePdi
-                ? facts.pdiPct != null
-                  ? `${Math.round(facts.pdiPct * 100)}% concluído`
-                  : "Ativo, sem metas"
-                : "Sem PDI ativo"
-            }
-            hint={
-              facts.activePdi
-                ? `${facts.pdiDone} de ${facts.activePdi.goals.length} metas${facts.pdiLate.length ? ` · ${facts.pdiLate.length} atrasada(s)` : ""}`
-                : "Crie em Desenvolvimento › PDIs"
-            }
-            tone={!facts.activePdi ? "warn" : facts.pdiLate.length ? "danger" : "ok"}
-            onClick={() => setTab("metas")}
-          />
+          <Fact label="PDI" value={pdiCard.value} hint={pdiCard.hint} tone={pdiCard.tone} onClick={() => setTab("metas")} />
           <Fact
             label="Delegações"
             value={`${facts.openDelegs.length} em aberto`}
@@ -519,9 +521,15 @@ function MemberDetail() {
                       }
                     />
                     <span className="min-w-0 flex-1">{a.text}</span>
-                    <Link to={a.cta.to} search={a.cta.search ?? {}} className="text-xs font-medium text-primary hover:underline">
-                      {a.cta.label} →
-                    </Link>
+                    {a.cta.onClick ? (
+                      <button onClick={a.cta.onClick} className="text-xs font-medium text-primary hover:underline">
+                        {a.cta.label} →
+                      </button>
+                    ) : (
+                      <Link to={a.cta.to!} search={a.cta.search ?? {}} className="text-xs font-medium text-primary hover:underline">
+                        {a.cta.label} →
+                      </Link>
+                    )}
                   </div>
                 ))
               )}
@@ -551,7 +559,9 @@ function MemberDetail() {
             </div>
           )}
 
-          <NineBoxCard orgId={orgId} membershipId={membershipId} name={m.fullName} />
+          <NineBoxCard orgId={orgId} membershipId={membershipId} name={m.fullName} onOpenPdi={openPdiTab} />
+
+          <LatestKudo orgId={orgId} subjectUserId={m.userId} onSeeAll={() => setTab("feedbacks")} />
 
           <Section title="Últimas atividades" action={{ label: "Ver histórico", onClick: () => setTab("timeline") }}>
             <div className="divide-y divide-border">
@@ -568,7 +578,15 @@ function MemberDetail() {
               <QuickAction icon={MessageSquarePlus} label="Dar feedback" to="/app/feedbacks" search={para} />
               <QuickAction icon={CalendarPlus} label="Agendar 1:1" to="/app/one-on-ones" search={para} />
               <QuickAction icon={ClipboardPlus} label="Criar delegação" to="/app/organization/delegations" search={para} />
-              <QuickAction icon={Pencil} label={facts.activePdi ? "Abrir PDI" : "Criar PDI"} to="/app/pdis" search={{ subjectUserId: m.userId }} />
+              <button
+                onClick={openPdiTab}
+                className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-card p-3 text-center hover:bg-secondary"
+              >
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent/10 text-accent">
+                  <Pencil className="h-5 w-5" strokeWidth={1.75} />
+                </span>
+                <span className="text-[11px] font-medium text-foreground">{pdiCur ? "Abrir PDI" : "Criar PDI"}</span>
+              </button>
               <QuickAction
                 icon={Sparkles}
                 label="Preparar conversa"
@@ -594,16 +612,9 @@ function MemberDetail() {
         </Section>
       )}
 
-      {tab === "metas" && (
-        <>
-          <Section title="Parte nas metas do time e ações">
-            <div className="p-4 pt-0">
-              <MemberGoalWork orgId={orgId} userId={m.userId} />
-            </div>
-          </Section>
-          <PdiSection member={m} />
-        </>
-      )}
+      {tab === "metas" && <MemberPdiTab orgId={orgId} membershipId={membershipId} userId={m.userId} onEditProfile={() => setEditing(true)} />}
+
+      {tab === "feedbacks" && <KudosWall orgId={orgId} subjectUserId={m.userId} compact />}
 
       {tab === "feedbacks" && (
         <Section title="Feedbacks" action={{ label: "Dar feedback", onClick: () => navigate({ to: "/app/feedbacks", search: para }) }}>
@@ -732,124 +743,11 @@ function MemberDetail() {
 
       {tab === "carreira" && m.career && <CareerTab orgId={orgId} member={m} onChanged={() => q.refetch()} />}
 
-      <div className="mt-4">
-        <KudosWall orgId={orgId} subjectUserId={m.userId} compact />
-      </div>
 
       <Dialog open={editing} onOpenChange={setEditing}>
         {editing && <ProfileDialog orgId={orgId} member={m} onDone={() => setEditing(false)} />}
       </Dialog>
     </div>
-  );
-}
-
-/** PDI completo: de onde vem, foco, metas com ação, prazo e andamento. */
-function PdiSection({ member: m }: { member: MemberDetailData }) {
-  const first = m.fullName.split(" ")[0];
-  const pdis = [...m.pdis].sort(
-    (a, b) => Number(b.status === "ativo") - Number(a.status === "ativo") || +new Date(b.updatedAt) - +new Date(a.updatedAt),
-  );
-  return (
-    <Section title="PDI · Plano de desenvolvimento">
-      <div className="space-y-3 p-4 pt-0">
-        <p className="text-xs text-muted-foreground">
-          O PDI é criado pelo líder em <b className="text-foreground">Desenvolvimento › PDIs</b> e fica ligado a {first}. Cada meta tem
-          uma ação concreta, um prazo e um andamento.
-        </p>
-        {pdis.length === 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
-            {first} ainda não tem PDI.
-            <Button asChild size="sm">
-              <Link to="/app/pdis" search={{ subjectUserId: m.userId, status: undefined }}>
-                Criar PDI
-              </Link>
-            </Button>
-          </div>
-        )}
-        {pdis.map((p) => {
-          const done = p.goals.filter((g) => pdiGoalDone(g.status)).length;
-          const pct = p.goals.length ? done / p.goals.length : 0;
-          const st = PDI_STATUS[p.status] ?? { label: p.status, cls: "bg-secondary" };
-          const reviewLate = p.status === "ativo" && isLate(p.reviewAt, false);
-          return (
-            <div key={p.id} className="rounded-2xl border border-border bg-background p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">{p.title}</span>
-                    <span className={"rounded-full px-2 py-0.5 text-[11px] font-medium " + st.cls}>{st.label}</span>
-                  </div>
-                  <div className="mt-1 text-xs text-muted-foreground">
-                    Criado por {p.authorName} em {new Date(p.createdAt).toLocaleDateString("pt-BR")}
-                    {p.reviewAt && (
-                      <span className={reviewLate ? "font-medium text-rose-600" : ""}>
-                        {" "}
-                        · revisão {reviewLate ? "vencida em" : "em"} {new Date(p.reviewAt).toLocaleDateString("pt-BR")}
-                      </span>
-                    )}{" "}
-                    · atualizado {agoLabel(daysSince(p.updatedAt))}
-                  </div>
-                  {p.focus && (
-                    <div className="mt-1 text-sm">
-                      <b>Foco:</b> {p.focus}
-                    </div>
-                  )}
-                </div>
-                {p.mine && (
-                  <Button asChild size="sm" variant="outline">
-                    <Link to="/app/pdis" search={{ subjectUserId: m.userId, status: undefined }}>
-                      Abrir PDI
-                    </Link>
-                  </Button>
-                )}
-              </div>
-
-              <div className="mt-3">
-                <div className="mb-1 flex justify-between text-xs text-muted-foreground">
-                  <span>
-                    {done} de {p.goals.length} metas concluídas
-                  </span>
-                  <span>{Math.round(pct * 100)}%</span>
-                </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
-                  <div className="h-full rounded-full bg-emerald-500" style={{ width: `${pct * 100}%` }} />
-                </div>
-              </div>
-
-              {p.mine ? (
-                p.goals.length > 0 ? (
-                  <ul className="mt-3 space-y-2">
-                    {p.goals.map((g) => {
-                      const late = g.status === "atrasado" || isLate(g.dueAt, pdiGoalDone(g.status));
-                      const gs = late ? PDI_GOAL_STATUS.atrasado : PDI_GOAL_STATUS[g.status];
-                      return (
-                        <li key={g.id} className="rounded-xl border border-border/70 p-3">
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <span className="text-sm font-medium">{g.title}</span>
-                            <span className={"rounded-full px-2 py-0.5 text-[11px] font-medium " + gs.cls}>{gs.label}</span>
-                          </div>
-                          {g.action && <p className="mt-1 text-xs text-muted-foreground">Ação: {g.action}</p>}
-                          <div className="mt-1 flex flex-wrap gap-3 text-[11px] text-muted-foreground">
-                            {g.dueAt && <span>Prazo {new Date(g.dueAt).toLocaleDateString("pt-BR")}</span>}
-                            {g.evidence && <span>Evidência: {g.evidence}</span>}
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : (
-                  <p className="mt-3 text-xs text-muted-foreground">Este PDI ainda não tem metas. Abra o PDI para adicionar.</p>
-                )
-              ) : (
-                <p className="mt-3 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                  <Lock className="h-3 w-3" /> O conteúdo do PDI fica com quem conduz. Aqui você vê só o andamento.
-                </p>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </Section>
   );
 }
 
@@ -972,7 +870,19 @@ const TONE_CLS = {
 } as const;
 
 /** Fatos registrados, do mais recente ao mais antigo. */
-function buildTimeline(m: MemberDetailData): TL[] {
+const PDI_EVENT_LABEL: Record<string, string> = {
+  activated: "Ativado",
+  progress: "Andamento",
+  evidence: "Evidência",
+  goal_done: "Meta concluída",
+  goal_added: "Meta",
+  goal_status: "Status",
+  review: "Revisão",
+  completed: "Concluído",
+  archived: "Arquivado",
+};
+
+function buildTimeline(m: MemberDetailData, pdiEvents: Array<{ id: string; kind: string; text: string; createdAt: string }> = []): TL[] {
   const items: TL[] = [];
   for (const d of m.delegations.slice(0, 15)) {
     const late = isLate(d.dueAt, ["done", "canceled"].includes(d.status));
@@ -1014,6 +924,18 @@ function buildTimeline(m: MemberDetailData): TL[] {
       detail: `por ${p.authorName}`,
       status: { label: PDI_STATUS[p.status]?.label ?? p.status, className: TONE_CLS.info },
       tone: "info",
+      icon: Target,
+    });
+  }
+  // Andamento do PDI: ativação, progresso, evidências, revisões e conclusão.
+  for (const e of pdiEvents) {
+    if (e.kind === "created" || e.kind === "goal_removed") continue;
+    items.push({
+      date: e.createdAt,
+      title: e.kind === e.text ? `PDI · ${PDI_EVENT_LABEL[e.kind] ?? e.kind}` : `PDI · ${e.text}`,
+      detail: "",
+      status: { label: PDI_EVENT_LABEL[e.kind] ?? "PDI", className: TONE_CLS[e.kind === "goal_done" || e.kind === "completed" ? "ok" : "info"] },
+      tone: e.kind === "goal_done" || e.kind === "completed" ? "ok" : "info",
       icon: Target,
     });
   }

@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Plus } from "lucide-react";
+import { GraduationCap, Plus } from "lucide-react";
+import { RolePdiTemplateDialog } from "@/components/pdi/RolePdiTemplateDialog";
 
 export const Route = createFileRoute("/_authenticated/company/admin")({
   component: CorporateAdminPage,
@@ -30,7 +31,7 @@ type Overview = {
   branches: Array<{ id: string; name: string; code: string | null; active: boolean }>;
   areas: Array<{ id: string; name: string; branchId: string | null; mission: string | null; objective: string | null; active: boolean }>;
   teams: Array<{ id: string; name: string; areaId: string; responsibleUserId: string | null; leaderMembershipId: string | null; mission: string | null; objectives: string | null; active: boolean }>;
-  roles: Array<{ id: string; title: string; isLeader: boolean; mission: string | null }>;
+  roles: Array<{ id: string; title: string; isLeader: boolean; mission: string | null; pdiTemplate?: unknown }>;
   members: Member[];
   briefings: Array<{ id: string; status: string; context: string | null; createdAt: string; _count: { goals: number } }>;
 };
@@ -52,6 +53,7 @@ function CorporateAdminPage() {
     kind: "branch", name: "", parentId: "", userId: "", leaderId: "",
   });
   const [formOpen, setFormOpen] = useState(false);
+  const [tplRole, setTplRole] = useState<Overview["roles"][number] | null>(null);
 
   const createStructure = useMutation({
     mutationFn: () => {
@@ -299,10 +301,34 @@ function CorporateAdminPage() {
             <div className="grid gap-4 md:grid-cols-2">
               <div className="rounded-lg border border-border bg-card p-4">
                 <h3 className="text-sm font-semibold">Cargos</h3>
+                <p className="mt-1 text-xs text-muted-foreground">O modelo de PDI do cargo aparece no assistente de PDI dos líderes.</p>
                 <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
-                  {data.roles.map((role) => <li key={role.id}>{role.title}{role.isLeader ? " · líder" : ""}</li>)}
+                  {data.roles.map((role) => {
+                    const n = Array.isArray(role.pdiTemplate) ? role.pdiTemplate.length : 0;
+                    return (
+                      <li key={role.id} className="flex items-center justify-between gap-2">
+                        <span>
+                          {role.title}
+                          {role.isLeader ? " · líder" : ""}
+                        </span>
+                        <button onClick={() => setTplRole(role)} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+                          <GraduationCap className="h-3 w-3" /> {n ? `Modelo de PDI (${n})` : "Criar modelo de PDI"}
+                        </button>
+                      </li>
+                    );
+                  })}
                   {!data.roles.length && <li>Nenhum cargo cadastrado.</li>}
                 </ul>
+                {tplRole && org && (
+                  <RolePdiTemplateDialog
+                    key={tplRole.id}
+                    companyId={org.id}
+                    role={tplRole}
+                    open={!!tplRole}
+                    onOpenChange={(v) => !v && setTplRole(null)}
+                    onSaved={() => qc.invalidateQueries({ queryKey: ["company", "admin", org.id] })}
+                  />
+                )}
               </div>
               <div className="rounded-lg border border-border bg-card p-4">
                 <h3 className="text-sm font-semibold">Líderes e acessos</h3>

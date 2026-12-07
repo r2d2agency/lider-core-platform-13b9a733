@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "../prisma.js";
 import { requireAuth } from "../auth.js";
 import { registerNineBoxAssessment } from "./ninebox-assessment.js";
+import { registerMemberPdi } from "./member-pdi.js";
 import { directTeam } from "../lib/direct-team.js";
 
 /**
@@ -696,3 +697,4 @@ teamRouter.put("/:orgId/team/:membershipId/contact", async (req, res) => {
 
 // Nine Box por critérios (avaliação, histórico e plano por quadrante).
 registerNineBoxAssessment(teamRouter);
+registerMemberPdi(teamRouter);

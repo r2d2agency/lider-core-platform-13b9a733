@@ -1,6 +1,27 @@
 import type { Response, Router } from "express";
 import { z } from "zod";
+import type { PdiGoal } from "@prisma/client";
 import { prisma } from "../prisma.js";
+import { ensureWorkingPdi, goalToNbStatus, NB_TO_GOAL, pdiEvent, workingPdi } from "../lib/pdi-core.js";
+
+/** Meta do PDI no formato que o painel da 9-Box já usa. */
+function goalAsAction(g: PdiGoal) {
+  return {
+    id: g.id,
+    title: g.title,
+    origin: g.origin === "nine_box" ? "suggested" : "custom",
+    pdiOrigin: g.origin,
+    quadrant: g.quadrant,
+    dueAt: g.dueAt,
+    responsible: g.responsible,
+    notes: g.notes ?? g.action,
+    status: goalToNbStatus(g.status),
+    result: g.result,
+    evidence: g.evidence,
+    doneAt: g.doneAt,
+    createdAt: g.createdAt,
+  };
+}
 
 /**
  * Nine Box por critérios (especificação Neo Pessoas):
@@ -109,10 +130,13 @@ export function registerNineBoxAssessment(router: Router) {
       });
       if (!m) return res.status(404).json({ error: "Not found" });
       const since = new Date(Date.now() - 180 * 86_400_000);
-      const [comp, assessments, actions, feedbacks, pdis] = await Promise.all([
+      const current = await workingPdi(orgId, m.userId);
+      const [comp, assessments, goals, feedbacks, pdis] = await Promise.all([
         competencyCriteria(membershipId),
         prisma.nineBoxAssessment.findMany({ where: { organizationId: orgId, membershipId }, orderBy: { createdAt: "desc" }, take: 30 }),
-        prisma.nineBoxAction.findMany({ where: { organizationId: orgId, membershipId }, orderBy: [{ status: "asc" }, { dueAt: "asc" }, { createdAt: "desc" }] }),
+        current
+          ? prisma.pdiGoal.findMany({ where: { pdiId: current.id }, orderBy: [{ dueAt: "asc" }, { createdAt: "desc" }] })
+          : Promise.resolve([] as PdiGoal[]),
         prisma.feedbackRecord.count({ where: { organizationId: orgId, subjectUserId: m.userId, createdAt: { gte: since } } }),
         prisma.pdi.findMany({ where: { organizationId: orgId, subjectUserId: m.userId }, select: { status: true } }),
       ]);
@@ -127,7 +151,9 @@ export function registerNineBoxAssessment(router: Router) {
         criteria: { competency: comp.criteria, potential: POTENTIAL_CRITERIA },
         roles: comp.roles,
         assessments: assessments.map((a) => ({ ...a, assessorName: nameOf.get(a.assessorUserId) ?? null })),
-        actions,
+        // As ações do plano são as metas do PDI em uso (uma fonte só).
+        actions: goals.map(goalAsAction),
+        pdi: current ? { id: current.id, status: current.status } : null,
         evidence: { feedbacks6m: feedbacks, pdis: pdis.length, pdiByStatus },
       });
     } catch (err) {
@@ -196,24 +222,29 @@ export function registerNineBoxAssessment(router: Router) {
   router.post("/:orgId/team/:membershipId/ninebox/actions", async (req, res) => {
     try {
       const { orgId, membershipId } = req.params;
-      const m = await prisma.membership.findFirst({ where: { id: membershipId, organizationId: orgId }, select: { id: true } });
+      const m = await prisma.membership.findFirst({ where: { id: membershipId, organizationId: orgId }, select: { id: true, userId: true } });
       if (!m) return res.status(404).json({ error: "Not found" });
       const data = actionSchema.parse(req.body);
-      const created = await prisma.nineBoxAction.create({
+      // A ação entra no PDI; sem PDI, nasce um rascunho.
+      const { pdi } = await ensureWorkingPdi(orgId, m.userId, req.userId!);
+      const due = data.dueAt ? new Date(data.dueAt) : new Date(Date.now() + 60 * 86_400_000);
+      const created = await prisma.pdiGoal.create({
         data: {
-          organizationId: orgId,
-          membershipId,
-          assessmentId: data.assessmentId ?? null,
-          quadrant: data.quadrant ?? null,
+          pdiId: pdi.id,
           title: data.title,
-          origin: data.origin,
-          dueAt: data.dueAt ? new Date(data.dueAt) : null,
+          action: data.notes ?? data.title,
+          dueAt: due,
+          origin: data.origin === "suggested" || data.assessmentId ? "nine_box" : "manual",
+          originRefId: data.assessmentId ?? null,
+          quadrant: data.quadrant ?? null,
           responsible: data.responsible ?? null,
           notes: data.notes ?? null,
+          lastUpdateAt: new Date(),
           createdBy: req.userId!,
         },
       });
-      res.status(201).json(created);
+      await pdiEvent(pdi.id, "goal_added", `Meta adicionada pela 9-Box: ${created.title}`, req.userId!, created.id);
+      res.status(201).json(goalAsAction(created));
     } catch (err) {
       badReq(res, err);
     }
@@ -222,24 +253,34 @@ export function registerNineBoxAssessment(router: Router) {
   router.patch("/:orgId/team/:membershipId/ninebox/actions/:actionId", async (req, res) => {
     try {
       const { orgId, membershipId, actionId } = req.params;
-      const found = await prisma.nineBoxAction.findFirst({ where: { id: actionId, organizationId: orgId, membershipId } });
+      const m = await prisma.membership.findFirst({ where: { id: membershipId, organizationId: orgId }, select: { userId: true } });
+      if (!m) return res.status(404).json({ error: "Not found" });
+      const found = await prisma.pdiGoal.findFirst({ where: { id: actionId, pdi: { organizationId: orgId, subjectUserId: m.userId } } });
       if (!found) return res.status(404).json({ error: "Not found" });
       const data = actionPatch.parse(req.body);
-      const updated = await prisma.nineBoxAction.update({
+      const status = data.status !== undefined ? NB_TO_GOAL[data.status] : undefined;
+      const updated = await prisma.pdiGoal.update({
         where: { id: actionId },
         data: {
           ...(data.title !== undefined ? { title: data.title } : {}),
-          ...(data.dueAt !== undefined ? { dueAt: data.dueAt ? new Date(data.dueAt) : null } : {}),
+          ...(data.dueAt !== undefined && data.dueAt ? { dueAt: new Date(data.dueAt) } : {}),
           ...(data.responsible !== undefined ? { responsible: data.responsible } : {}),
           ...(data.notes !== undefined ? { notes: data.notes } : {}),
           ...(data.result !== undefined ? { result: data.result } : {}),
           ...(data.evidence !== undefined ? { evidence: data.evidence } : {}),
-          ...(data.status !== undefined
-            ? { status: data.status, doneAt: data.status === "done" ? found.doneAt ?? new Date() : null }
+          ...(status
+            ? {
+                status,
+                doneAt: status === "concluido" ? found.doneAt ?? new Date() : null,
+                ...(status === "concluido" ? { progress: 100 } : {}),
+              }
             : {}),
+          lastUpdateAt: new Date(),
         },
       });
-      res.json(updated);
+      if (status && status !== found.status)
+        await pdiEvent(found.pdiId, status === "concluido" ? "goal_done" : "goal_status", `${updated.title}: ${status.replace("_", " ")}`, req.userId!, found.id);
+      res.json(goalAsAction(updated));
     } catch (err) {
       badReq(res, err);
     }

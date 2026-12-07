@@ -344,6 +344,7 @@ export type NineBoxData = {
   roles: string[];
   assessments: NineBoxAssessment[];
   actions: NineBoxAction[];
+  pdi: { id: string; status: string } | null;
   evidence: { feedbacks6m: number; pdis: number; pdiByStatus: Record<string, number> };
 };
 
@@ -360,6 +361,7 @@ export function useNineBoxMutations(orgId: string, membershipId: string) {
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["ninebox", orgId, membershipId] });
     qc.invalidateQueries({ queryKey: ["team", orgId] });
+    qc.invalidateQueries({ queryKey: ["member-pdi", orgId, membershipId] });
   };
   const base = `/organization/${orgId}/team/${membershipId}/ninebox`;
   return {

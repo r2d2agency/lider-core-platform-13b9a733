@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { prisma } from "../prisma.js";
+import { Prisma } from "@prisma/client";
 import { requireAuth } from "../auth.js";
 import { recordAudit } from "../lib/audit.js";
 import { registerCompanyImport } from "./company-import.js";
@@ -231,7 +232,7 @@ companyRouter.get("/:id/admin/overview", async (req, res) => {
       select: { id: true, name: true, areaId: true, responsibleUserId: true, leaderMembershipId: true, mission: true, objectives: true, active: true },
       orderBy: { name: "asc" },
     }),
-    prisma.orgRole.findMany({ where: { organizationId: orgId }, select: { id: true, title: true, isLeader: true, mission: true }, orderBy: { title: "asc" } }),
+    prisma.orgRole.findMany({ where: { organizationId: orgId }, select: { id: true, title: true, isLeader: true, mission: true, pdiTemplate: true }, orderBy: { title: "asc" } }),
     prisma.membership.findMany({
       where: { organizationId: orgId, status: "active" },
       select: {
@@ -859,6 +860,32 @@ companyRouter.post("/:id/roles", async (req, res) => {
   if (!p.success) return res.status(400).json({ error: p.error.flatten() });
   const role = await prisma.orgRole.create({ data: { ...p.data, organizationId: req.params.id, createdBy: req.userId! } });
   res.status(201).json(role);
+});
+
+// Modelo de PDI do cargo: o assistente de PDI oferece "Aplicar modelo do cargo".
+const pdiTemplateSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        title: z.string().trim().min(2).max(200),
+        focusArea: z.string().max(200).optional().nullable(),
+        action: z.string().max(1000).optional().nullable(),
+        expectedEvidence: z.string().max(1000).optional().nullable(),
+        dueInDays: z.number().int().min(7).max(365).optional().nullable(),
+      }),
+    )
+    .max(8),
+});
+companyRouter.put("/:id/roles/:roleId/pdi-template", async (req, res) => {
+  if (!(await assertCompanyManageAccess(req.userId!, req.params.id))) return res.status(403).json({ error: "Forbidden" });
+  const p = pdiTemplateSchema.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: p.error.flatten() });
+  const r = await prisma.orgRole.updateMany({
+    where: { id: req.params.roleId, organizationId: req.params.id },
+    data: { pdiTemplate: p.data.items.length ? p.data.items : Prisma.DbNull, updatedBy: req.userId! },
+  });
+  if (!r.count) return res.status(404).json({ error: "Cargo não encontrado" });
+  res.json({ ok: true });
 });
 
 const assignSchema = z.object({

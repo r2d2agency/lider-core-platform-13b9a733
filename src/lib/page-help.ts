@@ -99,7 +99,7 @@ const HELP: Record<string, PageHelpEntry> = {
     what: "Tudo sobre uma pessoa da sua equipe: último 1:1, último feedback, andamento do PDI, delegações, parte nas metas do time e o que conversar agora.",
     steps: [
       "Antes do 1:1, olhe “O que conversar agora”: são as pendências reais (atrasos, PDI parado, tempo sem feedback ou sem 1:1).",
-      "Na aba Metas e PDI veja as metas do PDI com ação, prazo e andamento. O PDI é criado em Desenvolvimento › PDIs.",
+      "Na aba Metas e PDI veja o que a pessoa entrega (metas do time) e o que desenvolve (PDI). O PDI é criado e ativado ali mesmo, com ação, prazo e evidência em cada meta.",
       "Use as ações rápidas: feedback, 1:1 e delegação já abrem com a pessoa escolhida.",
     ],
     tips: [
