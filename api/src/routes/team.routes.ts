@@ -284,9 +284,62 @@ teamRouter.get("/:orgId/team/:membershipId", async (req, res) => {
         : Promise.resolve(null),
     ]);
 
+  // Privacidade: o conteúdo de feedback e PDI é de quem conduz (autor).
+  // Dono/RH e outros líderes veem só tipo, status, datas e andamento.
+  const me = req.userId!;
+  const authorIds = [...new Set([...feedbacks.map((f) => f.authorId), ...pdis.map((p) => p.authorId)])];
+  const authors = authorIds.length
+    ? await prisma.profile.findMany({ where: { id: { in: authorIds } }, select: { id: true, fullName: true } })
+    : [];
+  const authorName = new Map(authors.map((a) => [a.id, a.fullName]));
+  const fbOut = feedbacks.map((f) => {
+    const mine = f.authorId === me;
+    return {
+      id: f.id,
+      createdAt: f.createdAt,
+      type: f.type,
+      status: f.status,
+      dueAt: f.dueAt,
+      followUpAt: f.followUpAt,
+      authorName: mine ? "Você" : authorName.get(f.authorId) ?? "Outro líder",
+      mine,
+      fact: mine ? f.fact : null,
+      expectation: mine ? f.expectation : null,
+      agreement: mine ? f.agreement : null,
+    };
+  });
+  const pdiOut = pdis.map((p) => {
+    const mine = p.authorId === me || p.subjectUserId === me;
+    return {
+      id: p.id,
+      title: mine ? p.title : "PDI",
+      focus: mine ? p.focus : null,
+      summary: mine ? p.summary : null,
+      status: p.status,
+      startAt: p.startAt,
+      reviewAt: p.reviewAt,
+      createdAt: p.createdAt,
+      updatedAt: p.updatedAt,
+      authorName: p.authorId === me ? "Você" : authorName.get(p.authorId) ?? "Outro líder",
+      mine,
+      goals: p.goals
+        .slice()
+        .sort((a, b) => +a.createdAt - +b.createdAt)
+        .map((g) => ({
+          id: g.id,
+          status: g.status,
+          dueAt: g.dueAt,
+          title: mine ? g.title : null,
+          action: mine ? g.action : null,
+          evidence: mine ? g.evidence : null,
+        })),
+    };
+  });
+
   res.json({
     membershipId: m.id,
     userId: m.userId,
+    memberSince: m.createdAt,
     fullName: m.user.profile?.fullName ?? m.user.email,
     email: m.user.email,
     avatarUrl: m.user.profile?.avatarUrl ?? null,
@@ -300,9 +353,9 @@ teamRouter.get("/:orgId/team/:membershipId", async (req, res) => {
           readyForOtherAreas: canSeeCareer ? profile.readyForOtherAreas : undefined,
         }
       : null,
-    feedbacks,
+    feedbacks: fbOut,
     delegations,
-    pdis,
+    pdis: pdiOut,
     assessments,
     pulseSends,
     oneOnOnes,

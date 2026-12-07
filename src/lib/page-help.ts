@@ -96,9 +96,16 @@ const HELP: Record<string, PageHelpEntry> = {
   },
   "/app/team/*": {
     title: "Painel do liderado",
-    what: "Tudo sobre uma pessoa da sua equipe: atividades recentes, competências, PDI e indicadores.",
-    steps: ["Revise antes de cada 1:1.", "Atualize competências e o PDI quando houver evolução.", "Registre feedbacks e combinados aqui mesmo."],
-    tips: ["O conteúdo dos 1:1s e feedbacks é privado: a empresa só vê contagens."],
+    what: "Tudo sobre uma pessoa da sua equipe: último 1:1, último feedback, andamento do PDI, delegações, parte nas metas do time e o que conversar agora.",
+    steps: [
+      "Antes do 1:1, olhe “O que conversar agora”: são as pendências reais (atrasos, PDI parado, tempo sem feedback ou sem 1:1).",
+      "Na aba Metas e PDI veja as metas do PDI com ação, prazo e andamento. O PDI é criado em Desenvolvimento › PDIs.",
+      "Use as ações rápidas: feedback, 1:1 e delegação já abrem com a pessoa escolhida.",
+    ],
+    tips: [
+      "Ao registrar um feedback, escolha a pessoa em “Para quem” para ele aparecer aqui.",
+      "O conteúdo de feedbacks e PDIs fica com quem conduz. Dono e RH veem só status e andamento.",
+    ],
   },
   "/app/one-on-ones": {
     title: "1:1s",

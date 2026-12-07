@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -183,17 +183,27 @@ function StatTile({
 function PdisPage() {
   const { orgId } = useCurrentOrg();
   const qc = useQueryClient();
+  // Vindo do painel do liderado: filtra pela pessoa (e abre "Novo PDI" se ela não tiver nenhum).
+  const routeSearch = Route.useSearch();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"todos" | PdiStatus>("todos");
   const [dateFilter, setDateFilter] = useState<DateFilter>("todos");
-  const [subjectFilter, setSubjectFilter] = useState<string>("todos");
+  const [subjectFilter, setSubjectFilter] = useState<string>(routeSearch.subjectUserId ?? "todos");
+  const [autoOpened, setAutoOpened] = useState(false);
 
   const { data: pdis = [], isLoading } = useQuery<Pdi[]>({
     queryKey: ["pdis", orgId],
     enabled: !!orgId,
     queryFn: () => api<Pdi[]>(`/organization/${orgId}/pdis`),
   });
+
+  useEffect(() => {
+    const who = routeSearch.subjectUserId;
+    if (!who || autoOpened || isLoading) return;
+    setAutoOpened(true);
+    if (!pdis.some((p) => p.subjectUserId === who)) setOpen(true);
+  }, [routeSearch.subjectUserId, autoOpened, isLoading, pdis]);
 
   const { data: team = [] } = useQuery<TeamOption[]>({
     queryKey: ["team-basic", orgId],
@@ -272,6 +282,7 @@ function PdisPage() {
           <NewPdiDialog
             orgId={orgId}
             team={team}
+            defaultSubjectUserId={routeSearch.subjectUserId}
             onDone={() => {
               setOpen(false);
               qc.invalidateQueries({ queryKey: ["pdis", orgId] });
@@ -644,13 +655,15 @@ function Goals({ orgId, pdi }: { orgId: string; pdi: Pdi }) {
 function NewPdiDialog({
   orgId,
   team,
+  defaultSubjectUserId,
   onDone,
 }: {
   orgId: string;
   team: TeamOption[];
+  defaultSubjectUserId?: string;
   onDone: () => void;
 }) {
-  const [subjectUserId, setSubjectUserId] = useState("");
+  const [subjectUserId, setSubjectUserId] = useState(defaultSubjectUserId ?? "");
   const [title, setTitle] = useState("");
   const [focus, setFocus] = useState("");
   const [summary, setSummary] = useState("");

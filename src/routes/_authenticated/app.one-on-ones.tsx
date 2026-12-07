@@ -42,6 +42,10 @@ import {
 
 export const Route = createFileRoute("/_authenticated/app/one-on-ones")({
   component: OneOnOnesPage,
+  // para: userId do liderado (vindo do painel dele) — abre o cadastro já com a pessoa.
+  validateSearch: (s: Record<string, unknown>): { para?: string } => ({
+    para: typeof s.para === "string" ? s.para : undefined,
+  }),
 });
 
 type Status = "scheduled" | "in_progress" | "done" | "canceled";
@@ -109,7 +113,8 @@ const KIND_ORDER: ItemKind[] = [
 function OneOnOnesPage() {
   const { orgId } = useCurrentOrg();
   const qc = useQueryClient();
-  const [openNew, setOpenNew] = useState(false);
+  const search = Route.useSearch();
+  const [openNew, setOpenNew] = useState(!!search.para);
   const [expanded, setExpanded] = useState<string | null>(null);
 
   const { data: sessions = [], isLoading } = useQuery<OneOnOne[]>({
@@ -169,6 +174,7 @@ function OneOnOnesPage() {
           <NewDialog
             orgId={orgId}
             team={team}
+            defaultSubjectUserId={search.para}
             onDone={() => {
               setOpenNew(false);
               qc.invalidateQueries({ queryKey: ["one-on-ones", orgId] });
@@ -634,13 +640,15 @@ function KindBlock({
 function NewDialog({
   orgId,
   team,
+  defaultSubjectUserId,
   onDone,
 }: {
   orgId: string;
   team: TeamOption[];
+  defaultSubjectUserId?: string;
   onDone: () => void;
 }) {
-  const [subjectUserId, setSubjectUserId] = useState("");
+  const [subjectUserId, setSubjectUserId] = useState(defaultSubjectUserId ?? "");
   const nowIso = useMemo(() => {
     const d = new Date();
     d.setMinutes(d.getMinutes() - d.getTimezoneOffset());

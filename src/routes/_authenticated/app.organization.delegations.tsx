@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useCurrentOrg } from "@/lib/use-current-org";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,10 @@ import { exportCsv } from "@/lib/csv-export";
 
 export const Route = createFileRoute("/_authenticated/app/organization/delegations")({
   component: DelegationsPage,
+  // para: userId do liderado (vindo do painel dele) — abre o cadastro já com a pessoa.
+  validateSearch: (s: Record<string, unknown>): { para?: string } => ({
+    para: typeof s.para === "string" ? s.para : undefined,
+  }),
 });
 
 type Delegation = {
@@ -42,7 +46,8 @@ const COLUMNS: Array<{ key: Delegation["status"]; label: string }> = [
 function DelegationsPage() {
   const { orgId } = useCurrentOrg();
   const qc = useQueryClient();
-  const [creating, setCreating] = useState(false);
+  const search = Route.useSearch();
+  const [creating, setCreating] = useState(!!search.para);
   const [editing, setEditing] = useState<Delegation | null>(null);
 
   const q = useQuery({
@@ -141,7 +146,7 @@ function DelegationsPage() {
         </Button>
         <Dialog open={creating} onOpenChange={setCreating}>
           <DialogTrigger asChild><Button size="sm"><Plus className="h-3.5 w-3.5" /> Nova delegação</Button></DialogTrigger>
-          <DialogContent><CreateForm onSave={(v) => create.mutate(v)} saving={create.isPending} /></DialogContent>
+          <DialogContent><CreateForm onSave={(v) => create.mutate(v)} saving={create.isPending} defaultAssigneeUserId={search.para} /></DialogContent>
         </Dialog>
       </div>
 
@@ -236,7 +241,15 @@ function PriorityDot({ p }: { p: Delegation["priority"] }) {
   return <span className={`inline-block h-2 w-2 rounded-full ${cls}`} title={p} />;
 }
 
-function CreateForm({ onSave, saving }: { onSave: (v: Record<string, unknown>) => void; saving: boolean }) {
+function CreateForm({
+  onSave,
+  saving,
+  defaultAssigneeUserId,
+}: {
+  onSave: (v: Record<string, unknown>) => void;
+  saving: boolean;
+  defaultAssigneeUserId?: string;
+}) {
   const { orgId } = useCurrentOrg();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -259,6 +272,16 @@ function CreateForm({ onSave, saving }: { onSave: (v: Record<string, unknown>) =
     queryFn: () => api<TeamRow[]>(`/organization/${orgId}/team`),
     enabled: !!orgId,
   });
+
+  // Vindo do painel do liderado: já escolhe a pessoa.
+  useEffect(() => {
+    if (!defaultAssigneeUserId || assigneeMembershipId || !members.data) return;
+    const row = members.data.find((m) => m.userId === defaultAssigneeUserId);
+    if (row) {
+      setAssigneeMembershipId(row.membershipId);
+      setAssigneeUserId(row.userId);
+    }
+  }, [defaultAssigneeUserId, assigneeMembershipId, members.data]);
 
   function onAssigneeChange(membershipId: string) {
     setAssigneeMembershipId(membershipId);

@@ -27,6 +27,10 @@ import {
 
 export const Route = createFileRoute("/_authenticated/app/feedbacks")({
   component: FeedbacksPage,
+  // para: userId do liderado (vindo do painel dele) — abre o cadastro já com a pessoa.
+  validateSearch: (s: Record<string, unknown>): { para?: string } => ({
+    para: typeof s.para === "string" ? s.para : undefined,
+  }),
 });
 
 type FeedbackType =
@@ -89,7 +93,8 @@ const STATUS_LABEL: Record<FeedbackStatus, string> = {
 function FeedbacksPage() {
   const { orgId } = useCurrentOrg();
   const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
+  const search = Route.useSearch();
+  const [open, setOpen] = useState(!!search.para);
   const [filterType, setFilterType] = useState<string>("");
 
   const { data: items = [], isLoading } = useQuery<Feedback[]>({
@@ -142,6 +147,7 @@ function FeedbacksPage() {
           <FeedbackDialog
             orgId={orgId}
             templates={templates}
+            defaultSubjectUserId={search.para}
             onDone={() => {
               setOpen(false);
               qc.invalidateQueries({ queryKey: ["feedbacks", orgId] });
@@ -267,12 +273,21 @@ function FeedbacksPage() {
 function FeedbackDialog({
   orgId,
   templates,
+  defaultSubjectUserId,
   onDone,
 }: {
   orgId: string;
   templates: Template[];
+  defaultSubjectUserId?: string;
   onDone: () => void;
 }) {
+  const [subjectUserId, setSubjectUserId] = useState(defaultSubjectUserId ?? "");
+  const { data: team = [] } = useQuery({
+    queryKey: ["team", orgId],
+    enabled: !!orgId,
+    queryFn: () => api<Array<{ userId: string; fullName: string }>>(`/organization/${orgId}/team`),
+  });
+  const subjectName = team.find((t) => t.userId === subjectUserId)?.fullName ?? null;
   const [type, setType] = useState<FeedbackType>("alinhamento");
   const [structured, setStructured] = useState<"estruturado" | "informal">("estruturado");
   const [subjectLabel, setSubjectLabel] = useState("");
@@ -299,7 +314,8 @@ function FeedbackDialog({
         body: {
           type,
           structured,
-          subjectLabel: subjectLabel || null,
+          subjectUserId: subjectUserId || null,
+          subjectLabel: subjectName ?? (subjectLabel || null),
           fact,
           impact,
           expectation,
@@ -353,12 +369,29 @@ function FeedbackDialog({
             </Select>
           </div>
           <div>
-            <Label>Para quem (livre)</Label>
-            <Input
-              value={subjectLabel}
-              onChange={(e) => setSubjectLabel(e.target.value)}
-              placeholder="Nome ou papel"
-            />
+            <Label>Para quem</Label>
+            <Select value={subjectUserId || "__livre"} onValueChange={(v) => setSubjectUserId(v === "__livre" ? "" : v)}>
+              <SelectTrigger>
+                <SelectValue placeholder="Escolha o liderado" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__livre">Outra pessoa (digitar)</SelectItem>
+                {team.map((t) => (
+                  <SelectItem key={t.userId} value={t.userId}>
+                    {t.fullName}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {!subjectUserId && (
+              <Input
+                className="mt-1.5"
+                value={subjectLabel}
+                onChange={(e) => setSubjectLabel(e.target.value)}
+                placeholder="Nome ou papel"
+              />
+            )}
+            <p className="mt-1 text-[11px] text-muted-foreground">Escolhendo o liderado, o feedback aparece no painel dele.</p>
           </div>
         </div>
 

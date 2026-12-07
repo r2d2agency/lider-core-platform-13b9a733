@@ -10,7 +10,6 @@ import {
   Calendar,
   CalendarPlus,
   CheckCircle2,
-  ChevronRight,
   ClipboardList,
   ClipboardPlus,
   FileBarChart,
@@ -19,7 +18,6 @@ import {
   Lock,
   MessageSquare,
   MessageSquarePlus,
-  MoreHorizontal,
   Pencil,
   Plus,
   Sparkles,
@@ -66,6 +64,7 @@ const AUTONOMY_LABEL: Record<Autonomy, string> = {
 type MemberDetailData = {
   membershipId: string;
   userId: string;
+  memberSince?: string;
   fullName: string;
   email: string;
   avatarUrl: string | null;
@@ -86,9 +85,16 @@ type MemberDetailData = {
   feedbacks: {
     id: string;
     createdAt: string;
-    type?: string | null;
-    content?: string | null;
-    summary?: string | null;
+    type: string;
+    status: string;
+    dueAt: string | null;
+    followUpAt: string | null;
+    authorName: string;
+    /** false: feito por outro líder; o conteúdo não vem. */
+    mine: boolean;
+    fact: string | null;
+    expectation: string | null;
+    agreement: string | null;
   }[];
   delegations: {
     id: string;
@@ -99,10 +105,24 @@ type MemberDetailData = {
   }[];
   pdis: {
     id: string;
-    title?: string | null;
-    status: string;
+    title: string;
+    focus: string | null;
+    summary: string | null;
+    status: "ativo" | "concluido" | "pausado" | "cancelado";
+    startAt: string;
+    reviewAt: string | null;
+    createdAt: string;
     updatedAt: string;
-    goals: unknown[];
+    authorName: string;
+    mine: boolean;
+    goals: Array<{
+      id: string;
+      status: "a_fazer" | "em_andamento" | "concluido" | "atrasado";
+      dueAt: string | null;
+      title: string | null;
+      action: string | null;
+      evidence: string | null;
+    }>;
   }[];
   assessments: Array<{
     id: string;
@@ -139,18 +159,52 @@ type CareerEvent = {
   occurredAt: string;
 };
 
-type MemberFacts = {
-  openDelegs: number;
-  overdueDelegs: number;
-  completedDelegs: number;
-  feedbackDays: number | null;
-  hasActivePdi: boolean;
-  pdiDays: number | null;
-  lastPdi: MemberDetailData["pdis"][number] | undefined;
-  oneOnOnes: number;
-  recognitionCount: number;
-  evidenceCount: number;
-  hasEvidence: boolean;
+type GoalWork = {
+  parts: Array<{ id: string; title: string; targetValue: number | null; currentValue: number | null; dueAt: string | null; status: string; goal: { id: string; title: string } }>;
+  actions: Array<{ id: string; title: string; dueAt: string | null; status: string; goal: { id: string; title: string } }>;
+};
+
+const FEEDBACK_TYPE_LABEL: Record<string, string> = {
+  positivo: "Positivo",
+  corretivo: "Corretivo",
+  alinhamento: "Alinhamento",
+  cobranca: "Cobrança",
+  conflito: "Conflito",
+  desligamento: "Desligamento",
+  reconhecimento: "Reconhecimento",
+  estruturado: "Estruturado",
+  informal: "Informal",
+};
+const FEEDBACK_STATUS_LABEL: Record<string, string> = {
+  registrado: "Registrado",
+  em_acompanhamento: "Em acompanhamento",
+  concluido: "Concluído",
+  reaberto: "Reaberto",
+};
+const PDI_STATUS: Record<string, { label: string; cls: string }> = {
+  ativo: { label: "Ativo", cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
+  concluido: { label: "Concluído", cls: "bg-sky-500/15 text-sky-700 dark:text-sky-300" },
+  pausado: { label: "Pausado", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
+  cancelado: { label: "Cancelado", cls: "bg-secondary text-muted-foreground" },
+};
+const PDI_GOAL_STATUS: Record<string, { label: string; cls: string }> = {
+  a_fazer: { label: "A fazer", cls: "bg-secondary text-foreground" },
+  em_andamento: { label: "Em andamento", cls: "bg-sky-500/15 text-sky-700 dark:text-sky-300" },
+  concluido: { label: "Concluído", cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
+  atrasado: { label: "Atrasado", cls: "bg-rose-500/15 text-rose-700 dark:text-rose-300" },
+};
+const ONE_STATUS: Record<string, string> = {
+  scheduled: "Agendada",
+  in_progress: "Em andamento",
+  done: "Realizada",
+  canceled: "Cancelada",
+};
+const DELEG_STATUS: Record<string, string> = {
+  open: "Aberta",
+  in_progress: "Em andamento",
+  blocked: "Bloqueada",
+  done: "Concluída",
+  canceled: "Cancelada",
 };
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -171,28 +225,24 @@ function initials(name: string) {
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
 }
-
-function evidenceBand(facts: MemberFacts): { label: string; className: string } {
-  if (!facts.hasEvidence) {
-    return { label: "Sem dados suficientes", className: "bg-secondary text-foreground" };
-  }
-  if (facts.overdueDelegs > 0) {
-    return {
-      label: "Delegações em atenção",
-      className: "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
-    };
-  }
-  if (facts.feedbackDays !== null && facts.feedbackDays > 30) {
-    return {
-      label: "Acompanhar feedback",
-      className: "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
-    };
-  }
-  return {
-    label: "Com dados reais",
-    className: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
-  };
+function fmtDateTime(iso: string) {
+  return new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 }
+function agoLabel(days: number | null) {
+  if (days === null) return "nunca";
+  if (days === 0) return "hoje";
+  if (days === 1) return "ontem";
+  return `há ${days} dias`;
+}
+const isLate = (dueAt: string | null, done: boolean) => !done && !!dueAt && new Date(dueAt).getTime() < Date.now();
+const pdiGoalDone = (s: string) => s === "concluido";
+
+type Attention = {
+  key: string;
+  tone: "danger" | "warn" | "info";
+  text: string;
+  cta: { label: string; to: string; search?: Record<string, string> };
+};
 
 function MemberDetail() {
   const { membershipId } = Route.useParams();
@@ -200,14 +250,7 @@ function MemberDetail() {
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState<
-    | "visao"
-    | "timeline"
-    | "metas"
-    | "feedbacks"
-    | "assessments"
-    | "onezone"
-    | "rituais"
-    | "carreira"
+    "visao" | "timeline" | "metas" | "feedbacks" | "assessments" | "onezone" | "rituais" | "carreira"
   >("visao");
 
   const q = useQuery<MemberDetailData>({
@@ -215,45 +258,52 @@ function MemberDetail() {
     enabled: !!orgId,
     queryFn: () => api<MemberDetailData>(`/organization/${orgId}/team/${membershipId}`),
   });
-
   const m = q.data;
+  const work = useQuery({
+    queryKey: ["member-goal-work", orgId, m?.userId],
+    enabled: !!orgId && !!m?.userId,
+    queryFn: () => api<GoalWork>(`/organization/${orgId}/members/${m!.userId}/goal-work`),
+  });
 
-  const derived = useMemo(() => {
+  const facts = useMemo(() => {
     if (!m) return null;
-    const openDelegs = m.delegations.filter((d) => !["done", "canceled"].includes(d.status)).length;
-    const overdueDelegs = m.delegations.filter(
-      (d) =>
-        !!d.dueAt &&
-        new Date(d.dueAt).getTime() < Date.now() &&
-        !["done", "canceled"].includes(d.status),
-    ).length;
-    const completedDelegs = m.delegations.filter((d) => d.status === "done").length;
-    const feedbackDays = daysSince(m.feedbacks[0]?.createdAt) ?? null;
-    const lastPdi = m.pdis[0];
-    const pdiDays = daysSince(lastPdi?.updatedAt) ?? null;
-    const hasActivePdi = m.pdis.some((p) => p.status === "ativo");
-    const oneOnOnes = countOneOnOnes(m);
-    const recognitionCount = m.feedbacks.filter((f) =>
-      (f.type ?? "").toLowerCase().includes("reconhec"),
-    ).length;
-    const evidenceCount = m.feedbacks.length + m.delegations.length + m.pdis.length;
-    const hasEvidence = evidenceCount > 0;
+    const now = Date.now();
+    const openDelegs = m.delegations.filter((d) => !["done", "canceled"].includes(d.status));
+    const overdueDelegs = openDelegs.filter((d) => isLate(d.dueAt, false));
+    const lastFeedback = m.feedbacks[0] ?? null;
+    const feedbackDays = daysSince(lastFeedback?.createdAt);
+    const pastOnes = m.oneOnOnes
+      .filter((o) => o.status !== "canceled" && (o.status === "done" || new Date(o.scheduledAt).getTime() < now))
+      .sort((a, b) => +new Date(b.scheduledAt) - +new Date(a.scheduledAt));
+    const lastOne = pastOnes[0] ?? null;
+    const nextOne =
+      m.oneOnOnes
+        .filter((o) => o.status === "scheduled" && new Date(o.scheduledAt).getTime() >= now)
+        .sort((a, b) => +new Date(a.scheduledAt) - +new Date(b.scheduledAt))[0] ?? null;
+    const activePdi = m.pdis.find((p) => p.status === "ativo") ?? null;
+    const pdiDone = activePdi ? activePdi.goals.filter((g) => pdiGoalDone(g.status)).length : 0;
+    const pdiPct = activePdi && activePdi.goals.length ? pdiDone / activePdi.goals.length : null;
+    const pdiLate = activePdi
+      ? activePdi.goals.filter((g) => g.status === "atrasado" || isLate(g.dueAt, pdiGoalDone(g.status)))
+      : [];
+    const feedbacks90 = m.feedbacks.filter((f) => (daysSince(f.createdAt) ?? 999) <= 90).length;
     return {
       openDelegs,
       overdueDelegs,
-      completedDelegs,
+      lastFeedback,
       feedbackDays,
-      hasActivePdi,
-      pdiDays,
-      lastPdi,
-      oneOnOnes,
-      recognitionCount,
-      evidenceCount,
-      hasEvidence,
+      lastOne,
+      lastOneDays: daysSince(lastOne?.scheduledAt),
+      nextOne,
+      activePdi,
+      pdiDone,
+      pdiPct,
+      pdiLate,
+      feedbacks90,
     };
   }, [m]);
 
-  if (q.isLoading || !m || !derived) {
+  if (q.isLoading || !m || !facts || !orgId) {
     return (
       <div className="mx-auto max-w-5xl">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -263,23 +313,78 @@ function MemberDetail() {
     );
   }
 
-  const status = evidenceBand(derived);
-  const timeline = buildTimeline(m, derived);
+  const first = m.fullName.split(" ")[0];
+  const para = { para: m.userId };
 
+  // O que conversar agora: só fatos, do mais urgente ao menos.
+  const attention: Attention[] = [];
+  for (const d of facts.overdueDelegs.slice(0, 3))
+    attention.push({
+      key: "d" + d.id,
+      tone: "danger",
+      text: `Delegação atrasada: “${d.title ?? "Delegação"}” (prazo ${d.dueAt ? fmtDate(d.dueAt) : "—"})`,
+      cta: { label: "Ver delegações", to: "/app/organization/delegations" },
+    });
+  for (const p of (work.data?.parts ?? []).filter((x) => isLate(x.dueAt, x.status === "done")).slice(0, 2))
+    attention.push({
+      key: "p" + p.id,
+      tone: "danger",
+      text: `Parte da meta “${p.goal.title}” passou do prazo (${p.currentValue ?? 0} de ${p.targetValue ?? "—"})`,
+      cta: { label: "Abrir meta", to: "/app/organization/cycles", search: { goal: p.goal.id } },
+    });
+  for (const a of (work.data?.actions ?? []).filter((x) => isLate(x.dueAt, x.status === "done")).slice(0, 2))
+    attention.push({
+      key: "a" + a.id,
+      tone: "warn",
+      text: `Ação do plano atrasada: “${a.title}” (${a.goal.title})`,
+      cta: { label: "Abrir meta", to: "/app/organization/cycles", search: { goal: a.goal.id } },
+    });
+  if (facts.pdiLate.length > 0)
+    attention.push({
+      key: "pdi-late",
+      tone: "warn",
+      text: `${facts.pdiLate.length} meta(s) do PDI atrasada(s)`,
+      cta: { label: "Abrir PDI", to: "/app/pdis", search: { subjectUserId: m.userId } },
+    });
+  if (!facts.activePdi)
+    attention.push({
+      key: "no-pdi",
+      tone: "info",
+      text: `${first} não tem PDI ativo`,
+      cta: { label: "Criar PDI", to: "/app/pdis", search: { subjectUserId: m.userId } },
+    });
+  if (facts.feedbackDays === null || facts.feedbackDays > 30)
+    attention.push({
+      key: "fb",
+      tone: facts.feedbackDays === null ? "info" : "warn",
+      text:
+        facts.feedbackDays === null
+          ? `Nenhum feedback registrado para ${first}`
+          : `Último feedback ${agoLabel(facts.feedbackDays)}`,
+      cta: { label: "Dar feedback", to: "/app/feedbacks", search: para },
+    });
+  if (!facts.nextOne && (facts.lastOneDays === null || facts.lastOneDays > 21))
+    attention.push({
+      key: "one",
+      tone: facts.lastOneDays === null ? "info" : "warn",
+      text: facts.lastOneDays === null ? "Nenhum 1:1 ainda" : `Último 1:1 ${agoLabel(facts.lastOneDays)} e nenhum agendado`,
+      cta: { label: "Agendar 1:1", to: "/app/one-on-ones", search: para },
+    });
+
+  const timeline = buildTimeline(m);
   const tabs = [
     { key: "visao", label: "Visão geral", icon: Info },
-    { key: "timeline", label: "Timeline", icon: ClipboardList },
     { key: "metas", label: "Metas e PDI", icon: Target },
-    { key: "feedbacks", label: "Feedbacks", icon: MessageSquare },
-    { key: "assessments", label: "Assessments", icon: FileBarChart },
-    { key: "onezone", label: "1:1s", icon: Users2 },
+    { key: "feedbacks", label: `Feedbacks (${m.feedbacks.length})`, icon: MessageSquare },
+    { key: "onezone", label: `1:1s (${m.oneOnOnes.length})`, icon: Users2 },
+    { key: "timeline", label: "Histórico", icon: ClipboardList },
+    { key: "assessments", label: "Perfil e pulsos", icon: FileBarChart },
     { key: "rituais", label: "Rituais", icon: Workflow },
     ...(m.career ? [{ key: "carreira" as const, label: "Carreira", icon: Lock }] : []),
   ] as const;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <button
           onClick={() => navigate({ to: "/app/team" })}
@@ -288,52 +393,83 @@ function MemberDetail() {
         >
           <ArrowLeft className="h-4 w-4" />
         </button>
-        <div className="flex items-center gap-2">
-          <button
-            className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card text-muted-foreground hover:bg-secondary"
-            aria-label="Mensagem"
-          >
-            <MessageSquare className="h-4 w-4" />
-          </button>
-          <button
-            className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card text-muted-foreground hover:bg-secondary"
-            aria-label="Mais"
-          >
-            <MoreHorizontal className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* Identidade */}
-      <div className="flex flex-wrap items-start gap-4">
-        <Avatar name={m.fullName} url={m.avatarUrl} size={96} />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-display text-3xl leading-none text-foreground">{m.fullName}</h1>
-            <span
-              className={
-                "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold " +
-                status.className
-              }
-            >
-              <AlertDot /> {status.label}
-            </span>
-          </div>
-          <div className="mt-1 text-sm text-muted-foreground">
-            {m.profile?.roleTitle ?? "Sem cargo definido"}
-          </div>
-          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted-foreground">
-            {m.areaName && <Chip icon={ClipboardList}>{m.areaName}</Chip>}
-            {m.teamName && <Chip icon={Users2}>{m.teamName}</Chip>}
-            <Chip icon={Award}>{AUTONOMY_LABEL[m.profile?.autonomyLevel ?? "n2_acompanho"]}</Chip>
-          </div>
-        </div>
         <Button variant="outline" className="rounded-full" onClick={() => setEditing(true)}>
           <Pencil className="mr-2 h-3.5 w-3.5" /> Editar perfil
         </Button>
       </div>
 
-      {/* Tabs */}
+      {/* Identidade + o essencial */}
+      <section className="rounded-3xl border border-border bg-card p-5 shadow-sm md:p-6">
+        <div className="flex flex-wrap items-start gap-4">
+          <Avatar name={m.fullName} url={m.avatarUrl} size={80} />
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-3xl leading-none text-foreground">{m.fullName}</h1>
+            <div className="mt-1 text-sm text-muted-foreground">
+              {m.profile?.roleTitle ?? (
+                <button onClick={() => setEditing(true)} className="underline-offset-2 hover:underline">
+                  Sem cargo definido · definir
+                </button>
+              )}
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted-foreground">
+              {m.areaName && <Chip icon={ClipboardList}>{m.areaName}</Chip>}
+              {m.teamName && <Chip icon={Users2}>{m.teamName}</Chip>}
+              <Chip icon={Award}>{AUTONOMY_LABEL[m.profile?.autonomyLevel ?? "n2_acompanho"]}</Chip>
+              {m.memberSince && (
+                <Chip icon={Calendar}>
+                  Na equipe desde {new Date(m.memberSince).toLocaleDateString("pt-BR", { month: "short", year: "numeric" })}
+                </Chip>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+          <Fact
+            label="Último 1:1"
+            value={facts.lastOne ? agoLabel(facts.lastOneDays) : "Nenhum"}
+            hint={facts.nextOne ? `Próximo: ${fmtDateTime(facts.nextOne.scheduledAt)}` : "Nenhum agendado"}
+            tone={facts.nextOne ? "ok" : facts.lastOneDays === null || facts.lastOneDays > 21 ? "warn" : "neutral"}
+            onClick={() => setTab("onezone")}
+          />
+          <Fact
+            label="Último feedback"
+            value={facts.lastFeedback ? agoLabel(facts.feedbackDays) : "Nenhum"}
+            hint={
+              facts.lastFeedback
+                ? `${FEEDBACK_TYPE_LABEL[facts.lastFeedback.type] ?? facts.lastFeedback.type} · ${facts.feedbacks90} nos últimos 90 dias`
+                : "Registre o primeiro"
+            }
+            tone={facts.feedbackDays === null || facts.feedbackDays > 30 ? "warn" : "ok"}
+            onClick={() => setTab("feedbacks")}
+          />
+          <Fact
+            label="PDI"
+            value={
+              facts.activePdi
+                ? facts.pdiPct != null
+                  ? `${Math.round(facts.pdiPct * 100)}% concluído`
+                  : "Ativo, sem metas"
+                : "Sem PDI ativo"
+            }
+            hint={
+              facts.activePdi
+                ? `${facts.pdiDone} de ${facts.activePdi.goals.length} metas${facts.pdiLate.length ? ` · ${facts.pdiLate.length} atrasada(s)` : ""}`
+                : "Crie em Desenvolvimento › PDIs"
+            }
+            tone={!facts.activePdi ? "warn" : facts.pdiLate.length ? "danger" : "ok"}
+            onClick={() => setTab("metas")}
+          />
+          <Fact
+            label="Delegações"
+            value={`${facts.openDelegs.length} em aberto`}
+            hint={facts.overdueDelegs.length ? `${facts.overdueDelegs.length} atrasada(s)` : "Nenhuma atrasada"}
+            tone={facts.overdueDelegs.length ? "danger" : "neutral"}
+            onClick={() => setTab("timeline")}
+          />
+        </div>
+      </section>
+
       <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1">
         {tabs.map(({ key, label, icon: Icon }) => {
           const active = tab === key;
@@ -343,9 +479,7 @@ function MemberDetail() {
               onClick={() => setTab(key)}
               className={
                 "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition-colors " +
-                (active
-                  ? "bg-foreground text-background"
-                  : "border border-border bg-card text-foreground hover:bg-secondary")
+                (active ? "bg-foreground text-background" : "border border-border bg-card text-foreground hover:bg-secondary")
               }
             >
               <Icon className="h-3.5 w-3.5" /> {label}
@@ -356,127 +490,92 @@ function MemberDetail() {
 
       {tab === "visao" && (
         <>
-          {/* CORE + Saúde */}
-          <div className="grid gap-3 md:grid-cols-2">
-            <EvidenceCard facts={derived} />
-            <HealthCard facts={derived} />
-          </div>
-
-          {/* Sinais reais */}
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-            <MiniStat value={m.feedbacks.length} label="Feedbacks" hint="Registros reais" />
-            <MiniStat value={derived.oneOnOnes} label="1:1s" hint="Reconhecidos no histórico" />
-            <MiniStat value={derived.openDelegs} label="Delegações abertas" hint="Em andamento" />
-            <MiniStat value={m.pdis.length} label="PDIs" hint="Registrados" />
-            <MiniStat
-              value={derived.recognitionCount}
-              label="Reconhecimentos"
-              hint="Histórico real"
-            />
-          </div>
-
-          {/* Últimas atividades */}
-          <Section
-            title="Últimas atividades"
-            action={{ label: "Ver todas", onClick: () => setTab("timeline") }}
-          >
-            <div className="divide-y divide-border">
-              {timeline.length === 0 && (
-                <div className="p-4 text-sm text-muted-foreground">Nenhuma atividade recente.</div>
+          <Section title={`O que conversar com ${first} agora`}>
+            <div className="space-y-2 p-4 pt-0">
+              {attention.length === 0 ? (
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Nada pendente. Bom momento para um reconhecimento.
+                  <Link to="/app/feedbacks" search={para} className="ml-auto text-xs font-medium text-primary hover:underline">
+                    Reconhecer →
+                  </Link>
+                </div>
+              ) : (
+                attention.map((a) => (
+                  <div
+                    key={a.key}
+                    className={
+                      "flex flex-wrap items-center gap-3 rounded-xl border p-3 text-sm " +
+                      (a.tone === "danger"
+                        ? "border-rose-500/30 bg-rose-500/5"
+                        : a.tone === "warn"
+                          ? "border-amber-500/30 bg-amber-500/5"
+                          : "border-border bg-secondary/30")
+                    }
+                  >
+                    <span
+                      className={
+                        "h-2 w-2 shrink-0 rounded-full " +
+                        (a.tone === "danger" ? "bg-rose-500" : a.tone === "warn" ? "bg-amber-500" : "bg-muted-foreground")
+                      }
+                    />
+                    <span className="min-w-0 flex-1">{a.text}</span>
+                    <Link to={a.cta.to} search={a.cta.search ?? {}} className="text-xs font-medium text-primary hover:underline">
+                      {a.cta.label} →
+                    </Link>
+                  </div>
+                ))
               )}
+            </div>
+          </Section>
+
+          <Section title="Parte nas metas do time e ações" action={{ label: "Ver metas e PDI", onClick: () => setTab("metas") }}>
+            <div className="p-4 pt-0">
+              <MemberGoalWork orgId={orgId} userId={m.userId} compact />
+            </div>
+          </Section>
+
+          {(m.profile?.expectedDeliverables?.length ?? 0) + (m.profile?.strengths?.length ?? 0) + (m.profile?.developPoints?.length ?? 0) > 0 ? (
+            <Section title="O que se espera e onde desenvolver" action={{ label: "Editar", onClick: () => setEditing(true) }}>
+              <div className="grid gap-4 p-4 pt-0 sm:grid-cols-3">
+                <TagList title="Entregas esperadas" items={m.profile?.expectedDeliverables ?? []} cls="bg-secondary text-foreground" />
+                <TagList title="Pontos fortes" items={m.profile?.strengths ?? []} cls="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" />
+                <TagList title="A desenvolver" items={m.profile?.developPoints ?? []} cls="bg-amber-500/10 text-amber-700 dark:text-amber-300" />
+              </div>
+            </Section>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-border bg-card p-4 text-sm text-muted-foreground">
+              Defina o cargo, as entregas esperadas, os pontos fortes e o que {first} precisa desenvolver.
+              <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
+                Completar perfil
+              </Button>
+            </div>
+          )}
+
+          <NineBoxCard orgId={orgId} membershipId={membershipId} name={m.fullName} />
+
+          <Section title="Últimas atividades" action={{ label: "Ver histórico", onClick: () => setTab("timeline") }}>
+            <div className="divide-y divide-border">
+              {timeline.length === 0 && <div className="p-4 text-sm text-muted-foreground">Nenhuma atividade registrada ainda.</div>}
               {timeline.slice(0, 5).map((t, i) => (
                 <TimelineRow key={i} item={t} />
               ))}
             </div>
           </Section>
 
-          {orgId && <NineBoxCard orgId={orgId} membershipId={membershipId} name={m.fullName} />}
-
-          {/* Competências e desenvolvimento */}
-          {((m.profile?.strengths?.length ?? 0) > 0 ||
-            (m.profile?.developPoints?.length ?? 0) > 0) && (
-            <Section title="Competências e desenvolvimento">
-              <div className="grid gap-4 p-4 sm:grid-cols-2">
-                <div>
-                  <div className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
-                    Competências
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {(m.profile?.strengths ?? []).length === 0 ? (
-                      <span className="text-xs text-muted-foreground">Nenhuma registrada.</span>
-                    ) : (
-                      m.profile!.strengths.map((s) => (
-                        <span
-                          key={s}
-                          className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-700 dark:text-emerald-300"
-                        >
-                          {s}
-                        </span>
-                      ))
-                    )}
-                  </div>
-                </div>
-                <div>
-                  <div className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
-                    Necessidades de desenvolvimento
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {(m.profile?.developPoints ?? []).length === 0 ? (
-                      <span className="text-xs text-muted-foreground">Nenhuma registrada.</span>
-                    ) : (
-                      m.profile!.developPoints.map((s) => (
-                        <span
-                          key={s}
-                          className="rounded-full bg-amber-500/10 px-2.5 py-1 text-xs text-amber-700 dark:text-amber-300"
-                        >
-                          {s}
-                        </span>
-                      ))
-                    )}
-                  </div>
-                </div>
-              </div>
-            </Section>
-          )}
-
-          {/* IA Coach */}
-          <IACoachBlock member={m} derived={derived} />
-
-          {/* Indicadores rápidos */}
-          <Section
-            title="Indicadores rápidos"
-            action={{ label: "Ver indicadores completos", onClick: () => setTab("metas") }}
-          >
-            <div className="grid grid-cols-2 gap-3 p-2 md:grid-cols-5">
-              <MiniStat value={m.feedbacks.length} label="Feedbacks" hint="Últimos 90 dias" />
-              <MiniStat value={derived.oneOnOnes} label="1:1s realizados" hint="Últimos 90 dias" />
-              <MiniStat value={derived.openDelegs} label="Delegações" hint="Em andamento" />
-              <MiniStat value={m.pdis.length} label="PDIs" hint="Registrados" />
-              <MiniStat
-                value={derived.recognitionCount}
-                label="Conquistas"
-                hint="Últimos 90 dias"
-              />
-            </div>
-          </Section>
-
-          {/* Ações rápidas */}
           <div>
-            <div className="mb-3 text-[13px] font-semibold text-foreground">Ações rápidas</div>
+            <div className="mb-3 text-[13px] font-semibold text-foreground">Ações rápidas com {first}</div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-              <QuickAction icon={MessageSquarePlus} label="Dar feedback" to="/app/feedbacks" />
-              <QuickAction icon={CalendarPlus} label="Agendar 1:1" to="/app/one-on-ones" />
-              <QuickAction
-                icon={ClipboardPlus}
-                label="Criar delegação"
-                to="/app/organization/delegations"
-              />
-              <QuickAction icon={Pencil} label="Editar PDI" to="/app/pdis" />
+              <QuickAction icon={MessageSquarePlus} label="Dar feedback" to="/app/feedbacks" search={para} />
+              <QuickAction icon={CalendarPlus} label="Agendar 1:1" to="/app/one-on-ones" search={para} />
+              <QuickAction icon={ClipboardPlus} label="Criar delegação" to="/app/organization/delegations" search={para} />
+              <QuickAction icon={Pencil} label={facts.activePdi ? "Abrir PDI" : "Criar PDI"} to="/app/pdis" search={{ subjectUserId: m.userId }} />
               <QuickAction
                 icon={Sparkles}
-                label="Abrir IA Coach"
+                label="Preparar conversa"
                 to="/app/ai"
-                search={{ q: `Como está a saúde e o engajamento de ${m.fullName}?` }}
+                search={{
+                  q: `Me ajude a preparar a próxima conversa com ${first}. Pendências: ${attention.map((a) => a.text).join("; ") || "nenhuma"}.`,
+                }}
                 tint="violet"
               />
             </div>
@@ -485,11 +584,9 @@ function MemberDetail() {
       )}
 
       {tab === "timeline" && (
-        <Section title="Timeline">
+        <Section title="Histórico">
           <div className="divide-y divide-border">
-            {timeline.length === 0 && (
-              <div className="p-4 text-sm text-muted-foreground">Sem eventos.</div>
-            )}
+            {timeline.length === 0 && <div className="p-4 text-sm text-muted-foreground">Sem eventos.</div>}
             {timeline.map((t, i) => (
               <TimelineRow key={i} item={t} />
             ))}
@@ -498,48 +595,61 @@ function MemberDetail() {
       )}
 
       {tab === "metas" && (
-        <Section title="Parte nas metas do time e ações">
-          <div className="p-4 pt-0">
-            {orgId && <MemberGoalWork orgId={orgId} userId={m.userId} />}
-          </div>
-        </Section>
-      )}
-
-      {tab === "metas" && (
-        <Section title="Metas e PDI">
-          <div className="space-y-2 p-4 text-sm">
-            {m.pdis.length === 0 && <div className="text-muted-foreground">Nenhum PDI criado.</div>}
-            {m.pdis.map((p) => (
-              <div
-                key={p.id}
-                className="flex items-center justify-between rounded-xl border border-border p-3"
-              >
-                <div>
-                  <div className="font-medium">{p.title ?? "PDI"}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {p.goals.length} metas · atualizado em {fmtDate(p.updatedAt)}
-                  </div>
-                </div>
-                <span className="rounded-full bg-secondary px-2 py-0.5 text-xs">{p.status}</span>
-              </div>
-            ))}
-          </div>
-        </Section>
+        <>
+          <Section title="Parte nas metas do time e ações">
+            <div className="p-4 pt-0">
+              <MemberGoalWork orgId={orgId} userId={m.userId} />
+            </div>
+          </Section>
+          <PdiSection member={m} />
+        </>
       )}
 
       {tab === "feedbacks" && (
-        <Section title="Feedbacks">
+        <Section title="Feedbacks" action={{ label: "Dar feedback", onClick: () => navigate({ to: "/app/feedbacks", search: para }) }}>
           <div className="divide-y divide-border">
             {m.feedbacks.length === 0 && (
-              <div className="p-4 text-sm text-muted-foreground">Sem feedbacks registrados.</div>
+              <div className="p-4 text-sm text-muted-foreground">
+                Nenhum feedback ligado a {first}. Ao registrar, escolha {first} em “Para quem”.
+              </div>
             )}
             {m.feedbacks.map((f) => (
-              <div key={f.id} className="flex items-start justify-between gap-4 p-4">
-                <div>
-                  <div className="text-sm font-medium">{f.summary ?? f.type ?? "Feedback"}</div>
-                  <div className="text-xs text-muted-foreground">{f.content}</div>
+              <div key={f.id} className="p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                    {FEEDBACK_TYPE_LABEL[f.type] ?? f.type}
+                    <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-normal">
+                      {FEEDBACK_STATUS_LABEL[f.status] ?? f.status}
+                    </span>
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {fmtDate(f.createdAt)} · por {f.authorName}
+                  </div>
                 </div>
-                <div className="text-xs text-muted-foreground">{fmtDate(f.createdAt)}</div>
+                {f.mine ? (
+                  <div className="mt-2 space-y-1 text-xs text-muted-foreground">
+                    {f.fact && (
+                      <p>
+                        <b className="text-foreground">Fato:</b> {f.fact}
+                      </p>
+                    )}
+                    {f.expectation && (
+                      <p>
+                        <b className="text-foreground">Esperado:</b> {f.expectation}
+                      </p>
+                    )}
+                    {f.agreement && (
+                      <p>
+                        <b className="text-foreground">Combinado:</b> {f.agreement}
+                      </p>
+                    )}
+                    {f.followUpAt && <p>Retomar em {fmtDate(f.followUpAt)}</p>}
+                  </div>
+                ) : (
+                  <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <Lock className="h-3 w-3" /> O conteúdo fica com quem deu o feedback.
+                  </p>
+                )}
               </div>
             ))}
           </div>
@@ -548,12 +658,10 @@ function MemberDetail() {
 
       {tab === "assessments" && (
         <>
-          <Section title="Assessments">
+          <Section title="Perfil comportamental">
             <div className="divide-y divide-border">
               {m.assessments.length === 0 && (
-                <div className="p-4 text-sm text-muted-foreground">
-                  Nenhum assessment respondido ainda.
-                </div>
+                <div className="p-4 text-sm text-muted-foreground">Nenhuma leitura de perfil registrada ainda.</div>
               )}
               {m.assessments.map((a) => (
                 <div key={a.id} className="p-4 text-sm">
@@ -568,35 +676,23 @@ function MemberDetail() {
                         {a.cerebralPrimary}
                       </span>
                     )}
-                    <span className="text-xs text-muted-foreground">
-                      Atualizado em {fmtDate(a.updatedAt)}
-                    </span>
+                    <span className="text-xs text-muted-foreground">Atualizado em {fmtDate(a.updatedAt)}</span>
                   </div>
-                  {a.aiReading && (
-                    <p className="mt-2 text-xs text-muted-foreground">{a.aiReading}</p>
-                  )}
+                  {a.aiReading && <p className="mt-2 text-xs text-muted-foreground">{a.aiReading}</p>}
                 </div>
               ))}
             </div>
           </Section>
           <Section title="Pulsos respondidos">
             <div className="divide-y divide-border">
-              {m.pulseSends.length === 0 && (
-                <div className="p-4 text-sm text-muted-foreground">
-                  Nenhum pulso respondido ainda.
-                </div>
-              )}
+              {m.pulseSends.length === 0 && <div className="p-4 text-sm text-muted-foreground">Nenhum pulso respondido ainda.</div>}
               {m.pulseSends.map((p) => (
                 <div key={p.id} className="flex items-start justify-between gap-4 p-4">
                   <div>
                     <div className="text-sm font-medium">{p.template.title}</div>
-                    {p.answer?.aiSummary && (
-                      <div className="text-xs text-muted-foreground">{p.answer.aiSummary}</div>
-                    )}
+                    {p.answer?.aiSummary && <div className="text-xs text-muted-foreground">{p.answer.aiSummary}</div>}
                   </div>
-                  <div className="text-xs text-muted-foreground">
-                    {p.answeredAt ? fmtDate(p.answeredAt) : "—"}
-                  </div>
+                  <div className="text-xs text-muted-foreground">{p.answeredAt ? fmtDate(p.answeredAt) : "—"}</div>
                 </div>
               ))}
             </div>
@@ -605,37 +701,19 @@ function MemberDetail() {
       )}
 
       {tab === "onezone" && (
-        <Section title="Reuniões realizadas e calendário de acompanhamento">
+        <Section title="1:1s" action={{ label: "Agendar 1:1", onClick: () => navigate({ to: "/app/one-on-ones", search: para }) }}>
           <div className="divide-y divide-border">
-            {m.oneOnOnes.length === 0 && (
-              <div className="p-4 text-sm text-muted-foreground">
-                Nenhum 1:1 registrado. Abra o módulo{" "}
-                <Link to="/app/one-on-ones" className="underline">
-                  1:1s
-                </Link>{" "}
-                para agendar.
-              </div>
-            )}
-            {m.oneOnOnes.map((o) => {
-              const future = new Date(o.scheduledAt).getTime() > Date.now();
-              return (
-                <div key={o.id} className="flex items-start justify-between gap-4 p-4">
-                  <div>
-                    <div className="text-sm font-medium">
-                      {future ? "Agendado" : "Realizado"} ·{" "}
-                      {new Date(o.scheduledAt).toLocaleString("pt-BR", {
-                        day: "2-digit",
-                        month: "short",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </div>
-                    {o.summary && <div className="text-xs text-muted-foreground">{o.summary}</div>}
-                  </div>
-                  <span className="rounded-full bg-secondary px-2 py-0.5 text-xs">{o.status}</span>
+            {m.oneOnOnes.length === 0 && <div className="p-4 text-sm text-muted-foreground">Nenhum 1:1 com {first} ainda.</div>}
+            {m.oneOnOnes.map((o) => (
+              <div key={o.id} className="flex items-start justify-between gap-4 p-4">
+                <div>
+                  <div className="text-sm font-medium">{fmtDateTime(o.scheduledAt)}</div>
+                  {o.summary && <div className="text-xs text-muted-foreground">{o.summary}</div>}
+                  {o.mood != null && <div className="text-[11px] text-muted-foreground">Humor: {o.mood}/5</div>}
                 </div>
-              );
-            })}
+                <span className="rounded-full bg-secondary px-2 py-0.5 text-xs">{ONE_STATUS[o.status] ?? o.status}</span>
+              </div>
+            ))}
           </div>
         </Section>
       )}
@@ -652,21 +730,170 @@ function MemberDetail() {
         </Section>
       )}
 
-      {tab === "carreira" && m.career && orgId && (
-        <CareerTab orgId={orgId} member={m} onChanged={() => q.refetch()} />
-      )}
+      {tab === "carreira" && m.career && <CareerTab orgId={orgId} member={m} onChanged={() => q.refetch()} />}
 
-      {orgId && (
-        <div className="mt-4">
-          <KudosWall orgId={orgId} subjectUserId={m.userId} compact />
-        </div>
-      )}
+      <div className="mt-4">
+        <KudosWall orgId={orgId} subjectUserId={m.userId} compact />
+      </div>
 
       <Dialog open={editing} onOpenChange={setEditing}>
-        {editing && orgId && (
-          <ProfileDialog orgId={orgId} member={m} onDone={() => setEditing(false)} />
-        )}
+        {editing && <ProfileDialog orgId={orgId} member={m} onDone={() => setEditing(false)} />}
       </Dialog>
+    </div>
+  );
+}
+
+/** PDI completo: de onde vem, foco, metas com ação, prazo e andamento. */
+function PdiSection({ member: m }: { member: MemberDetailData }) {
+  const first = m.fullName.split(" ")[0];
+  const pdis = [...m.pdis].sort(
+    (a, b) => Number(b.status === "ativo") - Number(a.status === "ativo") || +new Date(b.updatedAt) - +new Date(a.updatedAt),
+  );
+  return (
+    <Section title="PDI · Plano de desenvolvimento">
+      <div className="space-y-3 p-4 pt-0">
+        <p className="text-xs text-muted-foreground">
+          O PDI é criado pelo líder em <b className="text-foreground">Desenvolvimento › PDIs</b> e fica ligado a {first}. Cada meta tem
+          uma ação concreta, um prazo e um andamento.
+        </p>
+        {pdis.length === 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
+            {first} ainda não tem PDI.
+            <Button asChild size="sm">
+              <Link to="/app/pdis" search={{ subjectUserId: m.userId, status: undefined }}>
+                Criar PDI
+              </Link>
+            </Button>
+          </div>
+        )}
+        {pdis.map((p) => {
+          const done = p.goals.filter((g) => pdiGoalDone(g.status)).length;
+          const pct = p.goals.length ? done / p.goals.length : 0;
+          const st = PDI_STATUS[p.status] ?? { label: p.status, cls: "bg-secondary" };
+          const reviewLate = p.status === "ativo" && isLate(p.reviewAt, false);
+          return (
+            <div key={p.id} className="rounded-2xl border border-border bg-background p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">{p.title}</span>
+                    <span className={"rounded-full px-2 py-0.5 text-[11px] font-medium " + st.cls}>{st.label}</span>
+                  </div>
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    Criado por {p.authorName} em {new Date(p.createdAt).toLocaleDateString("pt-BR")}
+                    {p.reviewAt && (
+                      <span className={reviewLate ? "font-medium text-rose-600" : ""}>
+                        {" "}
+                        · revisão {reviewLate ? "vencida em" : "em"} {new Date(p.reviewAt).toLocaleDateString("pt-BR")}
+                      </span>
+                    )}{" "}
+                    · atualizado {agoLabel(daysSince(p.updatedAt))}
+                  </div>
+                  {p.focus && (
+                    <div className="mt-1 text-sm">
+                      <b>Foco:</b> {p.focus}
+                    </div>
+                  )}
+                </div>
+                {p.mine && (
+                  <Button asChild size="sm" variant="outline">
+                    <Link to="/app/pdis" search={{ subjectUserId: m.userId, status: undefined }}>
+                      Abrir PDI
+                    </Link>
+                  </Button>
+                )}
+              </div>
+
+              <div className="mt-3">
+                <div className="mb-1 flex justify-between text-xs text-muted-foreground">
+                  <span>
+                    {done} de {p.goals.length} metas concluídas
+                  </span>
+                  <span>{Math.round(pct * 100)}%</span>
+                </div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
+                  <div className="h-full rounded-full bg-emerald-500" style={{ width: `${pct * 100}%` }} />
+                </div>
+              </div>
+
+              {p.mine ? (
+                p.goals.length > 0 ? (
+                  <ul className="mt-3 space-y-2">
+                    {p.goals.map((g) => {
+                      const late = g.status === "atrasado" || isLate(g.dueAt, pdiGoalDone(g.status));
+                      const gs = late ? PDI_GOAL_STATUS.atrasado : PDI_GOAL_STATUS[g.status];
+                      return (
+                        <li key={g.id} className="rounded-xl border border-border/70 p-3">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <span className="text-sm font-medium">{g.title}</span>
+                            <span className={"rounded-full px-2 py-0.5 text-[11px] font-medium " + gs.cls}>{gs.label}</span>
+                          </div>
+                          {g.action && <p className="mt-1 text-xs text-muted-foreground">Ação: {g.action}</p>}
+                          <div className="mt-1 flex flex-wrap gap-3 text-[11px] text-muted-foreground">
+                            {g.dueAt && <span>Prazo {new Date(g.dueAt).toLocaleDateString("pt-BR")}</span>}
+                            {g.evidence && <span>Evidência: {g.evidence}</span>}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="mt-3 text-xs text-muted-foreground">Este PDI ainda não tem metas. Abra o PDI para adicionar.</p>
+                )
+              ) : (
+                <p className="mt-3 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                  <Lock className="h-3 w-3" /> O conteúdo do PDI fica com quem conduz. Aqui você vê só o andamento.
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </Section>
+  );
+}
+
+function Fact({
+  label,
+  value,
+  hint,
+  tone,
+  onClick,
+}: {
+  label: string;
+  value: string;
+  hint: string;
+  tone: "ok" | "warn" | "danger" | "neutral";
+  onClick: () => void;
+}) {
+  const dot =
+    tone === "ok" ? "bg-emerald-500" : tone === "warn" ? "bg-amber-500" : tone === "danger" ? "bg-rose-500" : "bg-muted-foreground/40";
+  return (
+    <button onClick={onClick} className="rounded-2xl border border-border bg-background p-3 text-left transition hover:border-primary/40">
+      <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <span className={"h-1.5 w-1.5 rounded-full " + dot} /> {label}
+      </div>
+      <div className="mt-1 text-sm font-semibold text-foreground">{value}</div>
+      <div className="mt-0.5 text-[11px] text-muted-foreground">{hint}</div>
+    </button>
+  );
+}
+
+function TagList({ title, items, cls }: { title: string; items: string[]; cls: string }) {
+  return (
+    <div>
+      <div className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">{title}</div>
+      <div className="flex flex-wrap gap-1.5">
+        {items.length === 0 ? (
+          <span className="text-xs text-muted-foreground">Nada registrado.</span>
+        ) : (
+          items.map((s) => (
+            <span key={s} className={"rounded-full px-2.5 py-1 text-xs " + cls}>
+              {s}
+            </span>
+          ))
+        )}
+      </div>
     </div>
   );
 }
@@ -726,85 +953,7 @@ function Section({
   );
 }
 
-function EvidenceCard({ facts }: { facts: MemberFacts }) {
-  return (
-    <div className="rounded-2xl border border-border bg-card p-5">
-      <div className="flex items-center gap-1.5 text-[13px] font-semibold text-foreground">
-        Base real do liderado <Info className="h-3.5 w-3.5 text-muted-foreground" />
-      </div>
-      {!facts.hasEvidence ? (
-        <div className="mt-3 rounded-2xl border border-dashed border-border bg-secondary/30 p-4 text-sm text-muted-foreground">
-          Este liderado acabou de ser criado. Assim que houver feedbacks, delegações, 1:1s ou PDI,
-          esta área passa a mostrar dados reais.
-        </div>
-      ) : (
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          <MiniStat
-            value={facts.evidenceCount}
-            label="Registros reais"
-            hint="Feedbacks, delegações e PDIs"
-          />
-          <MiniStat
-            value={facts.completedDelegs}
-            label="Delegações concluídas"
-            hint="Histórico executado"
-          />
-          <MiniStat
-            value={facts.overdueDelegs}
-            label="Delegações atrasadas"
-            hint="Exigem atenção"
-          />
-          <MiniStat
-            value={facts.hasActivePdi ? "Sim" : "Não"}
-            label="PDI ativo"
-            hint="Status atual"
-          />
-        </div>
-      )}
-      <div className="mt-3 text-xs text-muted-foreground">
-        Não usamos score sintético aqui. Os dados acima vêm do histórico real do liderado.
-      </div>
-    </div>
-  );
-}
-
-function HealthCard({ facts }: { facts: MemberFacts }) {
-  return (
-    <div className="rounded-2xl border border-border bg-card p-5">
-      <div className="text-[13px] font-semibold text-foreground">Saúde geral</div>
-      <div className="mt-3 space-y-3">
-        <div className="rounded-2xl border border-border bg-background p-4">
-          <div className="text-xs text-muted-foreground">Último feedback</div>
-          <div className="mt-1 text-sm font-medium text-foreground">
-            {facts.feedbackDays === null
-              ? "Sem feedback registrado"
-              : `${facts.feedbackDays} dia(s) atrás`}
-          </div>
-        </div>
-        <div className="rounded-2xl border border-border bg-background p-4">
-          <div className="text-xs text-muted-foreground">Última atualização de PDI</div>
-          <div className="mt-1 text-sm font-medium text-foreground">
-            {facts.pdiDays === null ? "Sem PDI registrado" : `${facts.pdiDays} dia(s) atrás`}
-          </div>
-        </div>
-        <div className="rounded-2xl border border-border bg-background p-4">
-          <div className="text-xs text-muted-foreground">Leitura atual</div>
-          <div className="mt-1 text-sm font-medium text-foreground">
-            {!facts.hasEvidence
-              ? "Ainda sem base de acompanhamento"
-              : facts.overdueDelegs > 0
-                ? "Há pendências reais pedindo atenção"
-                : facts.feedbackDays !== null && facts.feedbackDays > 30
-                  ? "Precisa retomar o ciclo de feedback"
-                  : "Sem alertas factuais neste momento"}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* Timeline */
+/* Histórico */
 
 type TL = {
   date: string;
@@ -815,88 +964,67 @@ type TL = {
   icon: typeof CheckCircle2;
 };
 
-function buildTimeline(m: MemberDetailData, d: MemberFacts): TL[] {
+const TONE_CLS = {
+  danger: "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
+  warn: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
+  ok: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
+  info: "bg-secondary text-foreground",
+} as const;
+
+/** Fatos registrados, do mais recente ao mais antigo. */
+function buildTimeline(m: MemberDetailData): TL[] {
   const items: TL[] = [];
-  const fbDays = d.feedbackDays;
-  if (fbDays !== null && fbDays > 30) {
+  for (const d of m.delegations.slice(0, 15)) {
+    const late = isLate(d.dueAt, ["done", "canceled"].includes(d.status));
+    const tone: TL["tone"] = late ? "danger" : d.status === "done" ? "ok" : "info";
     items.push({
-      date: new Date().toISOString(),
-      title: "Feedback atrasado",
-      detail: `Há ${fbDays} dias sem feedback registrado`,
-      status: {
-        label: "Atrasado",
-        className: "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
-      },
-      tone: "danger",
-      icon: MessageSquare,
-    });
-  }
-  if (d.pdiDays !== null && d.pdiDays > 45) {
-    items.push({
-      date: d.lastPdi?.updatedAt ?? new Date().toISOString(),
-      title: "PDI parado",
-      detail: `Plano sem atualização há ${d.pdiDays} dias`,
-      status: {
-        label: "Pendente",
-        className: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
-      },
-      tone: "warn",
-      icon: Calendar,
-    });
-  }
-  m.delegations.slice(0, 5).forEach((del) => {
-    const late =
-      del.dueAt &&
-      new Date(del.dueAt).getTime() < Date.now() &&
-      !["done", "canceled"].includes(del.status);
-    items.push({
-      date: del.createdAt,
-      title: del.title ?? "Delegação",
-      detail: del.dueAt ? `Prazo em ${fmtDate(del.dueAt)}` : "Sem prazo definido",
-      status: late
-        ? {
-            label: "Atrasado",
-            className: "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
-          }
-        : del.status === "done"
-          ? {
-              label: "Concluído",
-              className:
-                "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
-            }
-          : { label: "Em andamento", className: "bg-secondary text-foreground" },
-      tone: late ? "danger" : del.status === "done" ? "ok" : "info",
+      date: d.createdAt,
+      title: d.title ?? "Delegação",
+      detail: `Delegação${d.dueAt ? ` · prazo ${fmtDate(d.dueAt)}` : ""}`,
+      status: { label: late ? "Atrasada" : DELEG_STATUS[d.status] ?? d.status, className: TONE_CLS[tone] },
+      tone,
       icon: ClipboardList,
     });
-  });
-  m.feedbacks.slice(0, 4).forEach((f) => {
+  }
+  for (const f of m.feedbacks.slice(0, 10)) {
     items.push({
       date: f.createdAt,
-      title: f.summary ?? "Feedback registrado",
-      detail: f.content ?? f.type ?? "",
-      status: {
-        label: "Concluído",
-        className: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
-      },
+      title: `Feedback · ${FEEDBACK_TYPE_LABEL[f.type] ?? f.type}`,
+      detail: f.mine ? f.fact ?? "" : `por ${f.authorName}`,
+      status: { label: FEEDBACK_STATUS_LABEL[f.status] ?? f.status, className: TONE_CLS.ok },
       tone: "ok",
       icon: MessageSquare,
     });
-  });
+  }
+  for (const o of m.oneOnOnes.slice(0, 10)) {
+    const future = new Date(o.scheduledAt).getTime() > Date.now();
+    items.push({
+      date: o.scheduledAt,
+      title: future ? "1:1 agendado" : "1:1",
+      detail: o.summary ?? "",
+      status: { label: ONE_STATUS[o.status] ?? o.status, className: TONE_CLS[future ? "info" : "ok"] },
+      tone: future ? "info" : "ok",
+      icon: Users2,
+    });
+  }
+  for (const p of m.pdis) {
+    items.push({
+      date: p.createdAt,
+      title: `PDI criado: ${p.title}`,
+      detail: `por ${p.authorName}`,
+      status: { label: PDI_STATUS[p.status]?.label ?? p.status, className: TONE_CLS.info },
+      tone: "info",
+      icon: Target,
+    });
+  }
   return items.sort((a, b) => +new Date(b.date) - +new Date(a.date));
 }
+
 function TimelineRow({ item }: { item: TL }) {
-  const toneMap: Record<TL["tone"], string> = {
-    danger: "bg-rose-100 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300",
-    warn: "bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300",
-    ok: "bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300",
-    info: "bg-secondary text-foreground",
-  };
   const Icon = item.icon;
   return (
     <div className="flex items-center gap-3 px-4 py-3">
-      <span
-        className={"grid h-8 w-8 shrink-0 place-items-center rounded-full " + toneMap[item.tone]}
-      >
+      <span className={"grid h-8 w-8 shrink-0 place-items-center rounded-full " + TONE_CLS[item.tone]}>
         <Icon className="h-4 w-4" />
       </span>
       <div className="w-14 shrink-0 text-xs text-muted-foreground">{fmtDate(item.date)}</div>
@@ -904,76 +1032,9 @@ function TimelineRow({ item }: { item: TL }) {
         <div className="truncate text-sm font-medium text-foreground">{item.title}</div>
         {item.detail && <div className="truncate text-xs text-muted-foreground">{item.detail}</div>}
       </div>
-      <span
-        className={
-          "hidden shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold sm:inline-flex " +
-          item.status.className
-        }
-      >
+      <span className={"hidden shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold sm:inline-flex " + item.status.className}>
         {item.status.label}
       </span>
-      <ChevronRight className="h-4 w-4 text-muted-foreground" />
-    </div>
-  );
-}
-
-function IACoachBlock({
-  member,
-  derived,
-}: {
-  member: MemberDetailData;
-  derived: { feedbackDays: number | null; pdiDays: number | null };
-}) {
-  const first = member.fullName.split(" ")[0];
-  const msg =
-    derived.feedbackDays === null && derived.pdiDays === null
-      ? `Ainda não há histórico suficiente de ${first}. O próximo passo é registrar um 1:1, feedback ou PDI para começar a leitura com base real.`
-      : derived.feedbackDays && derived.feedbackDays > 30
-        ? `${first} está há ${derived.feedbackDays} dias sem feedback. Recomendamos preparar uma conversa para alinhar expectativas e próximos passos.`
-        : derived.pdiDays && derived.pdiDays > 45
-          ? `O PDI de ${first} está parado há ${derived.pdiDays} dias. Vale revisar as metas em uma conversa curta.`
-          : `${first} está no ritmo. Que tal registrar um reconhecimento hoje?`;
-  return (
-    <div>
-      <div className="mb-2 flex items-center justify-between">
-        <div className="text-[13px] font-semibold text-foreground">
-          Próxima melhor ação (IA Coach)
-        </div>
-        <Link
-          to="/app/ai"
-          search={{
-            q: `Analise a saúde de ${first} e sugira as próximas ações baseadas em seus indicadores e PDI.`,
-          }}
-          className="text-xs font-medium text-accent hover:underline"
-        >
-          Ver todas
-        </Link>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/25 bg-accent/5 p-4">
-        <div className="flex items-start gap-3">
-          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent">
-            <Sparkles className="h-4 w-4" />
-          </div>
-          <div className="max-w-md text-xs text-muted-foreground">{msg}</div>
-        </div>
-        <Link
-          to="/app/ai"
-          search={{ q: msg }}
-          className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-background px-3 py-1.5 text-xs font-medium text-accent hover:bg-accent/10"
-        >
-          Preparar conversa →
-        </Link>
-      </div>
-    </div>
-  );
-}
-
-function MiniStat({ value, label, hint }: { value: number | string; label: string; hint: string }) {
-  return (
-    <div className="rounded-xl border border-border p-3">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="mt-1 font-display text-2xl leading-none text-foreground">{value}</div>
-      <div className="mt-1 text-[11px] text-muted-foreground">{hint}</div>
     </div>
   );
 }
@@ -1007,13 +1068,6 @@ function QuickAction({
       <span className="text-[11px] font-medium text-foreground">{label}</span>
     </Link>
   );
-}
-
-function countOneOnOnes(m: MemberDetailData) {
-  return m.feedbacks.filter(
-    (f) =>
-      (f.type ?? "").toLowerCase().includes("1:1") || (f.type ?? "").toLowerCase().includes("one"),
-  ).length;
 }
 
 /* -------------------- Carreira (RH / responsável apenas) -------------------- */
