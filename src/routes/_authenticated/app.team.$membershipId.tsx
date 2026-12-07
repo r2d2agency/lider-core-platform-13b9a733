@@ -275,13 +275,17 @@ function MemberDetail() {
     const overdueDelegs = openDelegs.filter((d) => isLate(d.dueAt, false));
     const lastFeedback = m.feedbacks[0] ?? null;
     const feedbackDays = daysSince(lastFeedback?.createdAt);
+    // Último 1:1 = o que aconteceu (realizado ou em andamento). Agendado que ainda
+    // não foi concluído não conta como "último"; o de hoje segue como "próximo".
+    const today0 = new Date(now);
+    today0.setHours(0, 0, 0, 0);
     const pastOnes = m.oneOnOnes
-      .filter((o) => o.status !== "canceled" && (o.status === "done" || new Date(o.scheduledAt).getTime() < now))
+      .filter((o) => (o.status === "done" || o.status === "in_progress") && new Date(o.scheduledAt).getTime() <= now)
       .sort((a, b) => +new Date(b.scheduledAt) - +new Date(a.scheduledAt));
     const lastOne = pastOnes[0] ?? null;
     const nextOne =
       m.oneOnOnes
-        .filter((o) => o.status === "scheduled" && new Date(o.scheduledAt).getTime() >= now)
+        .filter((o) => o.status === "scheduled" && new Date(o.scheduledAt).getTime() >= today0.getTime())
         .sort((a, b) => +new Date(a.scheduledAt) - +new Date(b.scheduledAt))[0] ?? null;
     const feedbacks90 = m.feedbacks.filter((f) => (daysSince(f.createdAt) ?? 999) <= 90).length;
     return {
@@ -446,7 +450,7 @@ function MemberDetail() {
           <Fact
             label="Último 1:1"
             value={facts.lastOne ? agoLabel(facts.lastOneDays) : "Nenhum"}
-            hint={facts.nextOne ? `Próximo: ${fmtDateTime(facts.nextOne.scheduledAt)}` : "Nenhum agendado"}
+            hint={facts.nextOne ? `Próximo: ${new Date(facts.nextOne.scheduledAt).toDateString() === new Date().toDateString() ? `hoje, ${new Date(facts.nextOne.scheduledAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : fmtDateTime(facts.nextOne.scheduledAt)}` : "Nenhum agendado"}
             tone={facts.nextOne ? "ok" : facts.lastOneDays === null || facts.lastOneDays > 21 ? "warn" : "neutral"}
             onClick={() => setTab("onezone")}
           />
