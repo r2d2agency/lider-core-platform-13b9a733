@@ -358,6 +358,7 @@ const orgCreateSchema = z.object({
   employeeCount: z.number().int().min(0).optional().nullable(),
   leaderCount: z.number().int().min(0).optional().nullable(),
   licenseCount: z.number().int().min(0).optional().nullable(),
+  leadersAddMembers: z.boolean().optional(),
   notes: z.string().optional().nullable(),
 });
 

@@ -537,7 +537,8 @@ function AddGoal({ pdiId, orgId, membershipId }: { pdiId: string; orgId: string;
         <Button
           size="sm"
           disabled={!ok || m.addGoal.isPending}
-          onClick={() =>
+          onClick={() => {
+            if (new Date(`${f.dueAt}T23:59:59`).getTime() < Date.now() && !window.confirm("O prazo já passou. Salvar mesmo assim?")) return;
             m.addGoal.mutate(
               {
                 pdiId,
@@ -553,8 +554,8 @@ function AddGoal({ pdiId, orgId, membershipId }: { pdiId: string; orgId: string;
                 },
                 onError: (e: Error) => toast.error(e.message),
               },
-            )
-          }
+            );
+          }}
         >
           Adicionar
         </Button>

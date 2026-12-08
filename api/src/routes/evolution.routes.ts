@@ -183,7 +183,8 @@ export async function computeScoreForUser(orgId: string, userId: string): Promis
   const indicatorsWithTarget = await prisma.indicator.count({
     where: { organizationId: orgId, active: true, target: { not: null } },
   });
-  const smartCoverage = allIndicators ? Math.min(1, cycleGoals / allIndicators) : cycleGoals ? 1 : 0;
+  // Sem indicador não há o que cobrir: a parte fica em 0 e o texto pede para cadastrar.
+  const smartCoverage = allIndicators ? Math.min(1, cycleGoals / allIndicators) : 0;
   const targetCoverage = allIndicators ? indicatorsWithTarget / allIndicators : 0;
   const hardScoreRaw = 0.5 * ritualsScore + 0.25 * smartCoverage + 0.25 * targetCoverage;
   const hardScore = Math.round(hardScoreRaw * 100);
@@ -191,7 +192,9 @@ export async function computeScoreForUser(orgId: string, userId: string): Promis
     score: hardScore,
     parts: [
       { label: "Cadência de rituais", value: ritualsScore, hint: `${done}/${planned} feitos em 30d` },
-      { label: "Metas SMART do ciclo", value: smartCoverage, hint: `${plural(cycleGoals, "meta", "metas")} para ${plural(allIndicators, "indicador", "indicadores")}` },
+      { label: "Metas SMART do ciclo", value: smartCoverage, hint: allIndicators
+          ? `${plural(cycleGoals, "meta", "metas")} para ${plural(allIndicators, "indicador", "indicadores")}`
+          : "Cadastre indicadores para ligar as metas do ciclo" },
       { label: "Indicadores com meta", value: targetCoverage, hint: `${indicatorsWithTarget}/${allIndicators}` },
     ],
     diagnostic:

@@ -50,9 +50,10 @@ export function PageHelp({ className, helpCenter }: { className?: string; helpCe
     setAuto(autoOn);
     setUnseen(isNew);
     if (isNew && autoOn) {
+      // Marca como vista já: mesmo saindo da tela antes de abrir, não abre sozinha de novo.
+      markSeen(help.key);
       const t = window.setTimeout(() => {
         setOpen(true);
-        markSeen(help.key);
         setUnseen(false);
       }, 700);
       return () => window.clearTimeout(t);

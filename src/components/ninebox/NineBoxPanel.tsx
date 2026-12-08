@@ -904,9 +904,12 @@ export function NineBoxCard({
             </div>
           )}
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-              {qd ? "Ver posição, plano e histórico" : "Avaliar agora"}
-            </Button>
+            {/* Sem botão enquanto carrega: não pisca "Avaliar agora" antes de mostrar a posição. */}
+            {!q.isLoading && (
+              <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+                {qd ? "Ver posição, plano e histórico" : "Avaliar agora"}
+              </Button>
+            )}
             {onOpenPdi && pending > 0 && (
               <Button size="sm" variant="ghost" onClick={onOpenPdi}>
                 Ver no PDI →

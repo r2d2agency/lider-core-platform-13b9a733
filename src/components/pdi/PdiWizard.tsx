@@ -458,6 +458,8 @@ export function PdiWizard({
                 disabled={!goals.length}
                 onClick={() => {
                   if (anyInvalid) return setShowErrors(true);
+                  const past = goals.filter((g) => new Date(`${g.dueAt}T23:59:59`).getTime() < Date.now());
+                  if (past.length && !window.confirm(past.length === 1 ? "O prazo de uma meta já passou. Continuar mesmo assim?" : `O prazo de ${past.length} metas já passou. Continuar mesmo assim?`)) return;
                   setStep(3);
                 }}
               >

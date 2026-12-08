@@ -262,6 +262,8 @@ model Organization {
   cultureCode       String?   @map("culture_code")
   /// Separa o espaço pessoal do líder solo das organizações corporativas.
   kind              OrgKind   @default(corporate)
+  /// Produto Líder para Líder: o líder inclui os próprios liderados (sem depender do RH).
+  leadersAddMembers Boolean   @default(false) @map("leaders_add_members")
   plan              PlanTier  @default(essencial)
   status            OrgStatus @default(trial)
   franchiseId       String?   @map("franchise_id") @db.Uuid

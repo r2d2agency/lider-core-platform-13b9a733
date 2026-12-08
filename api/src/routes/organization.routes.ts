@@ -2,6 +2,7 @@ import { plural } from "../lib/plural.js";
 import { Router, type Response } from "express";
 import { z } from "zod";
 import { prisma } from "../prisma.js";
+import { hasOneOnOneRhythm, upcomingOneOnOnes } from "../lib/one-on-one-rituals.js";
 import { requireAuth } from "../auth.js";
 import { computeIndicatorSignals } from "./indicators.routes.js";
 import { computeCrossSignals } from "./consciencia.routes.js";
@@ -1580,6 +1581,17 @@ organizationRouter.get("/:orgId/dashboard", async (req, res) => {
     prisma.team.count({ where: { organizationId: orgId } }),
   ]);
 
+  // 1:1 marcados contam como o ritual "1:1 com cada liderado".
+  const [ones, oneRhythm, oneRitual] = await Promise.all([
+    upcomingOneOnOnes(orgId, req.userId!, now, in7, 6),
+    hasOneOnOneRhythm(orgId, req.userId!),
+    prisma.ritual.count({ where: { organizationId: orgId, status: "active", type: "one_on_one", AND: [visibleRitualsWhere(access)] } }),
+  ]);
+  const ritualsTotal = ritualsCount + (oneRhythm && !oneRitual ? 1 : 0);
+  const upcomingAll = [...upcomingOccurrences, ...ones]
+    .sort((a, b) => +new Date(a.scheduledAt) - +new Date(b.scheduledAt))
+    .slice(0, 6);
+
   // Delegações em aberto e adesão aos rituais (7 dias vs 7 dias anteriores).
   const ago7 = new Date(now.getTime() - 7 * 86400_000);
   const ago14 = new Date(now.getTime() - 14 * 86400_000);
@@ -1604,8 +1616,8 @@ organizationRouter.get("/:orgId/dashboard", async (req, res) => {
   const ritualsDonePrevPct = rate(ago14, ago7);
 
   res.json({
-    ritualsCount,
-    upcomingOccurrences,
+    ritualsCount: ritualsTotal,
+    upcomingOccurrences: upcomingAll,
     overdueDelegations,
     openDecisions,
     docsCount,

@@ -569,11 +569,34 @@ const inviteSchema = z.object({
 teamRouter.post("/:orgId/team", async (req, res) => {
   try {
     const orgId = req.params.orgId;
-    // Em empresa, só a empresa (dono/RH, pelo Portal) inclui pessoas na equipe.
+    // Em empresa, só a empresa (dono/RH, pelo Portal) inclui pessoas na equipe,
+    // a não ser no produto Líder para Líder, em que o líder inclui os próprios liderados.
+    let asLeader = false;
     if ((await isCorporate(orgId)) && !(await isExec(req.userId!, orgId))) {
-      return res.status(403).json({ error: "A equipe é definida pela empresa. Peça ao RH para incluir a pessoa." });
+      const org = await prisma.organization.findUnique({ where: { id: orgId }, select: { leadersAddMembers: true } });
+      if (!org?.leadersAddMembers) {
+        return res.status(403).json({ error: "A equipe é definida pela empresa. Peça ao RH para incluir a pessoa." });
+      }
+      asLeader = true;
     }
     const data = inviteSchema.parse(req.body);
+    if (asLeader) {
+      // O líder só inclui liderados: sem papel de RH/líder e sem tirar ninguém de outra equipe.
+      data.role = "collaborator";
+      const existingUser = await prisma.user.findUnique({ where: { email: data.email.toLowerCase() }, select: { id: true } });
+      if (existingUser) {
+        if (existingUser.id === req.userId) return res.status(400).json({ error: "Você não pode se incluir como liderado." });
+        const current = await prisma.membership.findUnique({
+          where: { userId_organizationId: { userId: existingUser.id, organizationId: orgId } },
+          select: { directLeaderId: true },
+        });
+        if (current) {
+          return res.status(409).json({
+            error: current.directLeaderId === req.userId ? "Essa pessoa já está na sua equipe." : "Essa pessoa já faz parte da empresa. Peça ao RH para movê-la para a sua equipe.",
+          });
+        }
+      }
+    }
 
     // 1) User + Profile
     let user = await prisma.user.findUnique({
@@ -626,6 +649,7 @@ teamRouter.post("/:orgId/team", async (req, res) => {
         userId: user.id,
         organizationId: orgId,
         role: data.role,
+        ...(asLeader ? { directLeaderId: req.userId! } : {}),
         areaId: data.areaId || null,
         teamId: data.teamId || null,
         branchId: data.branchId || null,

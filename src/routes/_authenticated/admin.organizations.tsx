@@ -47,6 +47,7 @@ type Org = {
   employeeCount: number | null;
   leaderCount: number | null;
   licenseCount: number | null;
+  leadersAddMembers?: boolean;
   notes: string | null;
   plan: string;
   status: string;
@@ -379,6 +380,18 @@ function OrgsPage() {
                     <Input type="number" min={0} value={editing.licenseCount ?? ""} onChange={(e) => setEditing({ ...editing, licenseCount: e.target.value ? Number(e.target.value) : null })} />
                   </Field>
                 </div>
+                <label className="flex items-start gap-2 rounded-xl border border-border p-3 text-sm">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5"
+                    checked={!!editing.leadersAddMembers}
+                    onChange={(e) => setEditing({ ...editing, leadersAddMembers: e.target.checked })}
+                  />
+                  <span>
+                    <span className="font-medium">Líder para Líder: o líder inclui os próprios liderados</span>
+                    <span className="block text-xs text-muted-foreground">Sem marcar, só o dono/RH inclui pessoas pelo Portal da Empresa.</span>
+                  </span>
+                </label>
 
                 {editing.id && (
                   <div className="rounded-xl border border-accent/30 bg-accent/5 p-4 space-y-3">

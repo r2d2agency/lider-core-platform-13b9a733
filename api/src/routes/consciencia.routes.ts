@@ -1431,11 +1431,41 @@ const agendaSchema = z.object({
 });
 
 conscienciaRouter.get("/:orgId/consciencia/agenda", asyncRoute(async (req, res) => {
-  const items = await prisma.leaderAgendaItem.findMany({
-    where: { organizationId: req.params.orgId, userId: req.userId! },
-    orderBy: [{ done: "asc" }, { scheduledAt: "asc" }, { createdAt: "desc" }],
-  });
-  res.json({ items });
+  const orgId = req.params.orgId;
+  const since = new Date(Date.now() - 90 * 86_400_000);
+  // 1:1 tem uma fonte só: a tabela de 1:1s (a mesma do perfil do liderado).
+  const [own, ones] = await Promise.all([
+    prisma.leaderAgendaItem.findMany({
+      where: { organizationId: orgId, userId: req.userId! },
+      orderBy: [{ done: "asc" }, { scheduledAt: "asc" }, { createdAt: "desc" }],
+    }),
+    prisma.oneOnOne.findMany({
+      where: { organizationId: orgId, leaderId: req.userId!, status: { not: "canceled" }, scheduledAt: { gte: since } },
+      orderBy: { scheduledAt: "asc" },
+      select: { id: true, subjectUserId: true, scheduledAt: true, status: true, summary: true, createdAt: true },
+    }),
+  ]);
+  const people = ones.length
+    ? await prisma.user.findMany({
+        where: { id: { in: Array.from(new Set(ones.map((o) => o.subjectUserId))) } },
+        select: { id: true, email: true, profile: { select: { fullName: true } } },
+      })
+    : [];
+  const nameOf = new Map(people.map((p) => [p.id, p.profile?.fullName ?? p.email]));
+  const oneItems = ones.map((o) => ({
+    id: `one:${o.id}`,
+    oneOnOneId: o.id,
+    title: `1:1 com ${nameOf.get(o.subjectUserId) ?? "liderado"}`,
+    detail: o.summary,
+    kind: "1on1",
+    memberLabel: nameOf.get(o.subjectUserId) ?? null,
+    memberUserId: o.subjectUserId,
+    scheduledAt: o.scheduledAt,
+    done: o.status === "done",
+    source: "one_on_one",
+    createdAt: o.createdAt,
+  }));
+  res.json({ items: [...own, ...oneItems] });
 }));
 
 conscienciaRouter.post("/:orgId/consciencia/agenda", async (req, res) => {

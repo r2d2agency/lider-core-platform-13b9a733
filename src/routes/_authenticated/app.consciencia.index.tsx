@@ -314,11 +314,10 @@ function ConscienciaPage() {
     },
   ];
 
-  const totalWeight = steps.reduce((sum, s) => sum + s.weight, 0);
-  const completedWeight = steps.filter((s) => s.done).reduce((sum, s) => sum + s.weight, 0);
-  const progressPct = Math.round((completedWeight / totalWeight) * 100);
   const completed = steps.filter((s) => s.done).length;
   const total = steps.length;
+  // Mesma conta do "7/9": etapas concluídas sobre o total.
+  const progressPct = total ? Math.round((completed / total) * 100) : 0;
   const missingSteps = steps.filter((s) => !s.done);
   const missingCount = missingSteps.length;
   const currentIdx = steps.findIndex((s) => !s.done);
@@ -409,7 +408,7 @@ function ConscienciaPage() {
             </div>
             <div className="mt-1 text-[12px] text-muted-foreground">
               {missingCount > 0 
-                ? `Faltam ${missingCount} etapa${missingCount > 1 ? "s" : ""}: ${missingSteps[0].title}` 
+                ? `${missingCount > 1 ? `Faltam ${missingCount} etapas` : "Falta 1 etapa"}: ${missingSteps.map((s) => s.title).join(", ")}`
                 : "Perfil completo"}
             </div>
           </div>

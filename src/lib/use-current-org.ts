@@ -9,6 +9,7 @@ export type CurrentOrg = {
   slug: string;
   plan: string;
   kind?: "personal" | "corporate";
+  leadersAddMembers?: boolean;
   status?: string;
   employeeCount?: number | null;
   leaderCount?: number | null;
@@ -62,5 +63,7 @@ export function useCurrentOrg() {
     orgs,
     setOrgId: remember,
     isPersonal: current?.kind === "personal",
+    /** Líder pode incluir liderados: espaço pessoal ou produto Líder para Líder. */
+    canAddMembers: current?.kind === "personal" || !!current?.leadersAddMembers,
   };
 }

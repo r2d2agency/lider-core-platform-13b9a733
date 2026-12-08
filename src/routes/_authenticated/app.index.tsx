@@ -3,10 +3,14 @@
 // da sua atenção e transforma desenvolvimento em rotina.
 import { plural } from "@/lib/plural";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import type * as React from "react";
 import { api } from "@/lib/api";
+import { InfoHint } from "@/components/ui/info-hint";
+import { SCORE_HELP } from "@/lib/score-help";
 import {
   Bell,
   Brain,
@@ -59,8 +63,13 @@ type AttentionItem = {
   kind: string;
   link: string | null;
   linkSearch?: Record<string, string>;
-  actions?: Array<{ label: string; kind: "pdi_to_one_on_one"; membershipId: string; goalId: string }>;
+  actions?: AttentionItemAction[];
 };
+type AttentionItemAction =
+  | { label: string; kind: "pdi_to_one_on_one"; membershipId: string; goalId: string }
+  | { label: string; kind: "schedule_one_on_one"; subjectUserId?: string }
+  | { label: string; kind: "delegation_done"; delegationId: string }
+  | { label: string; kind: "feedback_done"; feedbackId: string };
 type Attention = {
   generatedAt: string;
   items: AttentionItem[];
@@ -115,7 +124,7 @@ function HomeBriefing() {
   const ritualsDesc = !orgDash.data
     ? "Rituais, agenda e delegações"
     : orgDash.data.ritualsCount === 0
-      ? "Agenda sem rituais — organize sua semana"
+      ? "Nenhum ritual com o time ainda — comece pelos 1:1"
       : `${orgDash.data.ritualsCount} ritua${orgDash.data.ritualsCount === 1 ? "l ativo" : "is ativos"} · ${
           orgDash.data.upcomingOccurrences.length
         } encontro${orgDash.data.upcomingOccurrences.length === 1 ? "" : "s"} nos próximos 7 dias`;
@@ -361,7 +370,7 @@ function AttentionCard() {
       <div className="mt-5 border-t border-border pt-4">
         <div className="flex items-center justify-between">
           <span className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
-            CORE Score
+            CORE Score do líder <InfoHint text={SCORE_HELP.coreLeader} />
           </span>
           <span className="font-display text-2xl font-semibold">
             {q.data?.coreScore ?? "—"}
@@ -380,23 +389,36 @@ function AttentionCard() {
   );
 }
 
-function AttentionAction({
-  orgId,
-  action,
-}: {
-  orgId: string;
-  action: { label: string; kind: "pdi_to_one_on_one"; membershipId: string; goalId: string };
-}) {
+/** Botão de um card do Hoje que resolve a pendência ali mesmo. */
+function AttentionAction({ orgId, action }: { orgId: string; action: AttentionItemAction }) {
+  const qc = useQueryClient();
+  const done = () => qc.invalidateQueries({ queryKey: ["me", "home", "attention", orgId] });
   const run = useMutation({
-    mutationFn: () =>
-      api<{ scheduledAt: string }>(`/organization/${orgId}/team/${action.membershipId}/pdi/to-next-one-on-one`, {
-        method: "POST",
-        body: { goalId: action.goalId },
-      }),
-    onSuccess: (r) =>
-      toast.success(`Incluído na pauta do 1:1 de ${new Date(r.scheduledAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}.`),
+    mutationFn: async () => {
+      if (action.kind === "pdi_to_one_on_one") {
+        const r = await api<{ scheduledAt: string }>(`/organization/${orgId}/team/${action.membershipId}/pdi/to-next-one-on-one`, {
+          method: "POST",
+          body: { goalId: action.goalId },
+        });
+        return `Incluído na pauta do 1:1 de ${new Date(r.scheduledAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}.`;
+      }
+      if (action.kind === "delegation_done") {
+        await api(`/organization/${orgId}/delegations/${action.delegationId}`, { method: "PATCH", body: { status: "done" } });
+        return "Delegação concluída.";
+      }
+      if (action.kind === "feedback_done") {
+        await api(`/organization/${orgId}/feedbacks/${action.feedbackId}`, { method: "PATCH", body: { status: "concluido" } });
+        return "Acompanhamento registrado.";
+      }
+      return "";
+    },
+    onSuccess: (msg) => {
+      toast.success(msg);
+      void done();
+    },
     onError: (e: Error) => toast.error(e.message),
   });
+  if (action.kind === "schedule_one_on_one") return <ScheduleOneOnOne orgId={orgId} action={action} onDone={done} />;
   return (
     <button onClick={() => run.mutate()} disabled={run.isPending} className="font-medium text-primary hover:underline disabled:opacity-50">
       {action.label}
@@ -518,5 +540,82 @@ function EvolucaoTile({ hasC, pdiPending }: { hasC: boolean; pdiPending: boolean
       enabled={hasC}
       pilar="e"
     />
+  );
+}
+
+function defaultSlot() {
+  const d = new Date(Date.now() + 86_400_000);
+  d.setHours(10, 0, 0, 0);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T10:00`;
+}
+
+/** Marca um 1:1 sem sair do Hoje: escolhe o liderado (se preciso), data e hora. */
+function ScheduleOneOnOne({
+  orgId,
+  action,
+  onDone,
+}: {
+  orgId: string;
+  action: { label: string; subjectUserId?: string };
+  onDone: () => unknown;
+}) {
+  const [open, setOpen] = useState(false);
+  const [when, setWhen] = useState(defaultSlot);
+  const [who, setWho] = useState(action.subjectUserId ?? "");
+  const team = useQuery({
+    queryKey: ["team", orgId, "for-1on1"],
+    enabled: open && !action.subjectUserId,
+    queryFn: () => api<Array<{ userId: string; fullName: string; email: string }>>(`/organization/${orgId}/team`),
+  });
+  const save = useMutation({
+    mutationFn: () =>
+      api(`/organization/${orgId}/one-on-ones`, {
+        method: "POST",
+        body: { subjectUserId: who, scheduledAt: new Date(when).toISOString() },
+      }),
+    onSuccess: () => {
+      toast.success(`1:1 marcado para ${new Date(when).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}.`);
+      setOpen(false);
+      void onDone();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button className="font-medium text-primary hover:underline">{action.label}</button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-72 space-y-3 p-4">
+        <div className="text-sm font-semibold">Marcar 1:1</div>
+        {!action.subjectUserId && (
+          <select
+            value={who}
+            onChange={(e) => setWho(e.target.value)}
+            className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+          >
+            <option value="">{team.isLoading ? "Carregando…" : "Escolha o liderado"}</option>
+            {(team.data ?? []).map((m) => (
+              <option key={m.userId} value={m.userId}>
+                {m.fullName || m.email}
+              </option>
+            ))}
+          </select>
+        )}
+        <input
+          type="datetime-local"
+          value={when}
+          onChange={(e) => setWhen(e.target.value)}
+          className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+        />
+        <button
+          onClick={() => save.mutate()}
+          disabled={!who || !when || save.isPending}
+          className="h-9 w-full rounded-md bg-primary text-sm font-medium text-primary-foreground disabled:opacity-50"
+        >
+          {save.isPending ? "Marcando…" : "Marcar"}
+        </button>
+      </PopoverContent>
+    </Popover>
   );
 }

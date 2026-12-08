@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../prisma.js";
+import { hasOneOnOneRhythm, upcomingOneOnOnes } from "../lib/one-on-one-rituals.js";
 import { goalLate, goalStalled } from "../lib/pdi-core.js";
 import { requireAuth } from "../auth.js";
 import { resolveOrgContext } from "../lib/org-access.js";
@@ -138,9 +139,14 @@ type AttentionItem = {
   kind: "one_on_one" | "feedback" | "delegation" | "ritual" | "onboarding" | "pdi" | "nr1" | "goal_analysis";
   link: string | null;
   linkSearch?: Record<string, string>;
-  /** Ações extras do item (ex.: levar a meta do PDI para o próximo 1:1). */
-  actions?: Array<{ label: string; kind: "pdi_to_one_on_one"; membershipId: string; goalId: string }>;
+  /** Ações que resolvem o item ali mesmo, no Hoje. */
+  actions?: AttentionItemAction[];
 };
+type AttentionItemAction =
+  | { label: string; kind: "pdi_to_one_on_one"; membershipId: string; goalId: string }
+  | { label: string; kind: "schedule_one_on_one"; subjectUserId?: string }
+  | { label: string; kind: "delegation_done"; delegationId: string }
+  | { label: string; kind: "feedback_done"; feedbackId: string };
 
 const DAY = 86_400_000;
 
@@ -312,15 +318,24 @@ meRouter.get("/home/attention", async (req, res) => {
       }
     }
 
-    // 3. Agenda/Rituais
-    if (upcomingOccurrences.length === 0) {
+    // 3. Agenda/Rituais — 1:1 marcado conta como o ritual "1:1 com cada liderado".
+    const [nextOnes, oneRhythm] = await Promise.all([
+      upcomingOneOnOnes(orgId, userId, now, new Date(now.getTime() + 7 * DAY), 1),
+      hasOneOnOneRhythm(orgId, userId),
+    ]);
+    const ritualsTotal = activeRituals + (oneRhythm ? 1 : 0);
+    if (upcomingOccurrences.length === 0 && nextOnes.length === 0) {
       items.push({
         id: "agenda-empty",
         title: "Agenda",
-        reason: activeRituals === 0 ? "Agenda sem rituais" : "Nenhum encontro agendado nos próximos 7 dias",
+        reason:
+          ritualsTotal === 0
+            ? "Nenhum ritual com o time ainda. Comece marcando um 1:1 com cada liderado."
+            : "Nenhum encontro (ritual ou 1:1) marcado nos próximos 7 dias",
         severity: "medium",
         kind: "ritual",
-        link: "/app/consciencia/agenda"
+        link: "/app/consciencia/agenda",
+        ...(reportMemberships.length ? { actions: [{ label: "Marcar 1:1", kind: "schedule_one_on_one" as const }] } : {}),
       });
     }
 
@@ -337,7 +352,8 @@ meRouter.get("/home/attention", async (req, res) => {
           : "Sem 1:1 registrado nos últimos 30 dias",
         severity: "medium",
         kind: "one_on_one",
-        link: "/app/one-on-ones"
+        link: "/app/one-on-ones",
+        actions: [{ label: "Marcar 1:1", kind: "schedule_one_on_one", subjectUserId: member.userId }],
       });
     }
 
@@ -379,7 +395,7 @@ meRouter.get("/home/attention", async (req, res) => {
           items.push({
             id: `pdi-stalled-${stalled.id}`,
             title: `PDI de ${first}`,
-            reason: `A meta “${stalled.title}” do PDI do ${first} está parada há ${days} dias.`,
+            reason: `A meta “${stalled.title}” do PDI de ${first} está parada há ${plural(days, "dia", "dias")}.`,
             severity: "medium",
             kind: "pdi",
             link,
@@ -387,6 +403,47 @@ meRouter.get("/home/attention", async (req, res) => {
             actions: [{ label: "Levar para o próximo 1:1", kind: "pdi_to_one_on_one", membershipId: mm.id, goalId: stalled.id }],
           });
         }
+      }
+    }
+
+    // 4c. Delegações atrasadas e feedbacks com acompanhamento vencido: resolvem no Hoje.
+    {
+      const today0 = new Date(now);
+      today0.setHours(0, 0, 0, 0);
+      const [lateDelegations, dueFeedbacks] = await Promise.all([
+        prisma.delegation.findMany({
+          where: { organizationId: orgId, delegatorId: userId, status: { in: ["open", "in_progress", "blocked"] }, dueAt: { lt: today0 } },
+          orderBy: { dueAt: "asc" },
+          take: 5,
+        }),
+        prisma.feedbackRecord.findMany({
+          where: { organizationId: orgId, authorId: userId, status: { in: ["registrado", "em_acompanhamento", "reaberto"] }, followUpAt: { lte: now } },
+          orderBy: { followUpAt: "asc" },
+          take: 5,
+        }),
+      ]);
+      for (const d of lateDelegations) {
+        const days = Math.max(1, Math.floor((today0.getTime() - d.dueAt!.getTime()) / DAY));
+        items.push({
+          id: `delegation-${d.id}`,
+          title: d.title,
+          reason: `Delegação atrasada há ${plural(days, "dia", "dias")} (prazo ${d.dueAt!.toLocaleDateString("pt-BR")})`,
+          severity: "high",
+          kind: "delegation",
+          link: "/app/organization/delegations",
+          actions: [{ label: "Marcar como concluída", kind: "delegation_done", delegationId: d.id }],
+        });
+      }
+      for (const f of dueFeedbacks) {
+        items.push({
+          id: `feedback-${f.id}`,
+          title: `Feedback${f.subjectLabel ? ` para ${f.subjectLabel}` : ""}`,
+          reason: `Acompanhamento combinado para ${f.followUpAt!.toLocaleDateString("pt-BR")}: ${f.fact.slice(0, 80)}`,
+          severity: "medium",
+          kind: "feedback",
+          link: "/app/feedbacks",
+          actions: [{ label: "Acompanhamento feito", kind: "feedback_done", feedbackId: f.id }],
+        });
       }
     }
 

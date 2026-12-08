@@ -162,11 +162,14 @@ export function useMemberPdi(orgId: string | null | undefined, membershipId: str
 export function useMemberPdiMutations(orgId: string, membershipId: string) {
   const qc = useQueryClient();
   const base = `/organization/${orgId}/team/${membershipId}/pdi`;
-  const refresh = () => {
-    qc.invalidateQueries({ queryKey: memberPdiKey(orgId, membershipId) });
-    qc.invalidateQueries({ queryKey: ["ninebox", orgId, membershipId] });
-    qc.invalidateQueries({ queryKey: ["team", "member", orgId, membershipId] });
-  };
+  // Espera o PDI recarregar antes de a mutação terminar: a meta nova aparece
+  // assim que o formulário fecha, sem precisar recarregar a página.
+  const refresh = () =>
+    Promise.all([
+      qc.refetchQueries({ queryKey: memberPdiKey(orgId, membershipId), type: "all" }),
+      qc.invalidateQueries({ queryKey: ["ninebox", orgId, membershipId] }),
+      qc.invalidateQueries({ queryKey: ["team", "member", orgId, membershipId] }),
+    ]);
   return {
     refresh,
     save: useMutation({

@@ -194,7 +194,7 @@ authRouter.get("/me", requireAuth, async (req, res) => {
         roles: { select: { role: true } },
         memberships: {
           where: { status: "active" },
-          include: { organization: { select: { id: true, name: true, slug: true, plan: true, kind: true } } },
+          include: { organization: { select: { id: true, name: true, slug: true, plan: true, kind: true, leadersAddMembers: true } } },
         },
         franchiseMemberships: {
           include: { franchise: { select: { id: true, name: true, slug: true, status: true } } },

@@ -38,6 +38,13 @@ import {
   History,
   ShieldAlert,
   Flag,
+  Workflow,
+  ClipboardList,
+  Handshake,
+  Scale,
+  FileText,
+  Network,
+  ChevronDown,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -79,146 +86,46 @@ export const Route = createFileRoute("/_authenticated/app")({
 });
 
 // module = which feature module gates the item. "*" = always show.
+// primary = fica à vista no menu (até 4 por pilar); o resto entra em "Mais".
 const nav = [
-  { to: "/app", label: "Hoje", icon: Home, section: "Consciência", module: "consciencia" },
-  {
-    to: "/app/journey",
-    label: "Jornada",
-    icon: Compass,
-    section: "Consciência",
-    module: "consciencia",
-  },
-  {
-    to: "/app/journey-progress",
-    label: "Progresso C.O.R.E.",
-    icon: Gauge,
-    section: "Consciência",
-    module: "consciencia",
-  },
-  {
-    to: "/app/consciencia",
-    label: "Meu perfil",
-    icon: Brain,
-    section: "Consciência",
-    module: "consciencia",
-  },
-  {
-    to: "/app/team",
-    label: "Minha equipe",
-    icon: Users,
-    section: "Consciência",
-    module: "consciencia",
-  },
-  {
-    to: "/app/ninebox",
-    label: "Nine Box do time",
-    icon: Grid3X3,
-    section: "Consciência",
-    module: "consciencia",
-  },
-  {
-    to: "/app/organization",
-    label: "Organização",
-    icon: Building,
-    section: "Organização",
-    module: "organizacao",
-  },
-  {
-    to: "/app/one-on-ones",
-    label: "1:1s",
-    icon: MessageSquare,
-    section: "Organização",
-    module: "organizacao",
-  },
-  {
-    to: "/app/consciencia/agenda",
-    label: "Agenda do líder",
-    icon: Calendar,
-    section: "Organização",
-    module: "organizacao",
-  },
-  {
-    to: "/app/indicators",
-    label: "Indicadores",
-    icon: Target,
-    section: "Resultado",
-    module: "resultado",
-  },
-  {
-    to: "/app/results",
-    label: "Gestão à vista",
-    icon: Activity,
-    section: "Resultado",
-    module: "resultado",
-  },
-  {
-    to: "/app/organization/cycles",
-    label: "Metas do time",
-    icon: CheckCircle2,
-    section: "Resultado",
-    module: "resultado",
-  },
-  {
-    to: "/app/goals/corporate",
-    label: "Metas da Corporação",
-    icon: Target,
-    section: "Resultado",
-    module: "resultado",
-  },
-  {
-    to: "/app/goals/results",
-    label: "Check-in de metas",
-    icon: Flag,
-    section: "Resultado",
-    module: "resultado",
-  },
-  {
-    to: "/app/goals/alignment",
-    label: "Alinhamento de metas",
-    icon: Link2,
-    section: "Resultado",
-    module: "resultado",
-  },
-  {
-    to: "/app/goals/analysis",
-    label: "Minha análise",
-    icon: NotebookPen,
-    section: "Resultado",
-    module: "resultado",
-  },
-  { to: "/app/evolution", label: "Evolução", icon: Gauge, section: "Evolução", module: "evolucao" },
+  { to: "/app", label: "Hoje", icon: Home, section: "Consciência", module: "consciencia", primary: true },
+  { to: "/app/consciencia", label: "Meu perfil", icon: Brain, section: "Consciência", module: "consciencia", primary: true },
+  { to: "/app/team", label: "Minha equipe", icon: Users, section: "Consciência", module: "consciencia", primary: true },
+  { to: "/app/ninebox", label: "Nine Box do time", icon: Grid3X3, section: "Consciência", module: "consciencia", primary: true },
+  { to: "/app/journey", label: "Jornada", icon: Compass, section: "Consciência", module: "consciencia" },
+  { to: "/app/journey-progress", label: "Progresso C.O.R.E.", icon: Gauge, section: "Consciência", module: "consciencia" },
+  { to: "/app/consciencia/agenda", label: "Agenda do líder", icon: Calendar, section: "Organização", module: "organizacao", primary: true },
+  { to: "/app/organization/rituals", label: "Rituais", icon: Workflow, section: "Organização", module: "organizacao", primary: true },
+  { to: "/app/organization/delegations", label: "Delegações", icon: ClipboardList, section: "Organização", module: "organizacao", primary: true },
+  { to: "/app/one-on-ones", label: "1:1s", icon: MessageSquare, section: "Organização", module: "organizacao", primary: true },
+  { to: "/app/organization", label: "Painel da organização", icon: Building, section: "Organização", module: "organizacao" },
+  { to: "/app/organization/agenda", label: "Agenda organizacional", icon: Calendar, section: "Organização", module: "organizacao" },
+  { to: "/app/organization/agreements", label: "Acordos", icon: Handshake, section: "Organização", module: "organizacao" },
+  { to: "/app/organization/decisions", label: "Decisões", icon: Scale, section: "Organização", module: "organizacao" },
+  { to: "/app/organization/documents", label: "Base documental", icon: FileText, section: "Organização", module: "organizacao" },
+  { to: "/app/organization/map", label: "Mapa da empresa", icon: Network, section: "Organização", module: "organizacao" },
+  { to: "/app/results", label: "Gestão à vista", icon: Activity, section: "Resultado", module: "resultado", primary: true },
+  { to: "/app/indicators", label: "Indicadores", icon: Target, section: "Resultado", module: "resultado", primary: true },
+  { to: "/app/organization/cycles", label: "Metas do time", icon: CheckCircle2, section: "Resultado", module: "resultado", primary: true },
+  { to: "/app/goals/corporate", label: "Metas da Corporação", icon: Target, section: "Resultado", module: "resultado" },
+  { to: "/app/goals/results", label: "Check-in de metas", icon: Flag, section: "Resultado", module: "resultado" },
+  { to: "/app/goals/alignment", label: "Alinhamento de metas", icon: Link2, section: "Resultado", module: "resultado" },
+  { to: "/app/goals/analysis", label: "Minha análise", icon: NotebookPen, section: "Resultado", module: "resultado" },
+  { to: "/app/pdis", label: "PDIs", icon: BookOpen, section: "Evolução", module: "evolucao", primary: true },
+  { to: "/app/feedbacks", label: "Feedbacks", icon: Compass, section: "Evolução", module: "evolucao", primary: true },
+  { to: "/app/evolution", label: "Meu score", icon: Gauge, section: "Evolução", module: "evolucao", primary: true },
   { to: "/app/growth", label: "Minha evolução", icon: TrendingUp, section: "Evolução", module: "evolucao" },
-  {
-    to: "/app/cycle-closure",
-    label: "Fechamento de ciclo",
-    icon: CheckCircle2,
-    section: "Evolução",
-    module: "evolucao",
-  },
-  { to: "/app/pdis", label: "PDIs", icon: BookOpen, section: "Evolução", module: "evolucao" },
+  { to: "/app/cycle-closure", label: "Fechamento de ciclo", icon: CheckCircle2, section: "Evolução", module: "evolucao" },
   { to: "/app/360", label: "360 leve", icon: UsersRound, section: "Evolução", module: "evolucao" },
-  {
-    to: "/app/feedbacks",
-    label: "Feedbacks",
-    icon: Compass,
-    section: "Evolução",
-    module: "evolucao",
-  },
-  {
-    to: "/app/coach",
-    label: "Coach preditivo",
-    icon: Radar,
-    section: "Evolução",
-    module: "evolucao",
-  },
-  { to: "/app/nr1", label: "NR-1", icon: ShieldAlert, section: "NR-1", module: "nr1" },
-  { to: "/app/comite-nr1", label: "Comitê NR-1", icon: ShieldAlert, section: "NR-1", module: "nr1committee" },
-  { to: "/app/notes", label: "Notas & reuniões", icon: NotebookPen, section: "Base", module: "*" },
-  { to: "/app/ai", label: "Assistente IA", icon: Sparkles, section: "Base", module: "*" },
-  { to: "/app/profile", label: "Perfil", icon: UserCircle2, section: "Conta", module: "*" },
-  { to: "/app/notifications", label: "Notificações", icon: Bell, section: "Conta", module: "*" },
-  { to: "/app/settings", label: "Configurações", icon: Settings2, section: "Conta", module: "*" },
-  { to: "/app/help", label: "Ajuda", icon: HelpCircle, section: "Ajuda", module: "*" },
+  { to: "/app/coach", label: "Coach preditivo", icon: Radar, section: "Evolução", module: "evolucao" },
+  { to: "/app/nr1", label: "NR-1", icon: ShieldAlert, section: "NR-1", module: "nr1", primary: true },
+  { to: "/app/comite-nr1", label: "Comitê NR-1", icon: ShieldAlert, section: "NR-1", module: "nr1committee", primary: true },
+  { to: "/app/notes", label: "Notas & reuniões", icon: NotebookPen, section: "Base", module: "*", primary: true },
+  { to: "/app/ai", label: "Assistente IA", icon: Sparkles, section: "Base", module: "*", primary: true },
+  { to: "/app/profile", label: "Perfil", icon: UserCircle2, section: "Conta", module: "*", primary: true },
+  { to: "/app/notifications", label: "Notificações", icon: Bell, section: "Conta", module: "*", primary: true },
+  { to: "/app/settings", label: "Configurações", icon: Settings2, section: "Conta", module: "*", primary: true },
+  { to: "/app/help", label: "Ajuda", icon: HelpCircle, section: "Ajuda", module: "*", primary: true },
 ] as const;
 
 const mobileNav = [
@@ -284,7 +191,10 @@ type ShellNavItem = {
   icon: (typeof nav)[number]["icon"];
   section: string;
   module: string;
+  primary?: boolean;
 };
+
+const PILLARS = ["Consciência", "Organização", "Resultado", "Evolução"];
 
 function sectionColor(section: string) {
   return section === "Consciência"
@@ -377,6 +287,10 @@ function AppShell() {
   const featuresQ = useFeatures();
   const roles = featuresQ.data?.roles ?? [];
   const isAdmin = roles.includes("super_admin") || roles.includes("neo_admin");
+  // Módulos que o catálogo de permissões controla. Os que não têm nenhuma
+  // permissão cadastrada (hoje Organização, Resultado e Evolução) não são
+  // escondidos: antes sumiam do menu, mas abriam pelos botões do topo.
+  const knownModules = new Set(Object.keys(featuresQ.data?.features ?? {}).map((k) => k.split(".")[0]));
   const enabledModules = (() => {
     if (isAdmin) return null; // null = show all
     // Durante o loading não escondemos módulos; se falhar, fechamos a UI.
@@ -396,10 +310,12 @@ function AppShell() {
   const isModuleAllowed = (mod: string) =>
     mod === "nr1committee"
       ? !!committeeMe.data?.role
-      : mod === "*" || !enabledModules || enabledModules.has(mod);
+      : mod === "*" || !enabledModules || enabledModules.has(mod) || !knownModules.has(mod);
 
   const conscienciaOnly =
-    !!enabledModules && enabledModules.size === 1 && enabledModules.has("consciencia");
+    !!enabledModules &&
+    enabledModules.has("consciencia") &&
+    ["organizacao", "resultado", "evolucao"].every((m) => knownModules.has(m) && !enabledModules.has(m));
   const baseNav = conscienciaOnly ? conscienciaOnlyNav : nav;
   const baseMobileNav = conscienciaOnly ? conscienciaOnlyMobileNav : mobileNav;
   const quickActionTo = conscienciaOnly
@@ -489,6 +405,35 @@ function AppShell() {
     }
   };
 
+  // Pilares recolhíveis e "Mais" por pilar (lembrados no navegador).
+  const [closedPillars, setClosedPillars] = useState<Set<string>>(() => {
+    try {
+      return new Set(JSON.parse(window.localStorage.getItem("lc:nav-closed") ?? "[]") as string[]);
+    } catch {
+      return new Set();
+    }
+  });
+  const [navMore, setNavMore] = useState<Set<string>>(new Set());
+  const togglePillar = (section: string) =>
+    setClosedPillars((prev) => {
+      const next = new Set(prev);
+      if (next.has(section)) next.delete(section);
+      else next.add(section);
+      try {
+        window.localStorage.setItem("lc:nav-closed", JSON.stringify([...next]));
+      } catch {
+        /* ignora */
+      }
+      return next;
+    });
+  const toggleMore = (section: string) =>
+    setNavMore((prev) => {
+      const next = new Set(prev);
+      if (next.has(section)) next.delete(section);
+      else next.add(section);
+      return next;
+    });
+
   const grouped = visibleNav.reduce<Record<string, ShellNavItem[]>>((acc, item) => {
     (acc[item.section] ||= []).push(item);
     return acc;
@@ -542,16 +487,29 @@ function AppShell() {
         </div>
 
         <nav className={"flex-1 overflow-y-auto py-5 " + (collapsed ? "px-2" : "px-3")}>
-          {Object.entries(grouped).map(([section, items]) => (
+          {Object.entries(grouped).map(([section, all]) => {
+            const isPillar = PILLARS.includes(section);
+            const hasActive = all.some((i) => isActiveRoute(i.to));
+            const closed = isPillar && !collapsed && closedPillars.has(section) && !hasActive;
+            const showMore = navMore.has(section) || all.some((i) => !i.primary && isActiveRoute(i.to));
+            const extra = all.filter((i) => !i.primary);
+            const items = collapsed || !isPillar || showMore ? all : all.filter((i) => i.primary);
+            return (
             <div key={section} className="mb-5">
               {!collapsed && (
-                <div
-                  className="mb-2 px-3 text-[10px] font-medium uppercase tracking-widest"
+                <button
+                  type="button"
+                  disabled={!isPillar}
+                  onClick={() => togglePillar(section)}
+                  className="mb-2 flex w-full items-center justify-between px-3 text-[10px] font-medium uppercase tracking-widest"
                   style={{ color: sectionColor(section) }}
+                  aria-expanded={!closed}
                 >
                   {section}
-                </div>
+                  {isPillar && <ChevronDown className={"h-3 w-3 transition-transform " + (closed ? "-rotate-90" : "")} />}
+                </button>
               )}
+              {!closed && (
               <ul className="space-y-0.5">
                 {items.map(({ to, label, icon: Icon, section }) => {
                   const active = isActiveRoute(to);
@@ -589,9 +547,23 @@ function AppShell() {
                     </li>
                   );
                 })}
+                {!collapsed && isPillar && extra.length > 0 && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => toggleMore(section)}
+                      className="flex w-full items-center gap-3 rounded-lg px-3 py-1.5 text-xs text-muted-foreground hover:bg-sidebar-accent/60"
+                    >
+                      <MoreHorizontal className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                      {showMore ? "Menos" : `Mais (${extra.length})`}
+                    </button>
+                  </li>
+                )}
               </ul>
+              )}
             </div>
-          ))}
+            );
+          })}
         </nav>
 
         <div className="border-t border-sidebar-border p-3">

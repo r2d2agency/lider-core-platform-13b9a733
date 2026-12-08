@@ -1,5 +1,5 @@
 import { plural } from "@/lib/plural";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -61,6 +61,9 @@ type Item = {
   done: boolean;
   source: string;
   createdAt: string;
+  /** Vem da tabela de 1:1s (fonte única); abre na tela de 1:1s. */
+  oneOnOneId?: string;
+  memberUserId?: string;
 };
 
 const KINDS: Array<{ value: string; label: string }> = [
@@ -511,11 +514,13 @@ function AgendaRow({
   onDelete: () => void;
 }) {
   const late = !item.done && item.scheduledAt && new Date(item.scheduledAt) < new Date();
+  const isOne = item.source === "one_on_one";
   return (
     <li className={cn("flex items-start gap-3 p-4", item.done && "opacity-60")}>
       <button
         type="button"
         onClick={onToggle}
+        hidden={isOne}
         className={cn(
           "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md border transition-colors",
           item.done ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary",
@@ -540,7 +545,7 @@ function AgendaRow({
               voz
             </span>
           )}
-          {late && (
+          {late && !isOne && (
             <span className="flex items-center gap-1 rounded-full border border-destructive/40 bg-destructive/12 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-widest text-destructive">
               <AlertTriangle className="h-2.5 w-2.5" /> atrasado
             </span>
@@ -567,9 +572,19 @@ function AgendaRow({
         {item.detail && (
           <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{item.detail}</p>
         )}
+        {isOne && (
+          <Link
+            to="/app/one-on-ones"
+            search={{ para: item.memberUserId } as never}
+            className="mt-1 inline-block text-xs font-medium text-primary hover:underline"
+          >
+            {item.done ? "Ver 1:1 realizado →" : "Abrir 1:1 →"}
+          </Link>
+        )}
       </div>
       <button
         type="button"
+        hidden={isOne}
         onClick={onDelete}
         className="rounded-full p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
         aria-label="Excluir"
@@ -622,6 +637,7 @@ function NewItemDialog({
   const [detail, setDetail] = useState("");
   const [kind, setKind] = useState("1on1");
   const [memberLabel, setMemberLabel] = useState("");
+  const [memberUserId, setMemberUserId] = useState("");
   const [scheduledAt, setScheduledAt] = useState(defaultDate);
 
   const { data: team = [] } = useQuery<Array<{ userId: string; fullName: string }>>({
@@ -630,9 +646,20 @@ function NewItemDialog({
     queryFn: () => api<Array<{ userId: string; fullName: string }>>(`/organization/${orgId}/team`),
   });
 
+  const isOne = kind === "1on1";
   const create = useMutation({
     mutationFn: () =>
-      api(`/organization/${orgId}/consciencia/agenda`, {
+      // 1:1 é gravado como 1:1 de verdade (aparece no perfil do liderado e na pauta).
+      isOne
+        ? api(`/organization/${orgId}/one-on-ones`, {
+            method: "POST",
+            body: {
+              subjectUserId: memberUserId,
+              scheduledAt: new Date(scheduledAt).toISOString(),
+              privateNotes: [title.trim(), detail.trim()].filter(Boolean).join(" · ") || null,
+            },
+          })
+        : api(`/organization/${orgId}/consciencia/agenda`, {
         method: "POST",
         body: {
           title: title.trim(),
@@ -648,6 +675,7 @@ function NewItemDialog({
       setTitle("");
       setDetail("");
       setMemberLabel("");
+      setMemberUserId("");
       onDone();
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Falha ao salvar"),
@@ -667,7 +695,7 @@ function NewItemDialog({
         </DialogHeader>
         <div className="grid gap-4 py-2 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <Label>Título *</Label>
+            <Label>{isOne ? "Assunto (opcional)" : "Título *"}</Label>
             <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -687,7 +715,16 @@ function NewItemDialog({
           </div>
           <div>
             <Label>Com quem</Label>
-            {team.length > 0 ? (
+            {isOne ? (
+              <Select value={memberUserId} onValueChange={setMemberUserId}>
+                <SelectTrigger><SelectValue placeholder="Selecione o liderado *" /></SelectTrigger>
+                <SelectContent>
+                  {team.map((t) => (
+                    <SelectItem key={t.userId} value={t.userId}>{t.fullName}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : team.length > 0 ? (
               <Select value={memberLabel} onValueChange={setMemberLabel}>
                 <SelectTrigger><SelectValue placeholder="Selecione o liderado" /></SelectTrigger>
                 <SelectContent>
@@ -726,7 +763,11 @@ function NewItemDialog({
           <Button variant="ghost" onClick={() => onOpenChange(false)} className="gap-2">
             <X className="h-4 w-4" /> Cancelar
           </Button>
-          <Button disabled={!title.trim() || create.isPending} onClick={() => create.mutate()} className="gap-2">
+          <Button
+            disabled={(isOne ? !memberUserId || !scheduledAt : !title.trim()) || create.isPending}
+            onClick={() => create.mutate()}
+            className="gap-2"
+          >
             {create.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
             Agendar
           </Button>

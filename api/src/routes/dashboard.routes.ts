@@ -27,7 +27,7 @@ async function assertOrgAccess(userId: string, orgId: string) {
 function formatDatePt(date: Date | null | undefined) {
   if (!date) return null;
   try {
-    return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(date);
+    return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: process.env.TZ }).format(date);
   } catch {
     return date.toISOString().slice(0, 10);
   }
@@ -35,7 +35,7 @@ function formatDatePt(date: Date | null | undefined) {
 
 function formatTimePt(date: Date) {
   try {
-    return new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(date);
+    return new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: process.env.TZ }).format(date);
   } catch {
     return date.toISOString().slice(11, 16);
   }

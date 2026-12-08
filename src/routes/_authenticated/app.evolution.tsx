@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { plural } from "@/lib/plural";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -20,6 +21,8 @@ import {
   Activity,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { InfoHint } from "@/components/ui/info-hint";
+import { SCORE_HELP } from "@/lib/score-help";
 import { useCurrentOrg } from "@/lib/use-current-org";
 import { Button } from "@/components/ui/button";
 import { CompositionBars, ScoreGauge, TrendArea } from "@/components/charts";
@@ -457,14 +460,19 @@ function EvolutionPageInner() {
   const commitments = data?.commitments ?? [];
   const prev = trend.length >= 2 ? trend[trend.length - 2] : null;
   const delta = current && prev ? current.score - prev.score : null;
+  const addCommitment = (phrase: string) =>
+    api(`/organization/${orgId}/consciencia/commitments`, { method: "POST", body: { phrase } }).then(() => {
+      toast.success("Compromisso registrado");
+      return qc.invalidateQueries({ queryKey: ["evolution", "me", orgId] });
+    });
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
       <FadeIn>
         <SectionHeader
           eyebrow="Módulo E · Evolução"
-          title="Score de sustentação"
-          description="35% cadência dos rituais · 35% delegações no prazo · 30% indicadores dentro da meta. O número é consequência dos fatos."
+          title="CORE Score do líder"
+          description="O mesmo número do Hoje: 35% rituais realizados · 35% delegações no prazo · 30% indicadores dentro da meta, nos últimos 30 dias. O número é consequência dos fatos."
           right={
             <Button
               variant="outline"
@@ -503,7 +511,7 @@ function EvolutionPageInner() {
             <FadeIn delay={0.05}>
               <div className="card-elevated relative overflow-hidden p-6">
                 <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-accent/20 blur-3xl" />
-                <div className="eyebrow relative">Score atual</div>
+                <div className="eyebrow relative flex items-center gap-1">CORE Score atual <InfoHint text={SCORE_HELP.coreLeader} /></div>
                 <div className="relative mt-2 flex items-center gap-6">
                   <ScoreGauge
                     value={current.score}
@@ -644,7 +652,7 @@ function EvolutionPageInner() {
               </div>
               {commitments.length === 0 ? (
                 <div className="rounded-xl border border-border bg-secondary/20 p-4 text-sm text-muted-foreground">
-                  Nenhum compromisso ativo. Registre em Consciência → Compromissos de mentoria.
+                  Nenhum compromisso ativo. Registre o primeiro aqui embaixo.
                 </div>
               ) : (
                 <StaggerList className="space-y-2">
@@ -660,6 +668,7 @@ function EvolutionPageInner() {
                   ))}
                 </StaggerList>
               )}
+              <NewCommitment onAdd={addCommitment} />
             </section>
           </FadeIn>
 
@@ -724,5 +733,41 @@ function EvolutionPageInner() {
         </>
       )}
     </div>
+  );
+}
+
+function NewCommitment({ onAdd }: { onAdd: (phrase: string) => Promise<unknown> }) {
+  const [phrase, setPhrase] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    if (phrase.trim().length < 3) return;
+    setBusy(true);
+    try {
+      await onAdd(phrase.trim());
+      setPhrase("");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha ao registrar");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form
+      className="mt-3 flex gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <input
+        value={phrase}
+        onChange={(e) => setPhrase(e.target.value)}
+        placeholder="Novo compromisso (ex.: dar um feedback por semana)"
+        className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm"
+      />
+      <Button type="submit" size="sm" disabled={busy || phrase.trim().length < 3}>
+        Registrar
+      </Button>
+    </form>
   );
 }

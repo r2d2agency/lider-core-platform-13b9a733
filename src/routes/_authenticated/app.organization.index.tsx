@@ -3,6 +3,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { api } from "@/lib/api";
+import { InfoHint } from "@/components/ui/info-hint";
+import { healthMessage, SCORE_HELP } from "@/lib/score-help";
 import { useCurrentOrg } from "@/lib/use-current-org";
 import { ImportDialog } from "./app.organization.map";
 import { useStructureScope } from "@/lib/structure-scope";
@@ -191,7 +193,7 @@ function OrganizationDashboard() {
         <KpiCard
           tint="rose"
           icon={Heart}
-          label="Health Score"
+          label="Saúde da organização"
           value={score ?? "—"}
           sub="de 100"
         />
@@ -434,13 +436,15 @@ const BREAKDOWN_LABELS: Record<string, { label: string; icon: typeof Workflow }>
 
 function HealthPanel({ data }: { data?: HealthScore }) {
   const score = data?.score ?? 0;
+  const msg = healthMessage(score);
   // Ordenação para exibir as principais métricas primeiro
   const rows = Object.entries(data?.breakdown ?? {}).slice(0, 6);
 
   return (
     <section className="rounded-3xl border border-border bg-card p-5">
       <div className="mb-4 flex items-center gap-2 text-sm font-semibold">
-        <Heart className="h-4 w-4 text-rose-500" /> Health Score Organizacional
+        <Heart className="h-4 w-4 text-rose-500" /> Saúde da organização
+        <InfoHint text={SCORE_HELP.orgHealth} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[220px_1fr_260px]">
@@ -478,11 +482,20 @@ function HealthPanel({ data }: { data?: HealthScore }) {
 
         <div className="flex flex-col justify-between rounded-2xl border border-border bg-secondary/40 p-4">
           <p className="text-sm leading-relaxed">
-            Você está{" "}
-            <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-              acima da média
+            A organização está{" "}
+            <span
+              className={
+                "font-semibold " +
+                (msg.tone === "bad"
+                  ? "text-rose-600 dark:text-rose-400"
+                  : msg.tone === "mid"
+                    ? "text-amber-600 dark:text-amber-400"
+                    : "text-emerald-600 dark:text-emerald-400")
+              }
+            >
+              {msg.lead}
             </span>
-            . Continue mantendo o ritmo.
+            . {msg.rest}
           </p>
           <MiniSpark />
           <button

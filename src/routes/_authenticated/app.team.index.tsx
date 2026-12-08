@@ -24,6 +24,8 @@ import {
 import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
 import 'react-phone-number-input/style.css';
 import { api } from "@/lib/api";
+import { InfoHint } from "@/components/ui/info-hint";
+import { SCORE_HELP } from "@/lib/score-help";
 
 import { exportCsv } from "@/lib/csv-export";
 import { useCurrentOrg } from "@/lib/use-current-org";
@@ -167,7 +169,7 @@ function initials(name: string) {
 
 function TeamPage() {
   // Em empresa a equipe vem do Portal da Empresa; o líder não inclui pessoas.
-  const { orgId, isPersonal } = useCurrentOrg();
+  const { orgId, isPersonal, canAddMembers } = useCurrentOrg();
   const [editing, setEditing] = useState<TeamMember | null>(null);
   const [inviting, setInviting] = useState(false);
   const [filter, setFilter] = useState<"todos" | Status>("todos");
@@ -307,8 +309,9 @@ function TeamPage() {
           icon={Activity}
           tint="sky"
           value={avgHealth || "—"}
-          label="Health Score"
+          label="Evolução média"
           hint="da equipe"
+          help={SCORE_HELP.teamEvolution}
         />
       </div>
 
@@ -361,7 +364,7 @@ function TeamPage() {
           <div className="mt-3 font-medium">
             {isPersonal ? "Nenhum membro na organização ainda" : "A empresa ainda não vinculou pessoas à sua equipe"}
           </div>
-          {!isPersonal && (
+          {!canAddMembers && (
             <p className="mt-1 text-sm text-muted-foreground">
               Sua equipe é definida pela empresa. Assim que o RH vincular seus liderados, eles aparecem aqui.
             </p>
@@ -384,7 +387,7 @@ function TeamPage() {
       </div>
       )}
 
-      {isPersonal ? (
+      {canAddMembers ? (
         <button
           onClick={() => setInviting(true)}
           className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-card px-4 py-4 text-sm text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
@@ -419,12 +422,14 @@ function Kpi({
   value,
   label,
   hint,
+  help,
 }: {
   icon: typeof CheckCircle2;
   tint: "slate" | "emerald" | "amber" | "sky";
   value: number | string;
   label: string;
   hint: string;
+  help?: string;
 }) {
   const TINT: Record<string, { bg: string; fg: string }> = {
     slate:   { bg: "bg-secondary",                                    fg: "text-foreground" },
@@ -439,7 +444,10 @@ function Kpi({
         <Icon className="h-4 w-4" strokeWidth={1.75} />
       </div>
       <div className="mt-3 font-display text-3xl leading-none">{value}</div>
-      <div className="mt-1 text-[13px] text-foreground">{label}</div>
+      <div className="mt-1 flex items-center gap-1 text-[13px] text-foreground">
+        {label}
+        {help && <InfoHint text={help} />}
+      </div>
       <div className="mt-0.5 text-[11px] text-muted-foreground">{hint}</div>
     </div>
   );
@@ -497,7 +505,7 @@ function MemberRow({
       </span>
 
       <div className="hidden w-16 text-center sm:block">
-        <div className="text-[10px] uppercase tracking-widest text-muted-foreground">CORE</div>
+        <div className="text-[10px] uppercase tracking-widest text-muted-foreground" title={SCORE_HELP.memberEvolution}>Evolução</div>
         <div className={"font-display text-lg leading-none " + scoreColor(score)}>{score}</div>
       </div>
 
