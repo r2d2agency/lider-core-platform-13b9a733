@@ -1,3 +1,4 @@
+import { isActiveMember } from "../lib/delegation-core.js";
 import { plural } from "../lib/plural.js";
 import { Router, type Response } from "express";
 import { z } from "zod";
@@ -1064,6 +1065,9 @@ organizationRouter.get("/:orgId/delegations", async (req, res) => {
 organizationRouter.post("/:orgId/delegations", async (req, res) => {
   try {
     const data = delegationSchema.parse(req.body);
+    if (data.assigneeId && !(await isActiveMember(req.params.orgId, data.assigneeId))) {
+      return res.status(400).json({ error: "O responsável precisa ser uma pessoa ativa desta empresa." });
+    }
     const d = await prisma.delegation.create({
       data: {
         ...data,
@@ -1099,6 +1103,13 @@ organizationRouter.patch("/:orgId/delegations/:id", async (req, res) => {
     if (!existing) return res.status(404).json({ error: "Não encontrada" });
     if (existing.role === "assignee" && Object.keys(data).some((k) => k !== "status")) {
       return res.status(403).json({ error: "Como responsável, você só atualiza o andamento." });
+    }
+    if (
+      data.assigneeId &&
+      data.assigneeId !== existing.assigneeId &&
+      !(await isActiveMember(req.params.orgId, data.assigneeId))
+    ) {
+      return res.status(400).json({ error: "O responsável precisa ser uma pessoa ativa desta empresa." });
     }
     const hist = Array.isArray(existing.history) ? (existing.history as unknown[]) : [];
     hist.push({ at: new Date().toISOString(), by: req.userId, changes: data });

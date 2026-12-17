@@ -3482,3 +3482,72 @@ model CalendarFeed {
   @@unique([organizationId, userId])
   @@map("calendar_feeds")
 }
+
+
+// ============================================================
+// Conectores de gestão de tarefas (Trello, Monday, Gleego, webhook…)
+// A delegação é a fonte; a ferramenta externa devolve só o andamento.
+// ============================================================
+model IntegrationConnection {
+  id              String    @id @default(uuid()) @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  /// Vazio = conexão da empresa (todas as delegações). Preenchido = só as delegadas por este líder.
+  ownerUserId     String?   @map("owner_user_id") @db.Uuid
+  provider        String
+  name            String
+  /// setup | active | paused | error
+  status          String    @default("setup")
+  /// Credenciais cifradas (AES-256-GCM). Nunca saem da API.
+  credentials     String
+  config          Json      @default("{}")
+  includeExisting Boolean   @default(false) @map("include_existing")
+  /// Segredo do endereço que a ferramenta chama quando algo muda lá.
+  hookSecret      String    @unique @map("hook_secret")
+  externalHookId  String?   @map("external_hook_id")
+  /// Token da API aberta (só o hash).
+  apiTokenHash    String?   @unique @map("api_token_hash")
+  activatedAt     DateTime? @map("activated_at")
+  lastSyncAt      DateTime? @map("last_sync_at")
+  lastPullAt      DateTime? @map("last_pull_at")
+  lastError       String?   @map("last_error")
+  lockedUntil     DateTime? @map("locked_until")
+  createdBy       String?   @map("created_by") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  links IntegrationTaskLink[]
+
+  @@index([organizationId])
+  @@index([status])
+  @@map("integration_connections")
+}
+
+/// Vínculo delegação ↔ tarefa externa. Também é a fila: guarda tentativas e erro.
+model IntegrationTaskLink {
+  id             String    @id @default(uuid()) @db.Uuid
+  connectionId   String    @map("connection_id") @db.Uuid
+  /// Sem FK de propósito: o vínculo sobrevive à exclusão para arquivar a tarefa lá.
+  delegationId   String    @map("delegation_id") @db.Uuid
+  title          String    @default("")
+  externalId     String?   @map("external_id")
+  externalUrl    String?   @map("external_url")
+  externalStatus String?   @map("external_status")
+  /// pending | synced | error | detached | closed
+  state          String    @default("pending")
+  pushedHash     String?   @map("pushed_hash")
+  pushedStatus   String?   @map("pushed_status")
+  /// updatedAt da delegação na última vez que foi tratada.
+  seenAt         DateTime? @map("seen_at")
+  attempts       Int       @default(0)
+  nextAttemptAt  DateTime? @map("next_attempt_at")
+  lastError      String?   @map("last_error")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  connection IntegrationConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@unique([connectionId, delegationId])
+  @@index([connectionId, externalId])
+  @@index([delegationId])
+  @@map("integration_task_links")
+}

@@ -347,6 +347,12 @@ const HELP: Record<string, PageHelpEntry> = {
     what: "Avisos do app: prazos, pedidos de aprovação, lembretes e novidades.",
     steps: ["Clique num aviso para ir direto ao assunto.", "Marque como lido o que já resolveu."],
   },
+  "/app/connections": {
+    title: "Conexões",
+    what: "Liga suas delegações à ferramenta de tarefas do time, como Trello, Monday ou Gleego.",
+    steps: ["Escolha a ferramenta e informe o acesso.", "Escolha o quadro e o que cada andamento significa lá.", "Ligue: as próximas delegações vão sozinhas."],
+    tips: ["Vão só as delegações que você fez.", "Se a sua ferramenta não está na lista, use Webhook e API com Zapier, Make ou n8n."],
+  },
   "/app/settings": {
     title: "Configurações",
     what: "Perfil, aparência (tema claro/escuro, tamanho da letra), senha e atualizações.",
@@ -497,6 +503,12 @@ const HELP: Record<string, PageHelpEntry> = {
     title: "Dados da empresa",
     what: "Cadastro e identidade visual da empresa no portal.",
     steps: ["Confira nome, CNPJ e contato.", "Envie o logo da empresa.", "Salve as alterações."],
+  },
+  "/company/connections": {
+    title: "Conexões",
+    what: "Liga as delegações de todos os líderes à ferramenta de tarefas da empresa.",
+    steps: ["Escolha a ferramenta e informe o acesso.", "Escolha o quadro, o andamento e quem é quem.", "Ligue e acompanhe o que foi enviado."],
+    tips: ["As conexões que os líderes criaram também aparecem aqui, e você pode pausar ou remover."],
   },
   "/company/billing": {
     title: "Plano e cobrança",

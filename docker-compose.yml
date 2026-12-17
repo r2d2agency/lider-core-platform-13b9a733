@@ -32,6 +32,8 @@ services:
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
       PORT: 4000
       CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      INTEGRATIONS_KEY: ${INTEGRATIONS_KEY:-}
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-}
     ports:
       - "4000:4000"
 

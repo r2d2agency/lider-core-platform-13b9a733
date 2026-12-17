@@ -25,6 +25,7 @@ import {
   TrendingUp,
   FolderOpen,
   CalendarClock,
+  Plug,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/company")({ component: CompanyLayout });
@@ -54,6 +55,7 @@ const PORTAL_NAV: TenantNavItem[] = [
   { to: "/company/reassessment", label: "Reavaliação dos líderes", icon: CalendarClock, group: "Pessoas" },
   { to: "/company/nr1", label: "NR-1", icon: ShieldAlert, group: "Pessoas" },
   { to: "/company/settings", label: "Dados da empresa", icon: Settings2, group: "Conta" },
+  { to: "/company/connections", label: "Conexões", icon: Plug, group: "Conta" },
   { to: "/company/billing", label: "Plano e cobrança", icon: CreditCard, group: "Conta" },
 ];
 

@@ -45,6 +45,7 @@ import {
   FileText,
   Network,
   ChevronDown,
+  Plug,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -124,6 +125,7 @@ const nav = [
   { to: "/app/ai", label: "Assistente IA", icon: Sparkles, section: "Base", module: "*", primary: true },
   { to: "/app/profile", label: "Perfil", icon: UserCircle2, section: "Conta", module: "*", primary: true },
   { to: "/app/notifications", label: "Notificações", icon: Bell, section: "Conta", module: "*", primary: true },
+  { to: "/app/connections", label: "Conexões", icon: Plug, section: "Conta", module: "organizacao" },
   { to: "/app/settings", label: "Configurações", icon: Settings2, section: "Conta", module: "*", primary: true },
   { to: "/app/help", label: "Ajuda", icon: HelpCircle, section: "Ajuda", module: "*", primary: true },
 ] as const;

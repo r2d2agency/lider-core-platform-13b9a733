@@ -55,6 +55,7 @@ import { Route as AuthenticatedApp360RouteImport } from './routes/_authenticated
 import { Route as AuthenticatedAppAiRouteImport } from './routes/_authenticated/app.ai'
 import { Route as AuthenticatedAppCoachRouteImport } from './routes/_authenticated/app.coach'
 import { Route as AuthenticatedAppComiteNr1RouteImport } from './routes/_authenticated/app.comite-nr1'
+import { Route as AuthenticatedAppConnectionsRouteImport } from './routes/_authenticated/app.connections'
 import { Route as AuthenticatedAppConscienciaRouteImport } from './routes/_authenticated/app.consciencia'
 import { Route as AuthenticatedAppCycleClosureRouteImport } from './routes/_authenticated/app.cycle-closure'
 import { Route as AuthenticatedAppEvolutionRouteImport } from './routes/_authenticated/app.evolution'
@@ -81,6 +82,7 @@ import { Route as AuthenticatedCompanyIndexRouteImport } from './routes/_authent
 import { Route as AuthenticatedCompanyAccessRouteImport } from './routes/_authenticated/company.access'
 import { Route as AuthenticatedCompanyAdminRouteImport } from './routes/_authenticated/company.admin'
 import { Route as AuthenticatedCompanyBillingRouteImport } from './routes/_authenticated/company.billing'
+import { Route as AuthenticatedCompanyConnectionsRouteImport } from './routes/_authenticated/company.connections'
 import { Route as AuthenticatedCompanyCultureRouteImport } from './routes/_authenticated/company.culture'
 import { Route as AuthenticatedCompanyDocumentsRouteImport } from './routes/_authenticated/company.documents'
 import { Route as AuthenticatedCompanyEvolutionRouteImport } from './routes/_authenticated/company.evolution'
@@ -388,6 +390,12 @@ const AuthenticatedAppComiteNr1Route =
     path: '/comite-nr1',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppConnectionsRoute =
+  AuthenticatedAppConnectionsRouteImport.update({
+    id: '/connections',
+    path: '/connections',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppConscienciaRoute =
   AuthenticatedAppConscienciaRouteImport.update({
     id: '/consciencia',
@@ -531,6 +539,12 @@ const AuthenticatedCompanyBillingRoute =
   AuthenticatedCompanyBillingRouteImport.update({
     id: '/billing',
     path: '/billing',
+    getParentRoute: () => AuthenticatedCompanyRoute,
+  } as any)
+const AuthenticatedCompanyConnectionsRoute =
+  AuthenticatedCompanyConnectionsRouteImport.update({
+    id: '/connections',
+    path: '/connections',
     getParentRoute: () => AuthenticatedCompanyRoute,
   } as any)
 const AuthenticatedCompanyCultureRoute =
@@ -907,6 +921,7 @@ export interface FileRoutesByFullPath {
   '/app/ai': typeof AuthenticatedAppAiRoute
   '/app/coach': typeof AuthenticatedAppCoachRoute
   '/app/comite-nr1': typeof AuthenticatedAppComiteNr1Route
+  '/app/connections': typeof AuthenticatedAppConnectionsRoute
   '/app/consciencia': typeof AuthenticatedAppConscienciaRouteWithChildren
   '/app/cycle-closure': typeof AuthenticatedAppCycleClosureRoute
   '/app/evolution': typeof AuthenticatedAppEvolutionRoute
@@ -932,6 +947,7 @@ export interface FileRoutesByFullPath {
   '/company/access': typeof AuthenticatedCompanyAccessRoute
   '/company/admin': typeof AuthenticatedCompanyAdminRoute
   '/company/billing': typeof AuthenticatedCompanyBillingRoute
+  '/company/connections': typeof AuthenticatedCompanyConnectionsRoute
   '/company/culture': typeof AuthenticatedCompanyCultureRoute
   '/company/documents': typeof AuthenticatedCompanyDocumentsRoute
   '/company/evolution': typeof AuthenticatedCompanyEvolutionRoute
@@ -1031,6 +1047,7 @@ export interface FileRoutesByTo {
   '/app/ai': typeof AuthenticatedAppAiRoute
   '/app/coach': typeof AuthenticatedAppCoachRoute
   '/app/comite-nr1': typeof AuthenticatedAppComiteNr1Route
+  '/app/connections': typeof AuthenticatedAppConnectionsRoute
   '/app/cycle-closure': typeof AuthenticatedAppCycleClosureRoute
   '/app/evolution': typeof AuthenticatedAppEvolutionRoute
   '/app/feedbacks': typeof AuthenticatedAppFeedbacksRoute
@@ -1053,6 +1070,7 @@ export interface FileRoutesByTo {
   '/company/access': typeof AuthenticatedCompanyAccessRoute
   '/company/admin': typeof AuthenticatedCompanyAdminRoute
   '/company/billing': typeof AuthenticatedCompanyBillingRoute
+  '/company/connections': typeof AuthenticatedCompanyConnectionsRoute
   '/company/culture': typeof AuthenticatedCompanyCultureRoute
   '/company/documents': typeof AuthenticatedCompanyDocumentsRoute
   '/company/evolution': typeof AuthenticatedCompanyEvolutionRoute
@@ -1156,6 +1174,7 @@ export interface FileRoutesById {
   '/_authenticated/app/ai': typeof AuthenticatedAppAiRoute
   '/_authenticated/app/coach': typeof AuthenticatedAppCoachRoute
   '/_authenticated/app/comite-nr1': typeof AuthenticatedAppComiteNr1Route
+  '/_authenticated/app/connections': typeof AuthenticatedAppConnectionsRoute
   '/_authenticated/app/consciencia': typeof AuthenticatedAppConscienciaRouteWithChildren
   '/_authenticated/app/cycle-closure': typeof AuthenticatedAppCycleClosureRoute
   '/_authenticated/app/evolution': typeof AuthenticatedAppEvolutionRoute
@@ -1181,6 +1200,7 @@ export interface FileRoutesById {
   '/_authenticated/company/access': typeof AuthenticatedCompanyAccessRoute
   '/_authenticated/company/admin': typeof AuthenticatedCompanyAdminRoute
   '/_authenticated/company/billing': typeof AuthenticatedCompanyBillingRoute
+  '/_authenticated/company/connections': typeof AuthenticatedCompanyConnectionsRoute
   '/_authenticated/company/culture': typeof AuthenticatedCompanyCultureRoute
   '/_authenticated/company/documents': typeof AuthenticatedCompanyDocumentsRoute
   '/_authenticated/company/evolution': typeof AuthenticatedCompanyEvolutionRoute
@@ -1286,6 +1306,7 @@ export interface FileRouteTypes {
     | '/app/ai'
     | '/app/coach'
     | '/app/comite-nr1'
+    | '/app/connections'
     | '/app/consciencia'
     | '/app/cycle-closure'
     | '/app/evolution'
@@ -1311,6 +1332,7 @@ export interface FileRouteTypes {
     | '/company/access'
     | '/company/admin'
     | '/company/billing'
+    | '/company/connections'
     | '/company/culture'
     | '/company/documents'
     | '/company/evolution'
@@ -1410,6 +1432,7 @@ export interface FileRouteTypes {
     | '/app/ai'
     | '/app/coach'
     | '/app/comite-nr1'
+    | '/app/connections'
     | '/app/cycle-closure'
     | '/app/evolution'
     | '/app/feedbacks'
@@ -1432,6 +1455,7 @@ export interface FileRouteTypes {
     | '/company/access'
     | '/company/admin'
     | '/company/billing'
+    | '/company/connections'
     | '/company/culture'
     | '/company/documents'
     | '/company/evolution'
@@ -1534,6 +1558,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/ai'
     | '/_authenticated/app/coach'
     | '/_authenticated/app/comite-nr1'
+    | '/_authenticated/app/connections'
     | '/_authenticated/app/consciencia'
     | '/_authenticated/app/cycle-closure'
     | '/_authenticated/app/evolution'
@@ -1559,6 +1584,7 @@ export interface FileRouteTypes {
     | '/_authenticated/company/access'
     | '/_authenticated/company/admin'
     | '/_authenticated/company/billing'
+    | '/_authenticated/company/connections'
     | '/_authenticated/company/culture'
     | '/_authenticated/company/documents'
     | '/_authenticated/company/evolution'
@@ -1954,6 +1980,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppComiteNr1RouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/connections': {
+      id: '/_authenticated/app/connections'
+      path: '/connections'
+      fullPath: '/app/connections'
+      preLoaderRoute: typeof AuthenticatedAppConnectionsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/consciencia': {
       id: '/_authenticated/app/consciencia'
       path: '/consciencia'
@@ -2134,6 +2167,13 @@ declare module '@tanstack/react-router' {
       path: '/billing'
       fullPath: '/company/billing'
       preLoaderRoute: typeof AuthenticatedCompanyBillingRouteImport
+      parentRoute: typeof AuthenticatedCompanyRoute
+    }
+    '/_authenticated/company/connections': {
+      id: '/_authenticated/company/connections'
+      path: '/connections'
+      fullPath: '/company/connections'
+      preLoaderRoute: typeof AuthenticatedCompanyConnectionsRouteImport
       parentRoute: typeof AuthenticatedCompanyRoute
     }
     '/_authenticated/company/culture': {
@@ -2753,6 +2793,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppAiRoute: typeof AuthenticatedAppAiRoute
   AuthenticatedAppCoachRoute: typeof AuthenticatedAppCoachRoute
   AuthenticatedAppComiteNr1Route: typeof AuthenticatedAppComiteNr1Route
+  AuthenticatedAppConnectionsRoute: typeof AuthenticatedAppConnectionsRoute
   AuthenticatedAppConscienciaRoute: typeof AuthenticatedAppConscienciaRouteWithChildren
   AuthenticatedAppCycleClosureRoute: typeof AuthenticatedAppCycleClosureRoute
   AuthenticatedAppEvolutionRoute: typeof AuthenticatedAppEvolutionRoute
@@ -2787,6 +2828,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppAiRoute: AuthenticatedAppAiRoute,
   AuthenticatedAppCoachRoute: AuthenticatedAppCoachRoute,
   AuthenticatedAppComiteNr1Route: AuthenticatedAppComiteNr1Route,
+  AuthenticatedAppConnectionsRoute: AuthenticatedAppConnectionsRoute,
   AuthenticatedAppConscienciaRoute:
     AuthenticatedAppConscienciaRouteWithChildren,
   AuthenticatedAppCycleClosureRoute: AuthenticatedAppCycleClosureRoute,
@@ -2826,6 +2868,7 @@ interface AuthenticatedCompanyRouteChildren {
   AuthenticatedCompanyAccessRoute: typeof AuthenticatedCompanyAccessRoute
   AuthenticatedCompanyAdminRoute: typeof AuthenticatedCompanyAdminRoute
   AuthenticatedCompanyBillingRoute: typeof AuthenticatedCompanyBillingRoute
+  AuthenticatedCompanyConnectionsRoute: typeof AuthenticatedCompanyConnectionsRoute
   AuthenticatedCompanyCultureRoute: typeof AuthenticatedCompanyCultureRoute
   AuthenticatedCompanyDocumentsRoute: typeof AuthenticatedCompanyDocumentsRoute
   AuthenticatedCompanyEvolutionRoute: typeof AuthenticatedCompanyEvolutionRoute
@@ -2847,6 +2890,7 @@ const AuthenticatedCompanyRouteChildren: AuthenticatedCompanyRouteChildren = {
   AuthenticatedCompanyAccessRoute: AuthenticatedCompanyAccessRoute,
   AuthenticatedCompanyAdminRoute: AuthenticatedCompanyAdminRoute,
   AuthenticatedCompanyBillingRoute: AuthenticatedCompanyBillingRoute,
+  AuthenticatedCompanyConnectionsRoute: AuthenticatedCompanyConnectionsRoute,
   AuthenticatedCompanyCultureRoute: AuthenticatedCompanyCultureRoute,
   AuthenticatedCompanyDocumentsRoute: AuthenticatedCompanyDocumentsRoute,
   AuthenticatedCompanyEvolutionRoute: AuthenticatedCompanyEvolutionRoute,
