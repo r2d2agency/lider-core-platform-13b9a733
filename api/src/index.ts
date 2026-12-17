@@ -60,7 +60,7 @@ import { registrationRequestsRouter, publicRegistrationRequestsRouter } from "./
 import { integrationsRouter, publicIntegrationsRouter } from "./routes/integrations.routes.js";
 import { mcpAccessRouter, mcpPublicRouter } from "./routes/mcp.routes.js";
 import { startIntegrationWorker } from "./lib/integrations/sync.js";
-import { sealStoredAiKeys } from "./lib/ai-key.js";
+import { sealStoredSecrets } from "./lib/stored-secrets.js";
 import { requireAuth } from "./auth.js";
 import { prisma } from "./prisma.js";
 
@@ -237,7 +237,7 @@ app.listen(env.PORT, () => {
   void bootstrapCoreAssessments();
   void fixSaboteurNames();
   void migrateNineBoxActions();
-  void sealStoredAiKeys();
+  void sealStoredSecrets();
   startIntegrationWorker();
 });
 

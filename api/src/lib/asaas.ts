@@ -3,7 +3,7 @@
 //
 // Docs: https://docs.asaas.com/reference
 
-import { prisma } from "../prisma.js";
+import { getPlatformSetting } from "./stored-secrets.js";
 
 export type AsaasEnv = "sandbox" | "production";
 
@@ -16,12 +16,7 @@ export interface AsaasConfig {
   currency: string;
 }
 
-export async function getBillingSetting(key: string): Promise<string | null> {
-  const s = await prisma.platformSetting.findFirst({
-    where: { scope: "global", scopeId: null, category: "billing", key },
-  });
-  return s?.value ?? null;
-}
+export const getBillingSetting = (key: string) => getPlatformSetting("billing", key);
 
 export async function loadAsaasConfig(): Promise<AsaasConfig | null> {
   const [apiKey, envRaw, webhookToken, walletId, defaultBillingType, currency] =

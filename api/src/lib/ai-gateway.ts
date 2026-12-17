@@ -5,7 +5,7 @@
  * qual variável usar (ex.: OPENAI_API_KEY, GEMINI_API_KEY).
  */
 import { prisma } from "../prisma.js";
-import { openAiKey } from "./ai-key.js";
+import { openAiKey } from "./stored-secrets.js";
 
 export type AIProviderName = "openai" | "gemini";
 

@@ -6,7 +6,7 @@ import path from "node:path";
 import fs from "node:fs";
 import crypto from "node:crypto";
 import { prisma, publicUser } from "../prisma.js";
-import { sealAiKey } from "../lib/ai-key.js";
+import { sealSecret } from "../lib/stored-secrets.js";
 import { changePassword } from "../lib/password.js";
 import { requireAuth, requireRoles } from "../auth.js";
 import { registerAdminPulses } from "./admin-pulses.js";
@@ -681,7 +681,7 @@ adminRouter.post("/ai-settings", async (req, res) => {
     // Se o cliente mandou apiKey vazia, não sobrescrever a chave já salva.
     const { apiKey, ...rest } = parsed.data;
     const scopeId = rest.scope === "global" ? null : rest.scopeId;
-    const cleanKey = apiKey && apiKey.trim() ? sealAiKey(apiKey.trim()) : null;
+    const cleanKey = apiKey && apiKey.trim() ? sealSecret(apiKey.trim()) : null;
     const existing = await prisma.aISettings.findFirst({
       where: { scope: rest.scope, scopeId },
       orderBy: { updatedAt: "desc" },

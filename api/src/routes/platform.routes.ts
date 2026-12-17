@@ -3,6 +3,7 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { prisma } from "../prisma.js";
 import { changePassword } from "../lib/password.js";
+import { isUnreadable, sealSecret } from "../lib/stored-secrets.js";
 import { requireAuth, requireRoles } from "../auth.js";
 import { registerPlatformDashboard } from "./platform-dashboard.js";
 
@@ -751,7 +752,7 @@ platformRouter.post("/users/import", async (req, res) => {
 // SMTP, WhatsApp, SSO, Backup, Billing, Security, Integrations
 // ============================================================
 const settingSchema = z.object({
-  category: z.enum(["general", "smtp", "whatsapp", "sso", "backup", "billing", "security", "integrations"]),
+  category: z.enum(["general", "smtp", "whatsapp", "sso", "backup", "billing", "security", "integrations", "notifications"]),
   key: z.string().min(1),
   value: z.string().nullable().optional(),
   secret: z.boolean().optional().default(false),
@@ -772,6 +773,8 @@ platformRouter.get("/settings", async (req, res) => {
       ...s,
       value: s.secret && s.value ? "••••••••" : s.value,
       hasValue: !!s.value,
+      // Cifrado com uma INTEGRATIONS_KEY que não é mais a do servidor.
+      unreadable: s.secret && isUnreadable(s.value),
     })),
   );
 });
@@ -788,7 +791,7 @@ platformRouter.post("/settings", async (req, res) => {
     scope: "global" as const,
     category,
     key,
-    value: value ?? null,
+    value: secret && value ? sealSecret(value) : (value ?? null),
     secret: secret ?? false,
     updatedBy: req.userId ?? null,
   };

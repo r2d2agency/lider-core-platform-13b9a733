@@ -21,7 +21,7 @@ type Setting = {
   key: string;
   value: string | null;
   secret: boolean;
-  hasValue: boolean;
+  hasValue: boolean; unreadable?: boolean;
   updatedAt: string;
 };
 
@@ -320,6 +320,9 @@ function SettingField({
           </Button>
         )}
       </div>
+      {existing?.unreadable && (
+        <p className="text-xs text-destructive">Esta chave não pode mais ser lida, porque a INTEGRATIONS_KEY do servidor mudou. Salve de novo.</p>
+      )}
       <div className="text-[10px] text-muted-foreground">
         <code>{categoryKey}.{fieldKey}</code>
       </div>

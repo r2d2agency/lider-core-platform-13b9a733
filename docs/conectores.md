@@ -32,7 +32,7 @@ A tela monta os campos, o quadro e o mapeamento a partir do que o conector decla
 
 | Variável | Para quê |
 |---|---|
-| `INTEGRATIONS_KEY` | Chave que cifra as credenciais e a chave do provedor de IA. Sem ela, as credenciais usam o `JWT_SECRET` e a chave de IA fica em texto puro. Definir depois não perde nada; trocar a que está em uso obriga a reconectar |
+| `INTEGRATIONS_KEY` | Chave que cifra as credenciais dos conectores, a chave do provedor de IA e os segredos da Central de Configurações (Asaas, SMTP, WhatsApp). Sem ela, os conectores usam o `JWT_SECRET` e o resto fica em texto puro. Definir depois não perde nada; trocar a que está em uso obriga a reconectar e a salvar as chaves de novo |
 | `PUBLIC_API_URL` | Endereço público da API, usado para a ferramenta avisar mudanças |
 | `INTEGRATIONS_WORKER=off` | Desliga o sincronizador nesta instância |
 

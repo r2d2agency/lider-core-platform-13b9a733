@@ -8,6 +8,7 @@
 
 import { prisma } from "../prisma.js";
 import nodemailer from "nodemailer";
+import { getPlatformSetting as getSetting } from "./stored-secrets.js";
 
 // ------- Config loader -------
 export interface NotificationsConfig {
@@ -31,13 +32,6 @@ export interface NotificationsConfig {
   // Defaults
   defaultCountryCode: string; // "55"
   defaultSenderName: string;
-}
-
-async function getSetting(category: "notifications" | "smtp", key: string): Promise<string | null> {
-  const s = await prisma.platformSetting.findFirst({
-    where: { scope: "global", scopeId: null, category, key },
-  });
-  return s?.value ?? null;
 }
 
 export async function loadNotificationsConfig(): Promise<NotificationsConfig> {
