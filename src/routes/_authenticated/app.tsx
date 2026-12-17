@@ -689,6 +689,14 @@ function AppShell() {
                     Configurações
                   </Link>
                 </DropdownMenuItem>
+                {visibleNav.some((n) => n.to === "/app/connections") && (
+                  <DropdownMenuItem asChild>
+                    <Link to="/app/connections" search={{}}>
+                      <Plug className="h-4 w-4" />
+                      Conexões
+                    </Link>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem asChild>
                   <Link to="/app/trajectory" search={{}}>
                     <History className="h-4 w-4" />
