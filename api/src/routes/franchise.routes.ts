@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
-import { prisma } from "../prisma.js";
+import { prisma, publicUser } from "../prisma.js";
 import { requireAuth } from "../auth.js";
 
 export const franchiseRouter = Router();
@@ -45,7 +45,7 @@ franchiseRouter.get("/:id", async (req, res) => {
     where: { id: req.params.id },
     include: {
       plan: true,
-      members: { include: { user: { include: { profile: true } } } },
+      members: { include: { user: { select: publicUser } } },
       organizations: { include: { _count: { select: { memberships: true } } } },
     },
   });

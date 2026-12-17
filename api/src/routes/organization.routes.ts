@@ -2,7 +2,7 @@ import { isActiveMember } from "../lib/delegation-core.js";
 import { plural } from "../lib/plural.js";
 import { Router, type Response } from "express";
 import { z } from "zod";
-import { prisma } from "../prisma.js";
+import { prisma, publicUser } from "../prisma.js";
 import { hasOneOnOneRhythm, upcomingOneOnOnes } from "../lib/one-on-one-rituals.js";
 import { requireAuth } from "../auth.js";
 import { computeIndicatorSignals } from "./indicators.routes.js";
@@ -896,7 +896,7 @@ organizationRouter.get("/:orgId/rituals/:id", async (req, res) => {
     where: { id: req.params.id, organizationId: req.params.orgId, AND: [visibleRitualsWhere(access)] },
     include: {
       participants: {
-        include: { membership: { include: { user: { include: { profile: true } } } } },
+        include: { membership: { include: { user: { select: publicUser } } } },
       },
       occurrences: { orderBy: { scheduledAt: "desc" }, take: 20 },
     },

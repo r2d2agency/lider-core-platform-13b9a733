@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
-import { prisma } from "../prisma.js";
+import { prisma, publicUser } from "../prisma.js";
 import { Prisma } from "@prisma/client";
 import { requireAuth } from "../auth.js";
 import { recordAudit } from "../lib/audit.js";
@@ -58,7 +58,7 @@ companyRouter.get("/:id", async (req, res) => {
     where: { id: req.params.id },
     include: {
       franchise: true,
-      memberships: { where: { status: "active" }, include: { user: { include: { profile: true } } } },
+      memberships: { where: { status: "active" }, include: { user: { select: publicUser } } },
     },
   });
   if (!org) return res.status(404).json({ error: "Não encontrada" });
@@ -641,7 +641,7 @@ companyRouter.get("/:id/leaders", async (req, res) => {
   const list = await prisma.membership.findMany({
     where: { organizationId: req.params.id, role: "leader", status: "active" },
     include: {
-      user: { include: { profile: true } },
+      user: { select: publicUser },
       branch: { select: { id: true, name: true } },
       area: { select: { id: true, name: true } },
       team: { select: { id: true, name: true } },
