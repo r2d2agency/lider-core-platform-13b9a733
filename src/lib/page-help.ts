@@ -349,9 +349,9 @@ const HELP: Record<string, PageHelpEntry> = {
   },
   "/app/connections": {
     title: "Conexões",
-    what: "Liga suas delegações à ferramenta de tarefas do time, como Trello, Monday ou Gleego.",
-    steps: ["Escolha a ferramenta e informe o acesso.", "Escolha o quadro e o que cada andamento significa lá.", "Ligue: as próximas delegações vão sozinhas."],
-    tips: ["Vão só as delegações que você fez.", "Se a sua ferramenta não está na lista, use Webhook e API com Zapier, Make ou n8n."],
+    what: "Liga o app ao Claude e suas delegações à ferramenta de tarefas do time, como Trello, Monday ou Gleego.",
+    steps: ["Claude: copie o endereço, adicione como conector no Claude e entre com a sua conta.", "Tarefas: escolha a ferramenta, o quadro e o que cada andamento significa lá.", "Ligue: as próximas delegações vão sozinhas."],
+    tips: ["O Claude vê só a sua equipe. Você pode encerrar o acesso quando quiser.", "Vão só as delegações que você fez.", "Se a sua ferramenta não está na lista, use Webhook e API com Zapier, Make ou n8n."],
   },
   "/app/settings": {
     title: "Configurações",
@@ -506,9 +506,9 @@ const HELP: Record<string, PageHelpEntry> = {
   },
   "/company/connections": {
     title: "Conexões",
-    what: "Liga as delegações de todos os líderes à ferramenta de tarefas da empresa.",
-    steps: ["Escolha a ferramenta e informe o acesso.", "Escolha o quadro, o andamento e quem é quem.", "Ligue e acompanhe o que foi enviado."],
-    tips: ["As conexões que os líderes criaram também aparecem aqui, e você pode pausar ou remover."],
+    what: "Liga a empresa ao Claude e as delegações de todos os líderes à ferramenta de tarefas.",
+    steps: ["Claude: copie o endereço, adicione como conector no Claude e entre com a sua conta.", "Tarefas: escolha a ferramenta, o quadro, o andamento e quem é quem.", "Ligue e acompanhe o que foi enviado."],
+    tips: ["O conteúdo de feedbacks, PDIs e 1:1 não vai para o Claude da empresa.", "As conexões que os líderes criaram também aparecem aqui, e você pode pausar ou remover."],
   },
   "/company/billing": {
     title: "Plano e cobrança",

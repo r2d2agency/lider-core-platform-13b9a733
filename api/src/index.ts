@@ -58,6 +58,7 @@ import { migrateNineBoxActions } from "./lib/pdi-core.js";
 import { meRouter } from "./routes/me.routes.js";
 import { registrationRequestsRouter, publicRegistrationRequestsRouter } from "./routes/registration-requests.routes.js";
 import { integrationsRouter, publicIntegrationsRouter } from "./routes/integrations.routes.js";
+import { mcpAccessRouter, mcpPublicRouter } from "./routes/mcp.routes.js";
 import { startIntegrationWorker } from "./lib/integrations/sync.js";
 import { requireAuth } from "./auth.js";
 import { prisma } from "./prisma.js";
@@ -149,6 +150,8 @@ app.use("/api/public", publicNr1Router);
 app.use("/api/public", calendarPublicRouter);
 app.use("/api/public", publicIntegrationsRouter);
 app.use("/api/public", publicRegistrationRequestsRouter);
+// MCP do Claude e a autorização dele (cada rota valida o próprio token)
+app.use(mcpPublicRouter);
 // Rota pública de listagem de planos de cadastro
 app.use("/auth", publicSignupPlansRouter);
 app.use("/auth", publicInvitesRouter);
@@ -188,6 +191,7 @@ app.use("/organization", kudosRouter);
 app.use("/organization", coachRouter);
 app.use("/organization", calendarRouter);
 app.use("/organization", integrationsRouter);
+app.use("/organization", mcpAccessRouter);
 
 // Templates modulares
 app.use("/admin/feature-templates", featureTemplatesRouter);

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ConectarClaudeRouteImport } from './routes/conectar-claude'
 import { Route as Nr1AcompanharRouteImport } from './routes/nr1-acompanhar'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
@@ -151,6 +152,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConectarClaudeRoute = ConectarClaudeRouteImport.update({
+  id: '/conectar-claude',
+  path: '/conectar-claude',
   getParentRoute: () => rootRouteImport,
 } as any)
 const Nr1AcompanharRoute = Nr1AcompanharRouteImport.update({
@@ -880,6 +886,7 @@ const AuthenticatedAppGoalsAnalysisIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/conectar-claude': typeof ConectarClaudeRoute
   '/nr1-acompanhar': typeof Nr1AcompanharRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/app': typeof AuthenticatedAppRouteWithChildren
@@ -1010,6 +1017,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/conectar-claude': typeof ConectarClaudeRoute
   '/nr1-acompanhar': typeof Nr1AcompanharRoute
   '/colaborador': typeof AuthenticatedColaboradorRoute
   '/nr1-denuncia/$token': typeof Nr1DenunciaTokenRoute
@@ -1133,6 +1141,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/conectar-claude': typeof ConectarClaudeRoute
   '/nr1-acompanhar': typeof Nr1AcompanharRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
@@ -1265,6 +1274,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/conectar-claude'
     | '/nr1-acompanhar'
     | '/admin'
     | '/app'
@@ -1395,6 +1405,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/conectar-claude'
     | '/nr1-acompanhar'
     | '/colaborador'
     | '/nr1-denuncia/$token'
@@ -1517,6 +1528,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/conectar-claude'
     | '/nr1-acompanhar'
     | '/_authenticated/admin'
     | '/_authenticated/app'
@@ -1649,6 +1661,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ConectarClaudeRoute: typeof ConectarClaudeRoute
   Nr1AcompanharRoute: typeof Nr1AcompanharRoute
   Nr1DenunciaTokenRoute: typeof Nr1DenunciaTokenRoute
   Nr1TokenRoute: typeof Nr1TokenRoute
@@ -1677,6 +1690,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/conectar-claude': {
+      id: '/conectar-claude'
+      path: '/conectar-claude'
+      fullPath: '/conectar-claude'
+      preLoaderRoute: typeof ConectarClaudeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/nr1-acompanhar': {
@@ -2954,6 +2974,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ConectarClaudeRoute: ConectarClaudeRoute,
   Nr1AcompanharRoute: Nr1AcompanharRoute,
   Nr1DenunciaTokenRoute: Nr1DenunciaTokenRoute,
   Nr1TokenRoute: Nr1TokenRoute,

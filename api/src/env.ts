@@ -18,5 +18,6 @@ export const env = {
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean),
   PUBLIC_API_URL: process.env.PUBLIC_API_URL ?? "",
+  PUBLIC_APP_URL: process.env.PUBLIC_APP_URL ?? "",
   UPLOADS_DIR: process.env.UPLOADS_DIR ?? "/app/uploads",
 };

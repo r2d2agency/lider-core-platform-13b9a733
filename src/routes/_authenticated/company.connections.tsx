@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { TenantPageHeader } from "@/components/tenant/TenantShell";
+import { ClaudeAccess } from "@/components/integrations/ClaudeAccess";
 import { ConnectionsView } from "@/components/integrations/ConnectionsView";
 import { useCurrentOrg } from "@/lib/use-current-org";
 
@@ -17,9 +18,12 @@ function CompanyConnectionsPage() {
       <TenantPageHeader
         eyebrow="Conta"
         title="Conexões"
-        description="Leve as delegações dos líderes para a ferramenta de tarefas que a empresa já usa. O andamento volta para cá."
+        description="Ligue o LíderCORE ao Claude e à ferramenta de tarefas que a empresa já usa."
       />
-      <ConnectionsView orgId={orgId} scope="company" />
+      <div className="space-y-8">
+        <ClaudeAccess orgId={orgId} scope="company" />
+        <ConnectionsView orgId={orgId} scope="company" />
+      </div>
     </>
   );
 }

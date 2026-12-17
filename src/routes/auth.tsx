@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Eye, EyeOff } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { homeFor } from "@/lib/portal-access";
+import { takeAfterLogin } from "@/lib/after-login";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -40,6 +41,12 @@ function AuthPage() {
 
   useEffect(() => {
     if (user) {
+      // Veio da autorização do Claude: volta para lá.
+      const back = takeAfterLogin();
+      if (back) {
+        window.location.replace(back);
+        return;
+      }
       // Dono/RH da empresa entram no Portal da Empresa; líderes e
       // colaboradores vinculados à empresa entram no app.
       navigate({ to: homeFor(user), replace: true });

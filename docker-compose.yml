@@ -34,6 +34,7 @@ services:
       CORS_ORIGIN: ${CORS_ORIGIN:-*}
       INTEGRATIONS_KEY: ${INTEGRATIONS_KEY:-}
       PUBLIC_API_URL: ${PUBLIC_API_URL:-}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-}
     ports:
       - "4000:4000"
 
