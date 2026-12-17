@@ -80,7 +80,7 @@ function SettingsPage() {
     setSavingPassword(true);
     try {
       await authApi.changePassword(currentPassword, newPassword);
-      toast.success("Senha alterada com sucesso.");
+      toast.success("Senha alterada. Os outros aparelhos saíram da conta.");
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
@@ -197,7 +197,7 @@ function SettingsPage() {
           Segurança
         </div>
         <p className="mb-4 text-xs text-muted-foreground">
-          A nova senha deve ter no mínimo 8 caracteres.
+          A nova senha deve ter no mínimo 8 caracteres. Ao trocar, os outros aparelhos e o Claude precisam entrar de novo.
         </p>
         <form onSubmit={handleChangePassword} className="space-y-3">
           <div>

@@ -3,11 +3,29 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "../prisma.js";
 import { signToken, requireAuth } from "../auth.js";
+import { changePassword } from "../lib/password.js";
+import { callerIp, clearAttempts, giveBack, takeAttempt, waitText, type Rule } from "../lib/rate-limit.js";
 import { resolveUserPermissions } from "../rbac.js";
 import { randomInt } from "node:crypto";
 import { sendEmail } from "../lib/notifications.js";
 
 export const authRouter = Router();
+
+const MIN = 60_000;
+/** Comparado quando o e-mail não existe, para a resposta demorar o mesmo. */
+const DUMMY_HASH = bcrypt.hashSync("senha-que-ninguem-usa", 10);
+
+/**
+ * Limites do login. O mais apertado é por e-mail e IP juntos: quem erra de
+ * propósito de outro lugar não tranca a conta da pessoa. Os outros dois seguram
+ * quem usa muitos IPs numa conta ou muitas contas num IP (uma empresa inteira
+ * pode sair pelo mesmo).
+ */
+const loginRules = (email: string, ip: string): Rule[] => [
+  { key: `login:${email}|${ip}`, limit: 8, windowMs: 15 * MIN },
+  { key: `login-email:${email}`, limit: 50, windowMs: 15 * MIN },
+  { key: `login-ip:${ip}`, limit: 200, windowMs: 15 * MIN },
+];
 
 const registerSchema = z.object({
   email: z.string().email(),
@@ -148,14 +166,29 @@ authRouter.post("/login", async (req, res) => {
     const { password } = parsed.data;
     const email = parsed.data.email.trim().toLowerCase();
 
-    const user = await prisma.user.findUnique({
-      where: { email },
-      select: { id: true, email: true, passwordHash: true },
-    });
-    if (!user) return res.status(401).json({ error: "Usuário ou senha inválidos." });
+    const rules = loginRules(email, callerIp(req));
+    const wait = takeAttempt(rules);
+    if (wait) {
+      res.setHeader("Retry-After", String(wait));
+      return res.status(429).json({
+        error: `Muitas tentativas de entrar. Espere ${waitText(wait)} e tente de novo, ou redefina sua senha.`,
+      });
+    }
 
-    const ok = await bcrypt.compare(password, user.passwordHash);
-    if (!ok) return res.status(401).json({ error: "Usuário ou senha inválidos." });
+    const user = await prisma.user
+      .findUnique({
+        where: { email },
+        select: { id: true, email: true, passwordHash: true, sessionVersion: true },
+      })
+      .catch((err) => {
+        giveBack(rules);
+        throw err;
+      });
+    const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
+    if (!user || !ok) return res.status(401).json({ error: "Usuário ou senha inválidos." });
+    // Entrou: só os erros contam.
+    giveBack(rules);
+    clearAttempts(rules[0].key);
 
     const profile = await prisma.profile.findUnique({
       where: { id: user.id },
@@ -170,7 +203,7 @@ authRouter.post("/login", async (req, res) => {
       .updateMany({ where: { id: user.id }, data: { lastLoginAt: now, lastSeenAt: now } })
       .catch(() => null);
 
-    const token = signToken({ sub: user.id, email: user.email });
+    const token = signToken({ sub: user.id, email: user.email, sv: user.sessionVersion });
     return res.json({
       token,
       user: {
@@ -274,17 +307,20 @@ authRouter.post("/me/password", requireAuth, async (req, res) => {
     });
     if (!user) return res.status(404).json({ error: "Usuário não encontrado." });
 
+    const rules = [{ key: `password:${user.id}`, limit: 8, windowMs: 15 * MIN }];
+    const wait = takeAttempt(rules);
+    if (wait) return res.status(429).json({ error: `Muitas tentativas. Espere ${waitText(wait)} e tente de novo.` });
     const ok = await bcrypt.compare(parsed.data.currentPassword, user.passwordHash);
     if (!ok) return res.status(400).json({ error: "A senha atual está incorreta." });
+    giveBack(rules);
 
     if (parsed.data.currentPassword === parsed.data.newPassword) {
       return res.status(400).json({ error: "A nova senha precisa ser diferente da atual." });
     }
 
-    const passwordHash = await bcrypt.hash(parsed.data.newPassword, 10);
-    await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
-
-    return res.json({ ok: true });
+    const sv = await changePassword(user.id, parsed.data.newPassword);
+    // Token novo para este aparelho continuar dentro; os outros saem.
+    return res.json({ ok: true, token: signToken({ sub: user.id, email: req.userEmail!, sv }) });
   } catch (err) {
     console.error("[auth] falha ao trocar senha", err);
     return res.status(500).json({ error: "Não foi possível trocar a senha agora. Tente novamente em instantes." });
@@ -347,6 +383,12 @@ authRouter.post("/forgot-password", async (req, res) => {
   const parsed = forgotPasswordSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Informe um email válido." });
   const email = parsed.data.email.trim().toLowerCase();
+  // Vale para qualquer e-mail, com ou sem cadastro, para não revelar qual existe.
+  const wait = takeAttempt([
+    { key: `forgot-ip:${callerIp(req)}`, limit: 60, windowMs: 60 * MIN },
+    { key: `forgot:${email}`, limit: 6, windowMs: 60 * MIN },
+  ]);
+  if (wait) return res.status(429).json({ error: `Muitos pedidos de código. Espere ${waitText(wait)} e tente de novo.` });
   const user = await prisma.user.findUnique({ where: { email }, select: { id: true } });
 
   // A resposta é sempre igual para não revelar quais e-mails possuem cadastro.
@@ -401,17 +443,17 @@ authRouter.post("/reset-password", async (req, res) => {
   if (!reset || reset.expiresAt < new Date() || reset.attempts >= 5) {
     return res.status(400).json({ error: "Código inválido ou expirado." });
   }
-  const valid = await bcrypt.compare(parsed.data.code, reset.codeHash);
-  if (!valid) {
-    await prisma.passwordResetCode.update({ where: { id: reset.id }, data: { attempts: { increment: 1 } } });
+  // Conta antes de conferir, para pedidos simultâneos não passarem de 5.
+  const taken = await prisma.passwordResetCode.updateMany({
+    where: { id: reset.id, usedAt: null, attempts: { lt: 5 } },
+    data: { attempts: { increment: 1 } },
+  });
+  if (!taken.count || !(await bcrypt.compare(parsed.data.code, reset.codeHash))) {
     return res.status(400).json({ error: "Código inválido ou expirado." });
   }
 
-  const now = new Date();
-  const passwordHash = await bcrypt.hash(parsed.data.newPassword, 10);
-  await prisma.$transaction([
-    prisma.user.update({ where: { id: user.id }, data: { passwordHash } }),
-    prisma.passwordResetCode.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: now } }),
-  ]);
+  await changePassword(user.id, parsed.data.newPassword);
+  clearAttempts(loginRules(email, callerIp(req))[0].key);
+  clearAttempts(`login-email:${email}`);
   return res.json({ ok: true });
 });

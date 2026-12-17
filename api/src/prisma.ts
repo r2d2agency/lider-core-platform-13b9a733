@@ -5,7 +5,7 @@ export const prisma = new PrismaClient({
   // Só sai quando pedido pelo nome num select (login e troca de senha). Assim
   // nenhuma rota devolve isso por engano ao incluir o usuário ou a empresa.
   omit: {
-    user: { passwordHash: true },
+    user: { passwordHash: true, sessionVersion: true },
     organization: { calendarToken: true },
   },
 });

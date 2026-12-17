@@ -5,6 +5,7 @@
  * qual variável usar (ex.: OPENAI_API_KEY, GEMINI_API_KEY).
  */
 import { prisma } from "../prisma.js";
+import { openAiKey } from "./ai-key.js";
 
 export type AIProviderName = "openai" | "gemini";
 
@@ -38,7 +39,7 @@ export async function loadAIConfig(): Promise<ResolvedAIConfig> {
 
   // Prioridade: 1) chave salva no banco (Admin → Provedor de IA)
   //             2) variável de ambiente (apiKeySecretRef) — fallback avançado
-  const stored = s.apiKey?.trim();
+  const stored = s.apiKey?.trim() ? openAiKey(s.apiKey.trim()) : "";
   const envName =
     s.apiKeySecretRef?.trim() ||
     (provider === "openai" ? "OPENAI_API_KEY" : "GEMINI_API_KEY");

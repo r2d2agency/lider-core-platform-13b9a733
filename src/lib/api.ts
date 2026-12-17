@@ -16,6 +16,16 @@ export function setToken(token: string | null) {
   else window.localStorage.removeItem(TOKEN_KEY);
 }
 
+/** Avisa o AuthProvider que a API recusou a sessão (venceu ou a senha mudou). */
+export const SESSION_ENDED = "lidercore:session-ended";
+
+function endSession(usedToken: string) {
+  // Se outra aba ou a troca de senha já gravou um token novo, ele fica.
+  if (getToken() !== usedToken) return;
+  setToken(null);
+  window.dispatchEvent(new Event(SESSION_ENDED));
+}
+
 export class ApiError extends Error {
   status: number;
   data: unknown;
@@ -34,9 +44,9 @@ export async function api<T = unknown>(path: string, opts: Options = {}): Promis
     "Content-Type": "application/json",
     ...(headers as Record<string, string> | undefined),
   };
-  if (auth) {
-    const token = getToken();
-    if (token) finalHeaders.Authorization = `Bearer ${token}`;
+  const token = auth ? getToken() : null;
+  if (token) {
+    finalHeaders.Authorization = `Bearer ${token}`;
   }
 
   if (!API_URL) {
@@ -74,6 +84,7 @@ export async function api<T = unknown>(path: string, opts: Options = {}): Promis
         : typeof data === "string"
           ? data
           : "Request failed") || "Request failed";
+    if (res.status === 401 && token) endSession(token);
     throw new ApiError(msg, res.status, data);
   }
   return data as T;
@@ -148,8 +159,14 @@ export const authApi = {
       { method: "POST", body: { email, password, fullName, planSlug, inviteToken }, auth: false },
     ),
   me: () => api<Me>("/auth/me", { method: "GET" }),
-  changePassword: (currentPassword: string, newPassword: string) =>
-    api<{ ok: true }>("/auth/me/password", { method: "POST", body: { currentPassword, newPassword } }),
+  /** Encerra as outras sessões; a deste aparelho segue com o token novo. */
+  changePassword: async (currentPassword: string, newPassword: string) => {
+    const { token } = await api<{ ok: true; token?: string }>("/auth/me/password", {
+      method: "POST",
+      body: { currentPassword, newPassword },
+    });
+    if (token) setToken(token);
+  },
   permissions: () =>
     api<{ roles: string[]; grants: { resource: string; action: string }[]; super: boolean }>(
       "/auth/me/permissions",

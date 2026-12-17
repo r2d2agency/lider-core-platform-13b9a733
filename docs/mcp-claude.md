@@ -46,7 +46,7 @@ As que alteram só aparecem se a pessoa ligou **Permitir alterações** ao conec
 | `PUBLIC_APP_URL` | Endereço do app, onde fica a tela de autorização. Vazio = `CORS_ORIGIN`, se for um endereço só |
 | `MCP_REDIRECT_HOSTS` | Outros programas que podem usar o login, além do Claude. Nomes de domínio separados por vírgula |
 
-Trocar `INTEGRATIONS_KEY` (ou `JWT_SECRET`, sem ela) obriga todos a conectar de novo pelo login.
+Trocar a senha encerra os acessos da pessoa. Trocar `INTEGRATIONS_KEY` (ou `JWT_SECRET`, sem ela) obriga todos a conectar de novo pelo login.
 
 A API precisa estar aberta na internet: no Claude web e no celular, quem chama são os servidores da Anthropic. O proxy precisa repassar `/mcp`, `/oauth` e `/.well-known`.
 

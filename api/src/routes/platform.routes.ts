@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { prisma } from "../prisma.js";
+import { changePassword } from "../lib/password.js";
 import { requireAuth, requireRoles } from "../auth.js";
 import { registerPlatformDashboard } from "./platform-dashboard.js";
 
@@ -597,10 +598,7 @@ platformRouter.patch("/users/:id/profile", async (req, res) => {
 platformRouter.patch("/users/:id/password", async (req, res) => {
   const parsed = z.object({ password: z.string().min(8) }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
-  await prisma.user.update({
-    where: { id: req.params.id },
-    data: { passwordHash: await bcrypt.hash(parsed.data.password, 10) },
-  });
+  await changePassword(req.params.id, parsed.data.password);
   await audit(req.userId, "user.password.reset", "user", req.params.id);
   res.status(204).end();
 });

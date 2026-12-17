@@ -6,7 +6,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { authApi, getToken, setToken, type Me } from "./api";
+import { toast } from "sonner";
+import { authApi, getToken, SESSION_ENDED, setToken, type Me } from "./api";
 
 type AuthState = {
   user: Me | null;
@@ -48,6 +49,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void loadMe();
+  }, []);
+
+  useEffect(() => {
+    const onEnded = () => {
+      setUser(null);
+      toast.info("Sua sessão foi encerrada. Entre de novo.", { id: "session-ended" });
+    };
+    window.addEventListener(SESSION_ENDED, onEnded);
+    return () => window.removeEventListener(SESSION_ENDED, onEnded);
   }, []);
 
   const value = useMemo<AuthState>(

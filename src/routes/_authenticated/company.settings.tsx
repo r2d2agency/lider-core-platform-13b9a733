@@ -191,7 +191,7 @@ function MyAccess() {
     setSaving(true);
     try {
       await authApi.changePassword(current, next);
-      toast.success("Senha alterada");
+      toast.success("Senha alterada. Os outros aparelhos saíram da conta.");
       setCurrent("");
       setNext("");
       setConfirm("");
@@ -205,7 +205,7 @@ function MyAccess() {
   return (
     <section className="rounded-2xl border border-border bg-card p-6">
       <h2 className="mb-1 font-display text-lg">Meu acesso</h2>
-      <p className="mb-4 text-xs text-muted-foreground">Seu usuário de login é o e-mail abaixo.</p>
+      <p className="mb-4 text-xs text-muted-foreground">Seu usuário de login é o e-mail abaixo. Ao trocar a senha, os outros aparelhos e o Claude precisam entrar de novo.</p>
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-1.5">
           <Label>Usuário (e-mail)</Label>

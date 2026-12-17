@@ -1,6 +1,6 @@
-import jwt from "jsonwebtoken";
 import { env } from "../../env.js";
 import { prisma } from "../../prisma.js";
+import { signInternalToken } from "../../auth.js";
 import { ToolError, type Args, type Params } from "./params.js";
 
 export type Scope = "leader" | "company";
@@ -30,7 +30,7 @@ export function contextFor(userId: string, orgId: string): ToolContext {
     userId,
     orgId,
     async app(method, path, body) {
-      const token = jwt.sign({ sub: userId, email: "" }, env.JWT_SECRET, { expiresIn: "1m" });
+      const token = signInternalToken(userId);
       const res = await fetch(`http://127.0.0.1:${env.PORT}${path}`, {
         method,
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },

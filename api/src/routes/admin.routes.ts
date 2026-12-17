@@ -6,6 +6,8 @@ import path from "node:path";
 import fs from "node:fs";
 import crypto from "node:crypto";
 import { prisma, publicUser } from "../prisma.js";
+import { sealAiKey } from "../lib/ai-key.js";
+import { changePassword } from "../lib/password.js";
 import { requireAuth, requireRoles } from "../auth.js";
 import { registerAdminPulses } from "./admin-pulses.js";
 import { env } from "../env.js";
@@ -480,10 +482,7 @@ adminRouter.patch("/organizations/:id/access/:userId", async (req, res) => {
     await prisma.membership.update({ where: { id: m.id }, data: { role: parsed.data.role } });
   }
   if (parsed.data.password) {
-    await prisma.user.update({
-      where: { id: req.params.userId },
-      data: { passwordHash: await bcrypt.hash(parsed.data.password, 10) },
-    });
+    await changePassword(req.params.userId, parsed.data.password);
   }
   res.json({ ok: true });
 });
@@ -682,7 +681,7 @@ adminRouter.post("/ai-settings", async (req, res) => {
     // Se o cliente mandou apiKey vazia, não sobrescrever a chave já salva.
     const { apiKey, ...rest } = parsed.data;
     const scopeId = rest.scope === "global" ? null : rest.scopeId;
-    const cleanKey = apiKey && apiKey.trim() ? apiKey.trim() : null;
+    const cleanKey = apiKey && apiKey.trim() ? sealAiKey(apiKey.trim()) : null;
     const existing = await prisma.aISettings.findFirst({
       where: { scope: rest.scope, scopeId },
       orderBy: { updatedAt: "desc" },
