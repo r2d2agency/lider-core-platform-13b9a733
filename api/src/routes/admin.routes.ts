@@ -5,7 +5,7 @@ import multer from "multer";
 import path from "node:path";
 import fs from "node:fs";
 import crypto from "node:crypto";
-import { prisma } from "../prisma.js";
+import { prisma, publicUser } from "../prisma.js";
 import { requireAuth, requireRoles } from "../auth.js";
 import { registerAdminPulses } from "./admin-pulses.js";
 import { env } from "../env.js";
@@ -171,7 +171,7 @@ adminRouter.post("/users", async (req, res) => {
 adminRouter.get("/franchises", async (_req, res) => {
   const franchises = await prisma.franchise.findMany({
     include: {
-      owner: { include: { profile: true } },
+      owner: { select: publicUser },
       plan: true,
       _count: { select: { organizations: true, members: true } },
     },
@@ -211,10 +211,10 @@ adminRouter.get("/franchises/:id", async (req, res) => {
   const f = await prisma.franchise.findUnique({
     where: { id: req.params.id },
     include: {
-      owner: { include: { profile: true } },
+      owner: { select: publicUser },
       plan: true,
       organizations: true,
-      members: { include: { user: { include: { profile: true } } } },
+      members: { include: { user: { select: publicUser } } },
     },
   });
   if (!f) return res.status(404).json({ error: "Franquia não encontrada" });
@@ -960,7 +960,7 @@ adminRouter.get("/audit-log", async (_req, res) => {
   const logs = await prisma.auditLog.findMany({
     orderBy: { createdAt: "desc" },
     take: 200,
-    include: { actor: { include: { profile: true } } },
+    include: { actor: { select: publicUser } },
   });
   res.json(logs);
 });

@@ -2,8 +2,10 @@
 // Self-hosted Postgres model for the EasyPanel deployment.
 
 generator client {
-  provider = "prisma-client-js"
-  output   = "../api/node_modules/.prisma/client"
+  provider        = "prisma-client-js"
+  output          = "../api/node_modules/.prisma/client"
+  // Omite campos sigilosos em todas as consultas (api/src/prisma.ts).
+  previewFeatures = ["omitApi"]
 }
 
 datasource db {
